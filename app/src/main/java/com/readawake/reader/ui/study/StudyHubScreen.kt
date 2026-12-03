@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.AutoAwesomeMotion
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
@@ -56,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,9 +86,10 @@ import java.util.Date
 @Composable
 fun StudyHubScreen(
     viewModel: StudyHubViewModel,
-    onNavigateBack: () -> Unit,
     onOpenBookAtLocation: (bookId: Long, pageOrChapterIndex: Int) -> Unit,
-    onOpenFlashcards: () -> Unit
+    onNavigateBack: (() -> Unit)? = null,
+    onOpenFlashcards: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -149,12 +152,13 @@ fun StudyHubScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Study Hub")
+                        Text("Study Hub", fontWeight = FontWeight.Bold)
                         Text(
                             text = "${uiState.items.size} of ${uiState.totalCount} items",
                             style = MaterialTheme.typography.labelMedium,
@@ -163,19 +167,23 @@ fun StudyHubScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
+                    if (onNavigateBack != null) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
                     }
                 },
                 actions = {
-                    IconButton(onClick = onOpenFlashcards) {
-                        Icon(
-                            imageVector = Icons.Outlined.Style,
-                            contentDescription = "Flashcards"
-                        )
+                    if (onOpenFlashcards != null) {
+                        IconButton(onClick = onOpenFlashcards) {
+                            Icon(
+                                imageVector = Icons.Outlined.Style,
+                                contentDescription = "Flashcards"
+                            )
+                        }
                     }
                     IconButton(
                         onClick = {
@@ -202,7 +210,18 @@ fun StudyHubScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(uiState.sortOrder.label)
                     }
-                }
+                    if (onOpenSettings != null) {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = "Settings"
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         }
     ) { innerPadding ->
@@ -226,7 +245,7 @@ fun StudyHubScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -477,9 +496,9 @@ private fun StudyHubItemCard(
     }
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)

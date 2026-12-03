@@ -6,6 +6,7 @@ import com.readawake.reader.data.local.ReadAwakeDatabase
 import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.StudyRepository
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 
 class AppContainer(application: Application) {
     private val database: ReadAwakeDatabase = ReadAwakeDatabase.getInstance(application)
@@ -39,6 +40,7 @@ class ReadAwakeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        PDFBoxResourceLoader.init(applicationContext)
         container = AppContainer(this)
     }
 }

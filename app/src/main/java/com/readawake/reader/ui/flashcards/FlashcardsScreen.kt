@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,8 +69,9 @@ import java.time.LocalDate
 @Composable
 fun FlashcardsScreen(
     viewModel: FlashcardsViewModel,
-    onNavigateBack: () -> Unit,
-    onStartReview: (deckName: String?, dueOnly: Boolean) -> Unit
+    onStartReview: (deckName: String?, dueOnly: Boolean) -> Unit,
+    onNavigateBack: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -103,11 +106,15 @@ fun FlashcardsScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text(selectedDeckFilter ?: "Flashcards")
+                        Text(
+                            text = selectedDeckFilter ?: "Flashcards",
+                            fontWeight = FontWeight.Bold
+                        )
                         Text(
                             text = "${uiState.allCards.size} cards · ${uiState.totalDueCount} due today",
                             style = MaterialTheme.typography.labelMedium,
@@ -116,19 +123,21 @@ fun FlashcardsScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            if (selectedDeckFilter != null) {
-                                selectedDeckFilter = null
-                            } else {
-                                onNavigateBack()
+                    if (selectedDeckFilter != null || onNavigateBack != null) {
+                        IconButton(
+                            onClick = {
+                                if (selectedDeckFilter != null) {
+                                    selectedDeckFilter = null
+                                } else {
+                                    onNavigateBack?.invoke()
+                                }
                             }
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
                     }
                 },
                 actions = {
@@ -147,12 +156,24 @@ fun FlashcardsScreen(
                             )
                         }
                     }
-                }
+                    if (onOpenSettings != null) {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = "Settings"
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showCreateDialog = true },
+                shape = RoundedCornerShape(18.dp),
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("New Card") }
             )
@@ -348,9 +369,9 @@ private fun DeckSummaryCard(
     onExportDeck: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenDeck)
@@ -437,9 +458,9 @@ private fun FlashcardRowCard(
     }
 
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {

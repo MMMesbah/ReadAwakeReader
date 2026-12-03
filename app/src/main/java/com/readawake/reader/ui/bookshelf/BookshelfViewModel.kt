@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 
 data class BookshelfUiState(
     val books: List<BookEntity> = emptyList(),
+    val continueReadingBook: BookEntity? = null,
     val totalLibraryCount: Int = 0,
     val searchQuery: String = "",
     val selectedFilter: BookshelfFilter = BookshelfFilter.ALL,
@@ -51,8 +52,12 @@ class BookshelfViewModel(
         preferencesRepository.settingsFlow,
         isImporting
     ) { allBooks, query, filter, settings, importing ->
+        val latestOpened = allBooks
+            .filter { it.lastOpenedAt != null }
+            .maxByOrNull { it.lastOpenedAt ?: 0L }
         BookshelfUiState(
             books = BookshelfFilterEngine.filterAndSort(allBooks, query, filter),
+            continueReadingBook = latestOpened,
             totalLibraryCount = allBooks.size,
             searchQuery = query,
             selectedFilter = filter,

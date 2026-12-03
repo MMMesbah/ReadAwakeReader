@@ -29,6 +29,8 @@ import com.readawake.reader.domain.PdfViewingMath
 import com.readawake.reader.domain.ReadingProgressCalculator
 import com.readawake.reader.engine.epub.EpubBook
 import com.readawake.reader.engine.pdf.PdfDocumentController
+import com.readawake.reader.engine.pdf.PdfExtractedPageText
+import com.readawake.reader.engine.pdf.PdfTextExtractor
 import com.readawake.reader.engine.tts.ReaderTtsController
 import com.readawake.reader.engine.tts.TtsPlaybackState
 import com.readawake.reader.engine.tts.TtsTextChunker
@@ -77,6 +79,13 @@ data class ReaderUiState(
 sealed interface ReaderNoticeEvent {
     data class Message(val text: String) : ReaderNoticeEvent
     data class BookmarkAdded(val label: String) : ReaderNoticeEvent
+}
+
+sealed interface PdfPageTextUiState {
+    data object Idle : PdfPageTextUiState
+    data class Loading(val pageIndex: Int) : PdfPageTextUiState
+    data class Ready(val pageText: PdfExtractedPageText) : PdfPageTextUiState
+    data class Error(val pageIndex: Int, val message: String) : PdfPageTextUiState
 }
 
 class ReaderViewModel(
@@ -140,6 +149,9 @@ class ReaderViewModel(
     private val jumpHistory = PageJumpHistory()
 
     private var pdfController: PdfDocumentController? = null
+    private var pdfTextExtractor: PdfTextExtractor? = null
+    private val _pdfPageTextState = MutableStateFlow<PdfPageTextUiState>(PdfPageTextUiState.Idle)
+    val pdfPageTextState: StateFlow<PdfPageTextUiState> = _pdfPageTextState.asStateFlow()
     private var saveJob: Job? = null
 
     private var latestPage: Int = 0
@@ -188,9 +200,11 @@ class ReaderViewModel(
             runCatching {
                 when (book.format) {
                     BookFormat.PDF -> {
-                        val controller = PdfDocumentController(application, book.uriString.toUri())
+                        val bookUri = book.uriString.toUri()
+                        val controller = PdfDocumentController(application, bookUri)
                         val count = controller.open().coerceAtLeast(1)
                         pdfController = controller
+                        pdfTextExtractor = PdfTextExtractor(application, bookUri)
                         val currentSettings = preferencesRepository.settingsFlow.first()
                         val initialZoom = if (currentSettings.rememberPdfZoom) {
                             PdfViewingMath.clampZoomScale(book.lastZoomScale)
@@ -831,11 +845,36 @@ class ReaderViewModel(
         }
     }
 
+    // --- PDF Text Extraction & Copy ---
+
+    fun loadPdfPageText(pageIndex: Int = _uiState.value.currentPage) {
+        val extractor = pdfTextExtractor ?: return
+        viewModelScope.launch {
+            _pdfPageTextState.value = PdfPageTextUiState.Loading(pageIndex)
+            runCatching {
+                extractor.extractPageText(pageIndex)
+            }.onSuccess { extracted ->
+                _pdfPageTextState.value = PdfPageTextUiState.Ready(extracted)
+            }.onFailure { err ->
+                _pdfPageTextState.value = PdfPageTextUiState.Error(
+                    pageIndex = pageIndex,
+                    message = err.localizedMessage ?: "Unable to extract text from this PDF page."
+                )
+            }
+        }
+    }
+
+    fun showNoticeMessage(message: String) {
+        _notices.tryEmit(ReaderNoticeEvent.Message(message))
+    }
+
     override fun onCleared() {
         onReaderPausedAndFlush()
         ttsController.shutdown()
         pdfController?.close()
         pdfController = null
+        pdfTextExtractor?.close()
+        pdfTextExtractor = null
         super.onCleared()
     }
 

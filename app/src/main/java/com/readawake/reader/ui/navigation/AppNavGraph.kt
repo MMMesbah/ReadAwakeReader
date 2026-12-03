@@ -3,12 +3,38 @@ package com.readawake.reader.ui.navigation
 import android.app.Application
 import android.net.Uri
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.readawake.reader.AppContainer
@@ -46,6 +72,40 @@ object Routes {
     }
 }
 
+private enum class TopLevelTab(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+) {
+    LIBRARY(
+        route = Routes.BOOKSHELF,
+        label = "Library",
+        selectedIcon = Icons.AutoMirrored.Filled.MenuBook,
+        unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook
+    ),
+    STUDY_HUB(
+        route = Routes.STUDY_HUB,
+        label = "Study Hub",
+        selectedIcon = Icons.Filled.Bookmarks,
+        unselectedIcon = Icons.Outlined.Bookmarks
+    ),
+    FLASHCARDS(
+        route = Routes.FLASHCARDS,
+        label = "Flashcards",
+        selectedIcon = Icons.Filled.Style,
+        unselectedIcon = Icons.Outlined.Style
+    ),
+    STATS(
+        route = Routes.STATISTICS,
+        label = "Stats",
+        selectedIcon = Icons.Filled.BarChart,
+        unselectedIcon = Icons.Outlined.BarChart
+    )
+}
+
+private val TOP_LEVEL_ROUTES = TopLevelTab.entries.map { it.route }.toSet()
+
 @Composable
 fun AppNavGraph(
     application: Application,
@@ -55,6 +115,9 @@ fun AppNavGraph(
     onRegisterVolumeKeyHandler: (((KeyEvent) -> Boolean)?) -> Unit
 ) {
     val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+    val showBottomBar = currentRoute in TOP_LEVEL_ROUTES
 
     LaunchedEffect(pendingOpenBookId) {
         if (pendingOpenBookId != null) {
@@ -65,158 +128,201 @@ fun AppNavGraph(
         }
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = Routes.BOOKSHELF
-    ) {
-        composable(Routes.BOOKSHELF) {
-            val vm: BookshelfViewModel = viewModel(
-                factory = BookshelfViewModel.Factory(
-                    bookRepository = container.bookRepository,
-                    preferencesRepository = container.preferencesRepository
-                )
-            )
-            BookshelfScreen(
-                viewModel = vm,
-                onOpenBook = { bookId ->
-                    navController.navigate(Routes.readerRoute(bookId))
-                },
-                onOpenStudyHub = {
-                    navController.navigate(Routes.STUDY_HUB)
-                },
-                onOpenFlashcards = {
-                    navController.navigate(Routes.FLASHCARDS)
-                },
-                onOpenStatistics = {
-                    navController.navigate(Routes.STATISTICS)
-                },
-                onOpenSettings = {
-                    navController.navigate(Routes.SETTINGS)
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 3.dp
+                ) {
+                    TopLevelTab.entries.forEach { tab ->
+                        val selected = currentRoute == tab.route
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navigateToTab(tab.route) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tab.label
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = tab.label,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                            }
+                        )
+                    }
                 }
-            )
+            }
         }
-
-        composable(Routes.STUDY_HUB) {
-            val vm: StudyHubViewModel = viewModel(
-                factory = StudyHubViewModel.Factory(
-                    bookRepository = container.bookRepository,
-                    studyRepository = container.studyRepository
-                )
-            )
-            StudyHubScreen(
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() },
-                onOpenBookAtLocation = { bookId, page ->
-                    navController.navigate(Routes.readerRoute(bookId, page))
-                },
-                onOpenFlashcards = {
-                    navController.navigate(Routes.FLASHCARDS)
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = innerPadding.calculateBottomPadding())
+                .consumeWindowInsets(innerPadding)
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = Routes.BOOKSHELF
+            ) {
+                composable(Routes.BOOKSHELF) {
+                    val vm: BookshelfViewModel = viewModel(
+                        factory = BookshelfViewModel.Factory(
+                            bookRepository = container.bookRepository,
+                            preferencesRepository = container.preferencesRepository
+                        )
+                    )
+                    BookshelfScreen(
+                        viewModel = vm,
+                        onOpenBook = { bookId ->
+                            navController.navigate(Routes.readerRoute(bookId))
+                        },
+                        onOpenSettings = {
+                            navController.navigate(Routes.SETTINGS)
+                        }
+                    )
                 }
-            )
-        }
 
-        composable(Routes.FLASHCARDS) {
-            val vm: FlashcardsViewModel = viewModel(
-                factory = FlashcardsViewModel.Factory(
-                    bookRepository = container.bookRepository,
-                    studyRepository = container.studyRepository
-                )
-            )
-            FlashcardsScreen(
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() },
-                onStartReview = { deckName, dueOnly ->
-                    navController.navigate(Routes.flashcardReviewRoute(deckName, dueOnly))
+                composable(Routes.STUDY_HUB) {
+                    val vm: StudyHubViewModel = viewModel(
+                        factory = StudyHubViewModel.Factory(
+                            bookRepository = container.bookRepository,
+                            studyRepository = container.studyRepository
+                        )
+                    )
+                    StudyHubScreen(
+                        viewModel = vm,
+                        onOpenBookAtLocation = { bookId, page ->
+                            navController.navigate(Routes.readerRoute(bookId, page))
+                        },
+                        onOpenSettings = {
+                            navController.navigate(Routes.SETTINGS)
+                        }
+                    )
                 }
-            )
-        }
 
-        composable(
-            route = Routes.FLASHCARD_REVIEW,
-            arguments = listOf(
-                navArgument("deck") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-                navArgument("dueOnly") {
-                    type = NavType.BoolType
-                    defaultValue = true
+                composable(Routes.FLASHCARDS) {
+                    val vm: FlashcardsViewModel = viewModel(
+                        factory = FlashcardsViewModel.Factory(
+                            bookRepository = container.bookRepository,
+                            studyRepository = container.studyRepository
+                        )
+                    )
+                    FlashcardsScreen(
+                        viewModel = vm,
+                        onStartReview = { deckName, dueOnly ->
+                            navController.navigate(Routes.flashcardReviewRoute(deckName, dueOnly))
+                        },
+                        onOpenSettings = {
+                            navController.navigate(Routes.SETTINGS)
+                        }
+                    )
                 }
-            )
-        ) { backStackEntry ->
-            val deckName = backStackEntry.arguments?.getString("deck")
-            val dueOnly = backStackEntry.arguments?.getBoolean("dueOnly") ?: true
-            val vm: FlashcardsViewModel = viewModel(
-                factory = FlashcardsViewModel.Factory(
-                    bookRepository = container.bookRepository,
-                    studyRepository = container.studyRepository
-                )
-            )
-            FlashcardRevisionScreen(
-                viewModel = vm,
-                deckName = deckName,
-                dueOnly = dueOnly,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
 
-        composable(Routes.STATISTICS) {
-            val vm: StatisticsViewModel = viewModel(
-                factory = StatisticsViewModel.Factory(
-                    bookRepository = container.bookRepository,
-                    studyRepository = container.studyRepository,
-                    preferencesRepository = container.preferencesRepository
-                )
-            )
-            StatisticsScreen(
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(Routes.SETTINGS) {
-            val vm: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.Factory(
-                    preferencesRepository = container.preferencesRepository,
-                    backupManager = container.backupManager
-                )
-            )
-            SettingsScreen(
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(
-            route = Routes.READER,
-            arguments = listOf(
-                navArgument("bookId") { type = NavType.LongType },
-                navArgument("page") {
-                    type = NavType.IntType
-                    defaultValue = -1
+                composable(
+                    route = Routes.FLASHCARD_REVIEW,
+                    arguments = listOf(
+                        navArgument("deck") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument("dueOnly") {
+                            type = NavType.BoolType
+                            defaultValue = true
+                        }
+                    )
+                ) { backStackEntry ->
+                    val deckName = backStackEntry.arguments?.getString("deck")
+                    val dueOnly = backStackEntry.arguments?.getBoolean("dueOnly") ?: true
+                    val vm: FlashcardsViewModel = viewModel(
+                        factory = FlashcardsViewModel.Factory(
+                            bookRepository = container.bookRepository,
+                            studyRepository = container.studyRepository
+                        )
+                    )
+                    FlashcardRevisionScreen(
+                        viewModel = vm,
+                        deckName = deckName,
+                        dueOnly = dueOnly,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
                 }
-            )
-        ) { backStackEntry ->
-            val bookId = backStackEntry.arguments?.getLong("bookId") ?: return@composable
-            val targetPage = backStackEntry.arguments?.getInt("page") ?: -1
-            val vm: ReaderViewModel = viewModel(
-                key = "reader_${bookId}_$targetPage",
-                factory = ReaderViewModel.Factory(
-                    application = application,
-                    bookId = bookId,
-                    initialPageOverride = targetPage,
-                    bookRepository = container.bookRepository,
-                    studyRepository = container.studyRepository,
-                    preferencesRepository = container.preferencesRepository
-                )
-            )
-            ReaderScreen(
-                bookId = bookId,
-                viewModel = vm,
-                onRegisterVolumeKeyHandler = onRegisterVolumeKeyHandler,
-                onNavigateBack = { navController.popBackStack() }
-            )
+
+                composable(Routes.STATISTICS) {
+                    val vm: StatisticsViewModel = viewModel(
+                        factory = StatisticsViewModel.Factory(
+                            bookRepository = container.bookRepository,
+                            studyRepository = container.studyRepository,
+                            preferencesRepository = container.preferencesRepository
+                        )
+                    )
+                    StatisticsScreen(
+                        viewModel = vm,
+                        onOpenSettings = {
+                            navController.navigate(Routes.SETTINGS)
+                        }
+                    )
+                }
+
+                composable(Routes.SETTINGS) {
+                    val vm: SettingsViewModel = viewModel(
+                        factory = SettingsViewModel.Factory(
+                            preferencesRepository = container.preferencesRepository,
+                            backupManager = container.backupManager
+                        )
+                    )
+                    SettingsScreen(
+                        viewModel = vm,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = Routes.READER,
+                    arguments = listOf(
+                        navArgument("bookId") { type = NavType.LongType },
+                        navArgument("page") {
+                            type = NavType.IntType
+                            defaultValue = -1
+                        }
+                    )
+                ) { backStackEntry ->
+                    val bookId = backStackEntry.arguments?.getLong("bookId") ?: return@composable
+                    val targetPage = backStackEntry.arguments?.getInt("page") ?: -1
+                    val vm: ReaderViewModel = viewModel(
+                        key = "reader_${bookId}_$targetPage",
+                        factory = ReaderViewModel.Factory(
+                            application = application,
+                            bookId = bookId,
+                            initialPageOverride = targetPage,
+                            bookRepository = container.bookRepository,
+                            studyRepository = container.studyRepository,
+                            preferencesRepository = container.preferencesRepository
+                        )
+                    )
+                    ReaderScreen(
+                        bookId = bookId,
+                        viewModel = vm,
+                        onRegisterVolumeKeyHandler = onRegisterVolumeKeyHandler,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+            }
         }
     }
 }

@@ -37,3 +37,19 @@
 -keep class com.readawake.reader.domain.PdfScrollMode { *; }
 -keep class com.readawake.reader.domain.PdfRotation { *; }
 -keep class com.readawake.reader.domain.PdfViewingState { *; }
+
+# PDFBox-Android (pure Java PDF text extraction)
+-keep class com.tom_roush.pdfbox.** { *; }
+-keep class org.apache.pdfbox.** { *; }
+-keepattributes Signature,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations
+-dontwarn com.tom_roush.pdfbox.**
+-dontwarn org.apache.pdfbox.**
+-dontwarn org.apache.fontbox.**
+-dontwarn com.gemalto.jp2.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.apache.commons.**
+-dontwarn org.apache.avalon.framework.logger.**
+-dontwarn org.apache.log.**
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+-dontwarn javax.xml.bind.**

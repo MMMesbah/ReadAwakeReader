@@ -1,6 +1,8 @@
 package com.readawake.reader.ui.reader
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -57,9 +59,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FindInPage
@@ -159,6 +163,7 @@ fun ReaderScreen(
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val highlights by viewModel.highlights.collectAsStateWithLifecycle()
     val pdfAnnotations by viewModel.pdfAnnotations.collectAsStateWithLifecycle()
+    val pdfPageTextState by viewModel.pdfPageTextState.collectAsStateWithLifecycle()
     val ttsState by viewModel.ttsState.collectAsStateWithLifecycle()
     val palette = settings.defaultReadingTheme.toPalette()
 
@@ -174,6 +179,8 @@ fun ReaderScreen(
     var showReaderSettingsSheet by remember { mutableStateOf(false) }
     var showBookmarksSheet by remember { mutableStateOf(false) }
     var showPdfThumbnailsSheet by remember { mutableStateOf(false) }
+    var showPdfTextSheet by remember { mutableStateOf(false) }
+    var showMoreToolsSheet by remember { mutableStateOf(false) }
     var showThemeQuickBar by remember { mutableStateOf(false) }
     var showRulerQuickControls by remember { mutableStateOf(false) }
     var showGoToPageDialog by remember { mutableStateOf(false) }
@@ -863,9 +870,10 @@ fun ReaderScreen(
                 )
             }
 
+            val dockVisible = controlsVisible && !showPortraitNotesOverlay
             val bottomOverlayOffset = when {
-                controlsVisible && isAutoScrollBarVisible && isTtsBarVisible -> 230.dp
-                controlsVisible -> 146.dp
+                dockVisible && isAutoScrollBarVisible && isTtsBarVisible -> 252.dp
+                dockVisible -> 170.dp
                 else -> 20.dp
             }
 
@@ -880,8 +888,8 @@ fun ReaderScreen(
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
-                        bottom = if (controlsVisible && !isAutoScrollBarVisible) 146.dp
-                        else if (controlsVisible && isAutoScrollBarVisible) 226.dp
+                        bottom = if (dockVisible && !isAutoScrollBarVisible) 170.dp
+                        else if (dockVisible && isAutoScrollBarVisible) 248.dp
                         else if (isAutoScrollBarVisible) 98.dp
                         else 20.dp
                     )
@@ -912,7 +920,7 @@ fun ReaderScreen(
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
-                        bottom = if (controlsVisible) 146.dp else 20.dp
+                        bottom = if (dockVisible) 170.dp else 20.dp
                     )
             ) {
                 AutoScrollFloatingControl(
@@ -939,7 +947,7 @@ fun ReaderScreen(
                     .padding(
                         start = 12.dp,
                         end = 12.dp,
-                        bottom = if (controlsVisible) 146.dp else 16.dp
+                        bottom = if (dockVisible) 170.dp else 16.dp
                     )
             ) {
                 PdfAnnotationToolbar(
@@ -958,10 +966,9 @@ fun ReaderScreen(
                 )
             }
 
-            // Bottom Scrub Bar & Controls
+            // Immersive Floating Rounded Bottom Control Dock
             androidx.compose.animation.AnimatedVisibility(
-                visible = controlsVisible && !showPortraitNotesOverlay &&
-                    doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
+                visible = dockVisible && doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter)
@@ -973,14 +980,16 @@ fun ReaderScreen(
                     isPdf = isPdf,
                     isEpub = isEpub,
                     chapterTitle = epubDoc?.book?.chapters?.getOrNull(uiState.currentPage)?.title,
-                    isAutoScrollActive = isAutoScrollBarVisible,
                     isTtsActive = isTtsBarVisible,
-                    isRulerActive = settings.readingRulerEnabled,
                     isPdfAnnotating = isPdfAnnotating,
                     palette = palette,
                     onScrubToPage = { target -> jumpToPageOrChapter(target, recordInHistory = true) },
                     onOpenGoToPage = { showGoToPageDialog = true },
                     onOpenPdfThumbnails = { showPdfThumbnailsSheet = true },
+                    onOpenPdfSelectCopy = {
+                        viewModel.loadPdfPageText(uiState.currentPage)
+                        showPdfTextSheet = true
+                    },
                     onTogglePdfAnnotate = {
                         val next = !isPdfAnnotating
                         isPdfAnnotating = next
@@ -991,22 +1000,13 @@ fun ReaderScreen(
                             showRulerQuickControls = false
                         }
                     },
+                    onOpenEpubToc = {
+                        coroutineScope.launch { drawerState.open() }
+                    },
+                    onOpenBookmarksSheet = { showBookmarksSheet = true },
                     onToggleThemePicker = { showThemeQuickBar = !showThemeQuickBar },
                     onToggleTts = viewModel::startOrToggleTts,
-                    onToggleRuler = {
-                        val next = !settings.readingRulerEnabled
-                        viewModel.setReadingRulerEnabled(next)
-                        showRulerQuickControls = next
-                    },
-                    onToggleAutoScroll = {
-                        if (isAutoScrollBarVisible) {
-                            isAutoScrolling = false
-                            isAutoScrollBarVisible = false
-                        } else {
-                            isAutoScrollBarVisible = true
-                            isAutoScrolling = true
-                        }
-                    }
+                    onOpenMoreTools = { showMoreToolsSheet = true }
                 )
             }
 
@@ -1171,6 +1171,146 @@ fun ReaderScreen(
                     showPdfThumbnailsSheet = false
                     jumpToPageOrChapter(pageIndex, recordInHistory = true)
                 }
+            )
+        }
+    }
+
+    if (showPdfTextSheet && pdfDoc != null) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val currentPageHighlights = remember(highlights, uiState.currentPage) {
+            highlights.filter { it.chapterOrPageIndex == uiState.currentPage }
+        }
+        ModalBottomSheet(
+            onDismissRequest = { showPdfTextSheet = false },
+            sheetState = sheetState,
+            containerColor = palette.surface,
+            contentColor = palette.textPrimary,
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+        ) {
+            PdfPageTextSheetContent(
+                pageIndex = uiState.currentPage,
+                state = pdfPageTextState,
+                pageHighlights = currentPageHighlights,
+                palette = palette,
+                onRetry = { viewModel.loadPdfPageText(uiState.currentPage) },
+                onCopyFullPage = { fullText ->
+                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                    clipboard?.setPrimaryClip(
+                        ClipData.newPlainText(
+                            "${uiState.book?.title ?: "PDF"} Page ${uiState.currentPage + 1}",
+                            fullText
+                        )
+                    )
+                    viewModel.showNoticeMessage("Page ${uiState.currentPage + 1} copied to clipboard")
+                },
+                onSelectBlockToHighlight = { target ->
+                    showPdfTextSheet = false
+                    pendingHighlightTarget = target
+                },
+                onClickExistingHighlight = { existing ->
+                    showPdfTextSheet = false
+                    editingHighlight = existing
+                },
+                onTurnBlockToFlashcard = { blockText ->
+                    showPdfTextSheet = false
+                    pendingFlashcardDraft = blockText.trim() to ""
+                },
+                onSwitchToDrawingHighlighter = {
+                    showPdfTextSheet = false
+                    isPdfAnnotating = true
+                    selectedDrawTool = PdfDrawToolOption.HIGHLIGHTER
+                    isAutoScrolling = false
+                    isAutoScrollBarVisible = false
+                    showThemeQuickBar = false
+                    showRulerQuickControls = false
+                }
+            )
+        }
+    }
+
+    if (showMoreToolsSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showMoreToolsSheet = false },
+            sheetState = sheetState,
+            containerColor = palette.surface,
+            contentColor = palette.textPrimary,
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+        ) {
+            ReaderMoreToolsSheetContent(
+                isPdf = isPdf,
+                isEpub = isEpub,
+                isRulerActive = settings.readingRulerEnabled,
+                isAutoScrollActive = isAutoScrollBarVisible,
+                isTtsActive = isTtsBarVisible,
+                isWorkspaceOpen = isStudyWorkspaceOpen,
+                bookmarkCount = bookmarks.size,
+                pdfFitMode = settings.pdfFitMode,
+                pdfScrollMode = settings.pdfScrollMode,
+                pdfRotation = uiState.pdfRotation,
+                palette = palette,
+                onToggleRuler = {
+                    showMoreToolsSheet = false
+                    val next = !settings.readingRulerEnabled
+                    viewModel.setReadingRulerEnabled(next)
+                    showRulerQuickControls = next
+                },
+                onToggleAutoScroll = {
+                    showMoreToolsSheet = false
+                    if (isAutoScrollBarVisible) {
+                        isAutoScrolling = false
+                        isAutoScrollBarVisible = false
+                    } else {
+                        isAutoScrollBarVisible = true
+                        isAutoScrolling = true
+                    }
+                },
+                onToggleTts = {
+                    showMoreToolsSheet = false
+                    viewModel.startOrToggleTts()
+                },
+                onToggleStudyWorkspace = {
+                    showMoreToolsSheet = false
+                    isStudyWorkspaceOpen = !isStudyWorkspaceOpen
+                },
+                onOpenBookmarksSheet = {
+                    showMoreToolsSheet = false
+                    showBookmarksSheet = true
+                },
+                onOpenGoToPage = {
+                    showMoreToolsSheet = false
+                    showGoToPageDialog = true
+                },
+                onOpenSettings = {
+                    showMoreToolsSheet = false
+                    showReaderSettingsSheet = true
+                },
+                onOpenPdfSelectCopy = {
+                    showMoreToolsSheet = false
+                    viewModel.loadPdfPageText(uiState.currentPage)
+                    showPdfTextSheet = true
+                },
+                onOpenPdfThumbnails = {
+                    showMoreToolsSheet = false
+                    showPdfThumbnailsSheet = true
+                },
+                onTogglePdfFitMode = {
+                    val next = if (settings.pdfFitMode == PdfFitMode.FIT_WIDTH) {
+                        PdfFitMode.FIT_PAGE
+                    } else {
+                        PdfFitMode.FIT_WIDTH
+                    }
+                    viewModel.setPdfFitMode(next)
+                },
+                onTogglePdfScrollMode = {
+                    val next = if (settings.pdfScrollMode == PdfScrollMode.CONTINUOUS) {
+                        PdfScrollMode.SINGLE_PAGE
+                    } else {
+                        PdfScrollMode.CONTINUOUS
+                    }
+                    viewModel.setPdfScrollMode(next)
+                },
+                onRotatePdfClockwise = viewModel::rotatePdfClockwise
             )
         }
     }
@@ -1606,19 +1746,19 @@ private fun ReaderBottomBar(
     isPdf: Boolean,
     isEpub: Boolean,
     chapterTitle: String?,
-    isAutoScrollActive: Boolean,
     isTtsActive: Boolean,
-    isRulerActive: Boolean,
     isPdfAnnotating: Boolean,
     palette: ReadingPalette,
     onScrubToPage: (Int) -> Unit,
     onOpenGoToPage: () -> Unit,
     onOpenPdfThumbnails: () -> Unit,
+    onOpenPdfSelectCopy: () -> Unit,
     onTogglePdfAnnotate: () -> Unit,
+    onOpenEpubToc: () -> Unit,
+    onOpenBookmarksSheet: () -> Unit,
     onToggleThemePicker: () -> Unit,
     onToggleTts: () -> Unit,
-    onToggleRuler: () -> Unit,
-    onToggleAutoScroll: () -> Unit
+    onOpenMoreTools: () -> Unit
 ) {
     val safeTotal = totalPages.coerceAtLeast(1)
     var isScrubbing by remember { mutableStateOf(false) }
@@ -1627,120 +1767,498 @@ private fun ReaderBottomBar(
     val displayPage = if (isScrubbing) scrubValue.roundToInt().coerceIn(0, safeTotal - 1) else currentPage
     val unit = if (isEpub) "Chapter" else "Page"
 
-    Surface(
-        color = palette.surface.copy(alpha = 0.95f),
-        contentColor = palette.textPrimary,
-        shadowElevation = 6.dp,
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Column(
+        Surface(
+            color = palette.surface.copy(alpha = 0.97f),
+            contentColor = palette.textPrimary,
+            shape = RoundedCornerShape(24.dp),
+            tonalElevation = 4.dp,
+            shadowElevation = 10.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .border(
+                    width = 1.dp,
+                    color = palette.divider.copy(alpha = 0.35f),
+                    shape = RoundedCornerShape(24.dp)
+                )
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onOpenGoToPage)
+                            .padding(vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "$unit ${displayPage + 1} of $safeTotal · ${
+                                ReadingProgressCalculator.formatPercent(progressPercent)
+                            }",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textPrimary
+                        )
+                        if (!chapterTitle.isNullOrBlank()) {
+                            Text(
+                                text = chapterTitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = onOpenGoToPage,
+                        color = palette.background,
+                        contentColor = palette.accent,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FindInPage,
+                                contentDescription = "Go to Page",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Jump",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                if (safeTotal > 1) {
+                    Slider(
+                        value = if (isScrubbing) scrubValue else currentPage.toFloat(),
+                        onValueChange = { value ->
+                            isScrubbing = true
+                            scrubValue = value
+                        },
+                        onValueChangeFinished = {
+                            val target = scrubValue.roundToInt().coerceIn(0, safeTotal - 1)
+                            isScrubbing = false
+                            onScrubToPage(target)
+                        },
+                        valueRange = 0f..(safeTotal - 1).toFloat(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isPdf) {
+                        DockActionItem(
+                            icon = Icons.Outlined.ContentCopy,
+                            label = "Text",
+                            active = false,
+                            palette = palette,
+                            onClick = onOpenPdfSelectCopy,
+                            modifier = Modifier.weight(1f)
+                        )
+                        DockActionItem(
+                            icon = Icons.Outlined.Edit,
+                            label = "Draw",
+                            active = isPdfAnnotating,
+                            palette = palette,
+                            onClick = onTogglePdfAnnotate,
+                            modifier = Modifier.weight(1f)
+                        )
+                        DockActionItem(
+                            icon = Icons.Outlined.GridView,
+                            label = "Pages",
+                            active = false,
+                            palette = palette,
+                            onClick = onOpenPdfThumbnails,
+                            modifier = Modifier.weight(1f)
+                        )
+                        DockActionItem(
+                            icon = Icons.Outlined.Palette,
+                            label = "Theme",
+                            active = false,
+                            palette = palette,
+                            onClick = onToggleThemePicker,
+                            modifier = Modifier.weight(1f)
+                        )
+                        DockActionItem(
+                            icon = Icons.Outlined.Apps,
+                            label = "Tools",
+                            active = false,
+                            palette = palette,
+                            onClick = onOpenMoreTools,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        if (isEpub) {
+                            DockActionItem(
+                                icon = Icons.AutoMirrored.Outlined.List,
+                                label = "Chapters",
+                                active = false,
+                                palette = palette,
+                                onClick = onOpenEpubToc,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            DockActionItem(
+                                icon = Icons.Outlined.FindInPage,
+                                label = "Go To",
+                                active = false,
+                                palette = palette,
+                                onClick = onOpenGoToPage,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        DockActionItem(
+                            icon = Icons.Outlined.RecordVoiceOver,
+                            label = "Speak",
+                            active = isTtsActive,
+                            palette = palette,
+                            onClick = onToggleTts,
+                            modifier = Modifier.weight(1f)
+                        )
+                        DockActionItem(
+                            icon = Icons.Outlined.Bookmarks,
+                            label = "Notes",
+                            active = false,
+                            palette = palette,
+                            onClick = onOpenBookmarksSheet,
+                            modifier = Modifier.weight(1f)
+                        )
+                        DockActionItem(
+                            icon = Icons.Outlined.Palette,
+                            label = "Theme",
+                            active = false,
+                            palette = palette,
+                            onClick = onToggleThemePicker,
+                            modifier = Modifier.weight(1f)
+                        )
+                        DockActionItem(
+                            icon = Icons.Outlined.Apps,
+                            label = "Tools",
+                            active = false,
+                            palette = palette,
+                            onClick = onOpenMoreTools,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockActionItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    palette: ReadingPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tint = if (active) palette.accent else palette.textPrimary
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (active) palette.accent.copy(alpha = 0.14f)
+                else androidx.compose.ui.graphics.Color.Transparent
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            color = if (active) palette.accent else palette.textSecondary,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun ReaderMoreToolsSheetContent(
+    isPdf: Boolean,
+    isEpub: Boolean,
+    isRulerActive: Boolean,
+    isAutoScrollActive: Boolean,
+    isTtsActive: Boolean,
+    isWorkspaceOpen: Boolean,
+    bookmarkCount: Int,
+    pdfFitMode: PdfFitMode,
+    pdfScrollMode: PdfScrollMode,
+    pdfRotation: PdfRotation,
+    palette: ReadingPalette,
+    onToggleRuler: () -> Unit,
+    onToggleAutoScroll: () -> Unit,
+    onToggleTts: () -> Unit,
+    onToggleStudyWorkspace: () -> Unit,
+    onOpenBookmarksSheet: () -> Unit,
+    onOpenGoToPage: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenPdfSelectCopy: () -> Unit,
+    onOpenPdfThumbnails: () -> Unit,
+    onTogglePdfFitMode: () -> Unit,
+    onTogglePdfScrollMode: () -> Unit,
+    onRotatePdfClockwise: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = "Reader Tools",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = palette.textPrimary
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+
+        if (isPdf) {
+            Text(
+                text = "PDF Tools & Layout",
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.textSecondary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { onOpenGoToPage() }
-                        .padding(vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "$unit ${displayPage + 1} of $safeTotal · ${
-                            ReadingProgressCalculator.formatPercent(progressPercent)
-                        }",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.textPrimary
-                    )
-                    if (!chapterTitle.isNullOrBlank()) {
-                        Text(
-                            text = chapterTitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = palette.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isPdf) {
-                        IconButton(onClick = onOpenPdfThumbnails, modifier = Modifier.size(34.dp)) {
-                            Icon(
-                                imageVector = Icons.Outlined.GridView,
-                                contentDescription = "Page Thumbnails",
-                                tint = palette.textPrimary
-                            )
-                        }
-                        IconButton(onClick = onTogglePdfAnnotate, modifier = Modifier.size(34.dp)) {
-                            Icon(
-                                imageVector = Icons.Outlined.Edit,
-                                contentDescription = "Annotate PDF",
-                                tint = if (isPdfAnnotating) palette.accent else palette.textPrimary
-                            )
-                        }
-                    }
-                    IconButton(onClick = onToggleThemePicker, modifier = Modifier.size(34.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.Palette,
-                            contentDescription = "Reading Theme",
-                            tint = palette.textPrimary
-                        )
-                    }
-                    IconButton(onClick = onToggleTts, modifier = Modifier.size(34.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.RecordVoiceOver,
-                            contentDescription = "Text-to-Speech",
-                            tint = if (isTtsActive) palette.accent else palette.textPrimary
-                        )
-                    }
-                    IconButton(onClick = onToggleRuler, modifier = Modifier.size(34.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.CenterFocusStrong,
-                            contentDescription = "Reading Ruler",
-                            tint = if (isRulerActive) palette.accent else palette.textPrimary
-                        )
-                    }
-                    IconButton(onClick = onToggleAutoScroll, modifier = Modifier.size(34.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.PlayCircle,
-                            contentDescription = "Auto-Scroll",
-                            tint = if (isAutoScrollActive) palette.accent else palette.textPrimary
-                        )
-                    }
-                    IconButton(onClick = onOpenGoToPage, modifier = Modifier.size(34.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.FindInPage,
-                            contentDescription = "Go to Page",
-                            tint = palette.textPrimary
-                        )
-                    }
-                }
-            }
-
-            if (safeTotal > 1) {
-                Slider(
-                    value = if (isScrubbing) scrubValue else currentPage.toFloat(),
-                    onValueChange = { value ->
-                        isScrubbing = true
-                        scrubValue = value
-                    },
-                    onValueChangeFinished = {
-                        val target = scrubValue.roundToInt().coerceIn(0, safeTotal - 1)
-                        isScrubbing = false
-                        onScrubToPage(target)
-                    },
-                    valueRange = 0f..(safeTotal - 1).toFloat(),
-                    modifier = Modifier.fillMaxWidth()
+                ToolActionTile(
+                    icon = Icons.Outlined.ContentCopy,
+                    title = "Select & Copy Text",
+                    subtitle = "Extract or mark excerpt",
+                    active = false,
+                    palette = palette,
+                    onClick = onOpenPdfSelectCopy,
+                    modifier = Modifier.weight(1f)
+                )
+                ToolActionTile(
+                    icon = Icons.Outlined.GridView,
+                    title = "Page Thumbnails",
+                    subtitle = "Grid & jump history",
+                    active = false,
+                    palette = palette,
+                    onClick = onOpenPdfThumbnails,
+                    modifier = Modifier.weight(1f)
                 )
             }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                ToolActionTile(
+                    icon = Icons.Outlined.FitScreen,
+                    title = pdfFitMode.label,
+                    subtitle = "Tap to switch fit",
+                    active = true,
+                    palette = palette,
+                    onClick = onTogglePdfFitMode,
+                    modifier = Modifier.weight(1f)
+                )
+                ToolActionTile(
+                    icon = Icons.Outlined.ViewStream,
+                    title = pdfScrollMode.shortLabel,
+                    subtitle = if (pdfScrollMode == PdfScrollMode.CONTINUOUS) "Vertical stream" else "Single pager",
+                    active = true,
+                    palette = palette,
+                    onClick = onTogglePdfScrollMode,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                ToolActionTile(
+                    icon = Icons.AutoMirrored.Outlined.RotateRight,
+                    title = "Rotate Page",
+                    subtitle = "Current: ${pdfRotation.label}",
+                    active = pdfRotation != PdfRotation.DEG_0,
+                    palette = palette,
+                    onClick = onRotatePdfClockwise,
+                    modifier = Modifier.weight(1f)
+                )
+                ToolActionTile(
+                    icon = Icons.Outlined.FindInPage,
+                    title = "Go to Page",
+                    subtitle = "Jump directly",
+                    active = false,
+                    palette = palette,
+                    onClick = onOpenGoToPage,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        Text(
+            text = "Focus, Audio & Study",
+            style = MaterialTheme.typography.labelLarge,
+            color = palette.textSecondary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ToolActionTile(
+                icon = Icons.Outlined.CenterFocusStrong,
+                title = "Reading Ruler",
+                subtitle = if (isRulerActive) "Active" else "Focus guide",
+                active = isRulerActive,
+                palette = palette,
+                onClick = onToggleRuler,
+                modifier = Modifier.weight(1f)
+            )
+            ToolActionTile(
+                icon = Icons.Outlined.PlayCircle,
+                title = "Auto-Scroll",
+                subtitle = if (isAutoScrollActive) "Open" else "Hands-free scroll",
+                active = isAutoScrollActive,
+                palette = palette,
+                onClick = onToggleAutoScroll,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ToolActionTile(
+                icon = Icons.Outlined.EditNote,
+                title = "Study Workspace",
+                subtitle = if (isWorkspaceOpen) "Panel open" else "Side/quick notes",
+                active = isWorkspaceOpen,
+                palette = palette,
+                onClick = onToggleStudyWorkspace,
+                modifier = Modifier.weight(1f)
+            )
+            ToolActionTile(
+                icon = Icons.Outlined.Bookmarks,
+                title = "Bookmarks ($bookmarkCount)",
+                subtitle = "All saved notes",
+                active = false,
+                palette = palette,
+                onClick = onOpenBookmarksSheet,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ToolActionTile(
+                icon = Icons.Outlined.RecordVoiceOver,
+                title = "Read Aloud (TTS)",
+                subtitle = if (isTtsActive) "Playing" else "Voice reader",
+                active = isTtsActive,
+                palette = palette,
+                onClick = onToggleTts,
+                modifier = Modifier.weight(1f)
+            )
+            ToolActionTile(
+                icon = Icons.Outlined.Tune,
+                title = "Reader Settings",
+                subtitle = if (isEpub) "Typography & Pro" else "PDF & Pro controls",
+                active = false,
+                palette = palette,
+                onClick = onOpenSettings,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun ToolActionTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    active: Boolean,
+    palette: ReadingPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        color = if (active) palette.accent.copy(alpha = 0.14f) else palette.background,
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.border(
+            width = 1.dp,
+            color = if (active) palette.accent.copy(alpha = 0.5f) else palette.divider.copy(alpha = 0.4f),
+            shape = RoundedCornerShape(16.dp)
+        )
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (active) palette.accent else palette.textPrimary,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

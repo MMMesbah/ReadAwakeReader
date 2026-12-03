@@ -3,7 +3,9 @@ package com.readawake.reader.ui.bookshelf
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -29,16 +33,15 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -70,13 +73,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readawake.reader.data.local.BookEntity
 import com.readawake.reader.data.local.BookFormat
+import com.readawake.reader.domain.BookCoverStyleMapper
 import com.readawake.reader.domain.BookshelfFilter
 import com.readawake.reader.domain.ReadingProgressCalculator
 
@@ -85,14 +91,12 @@ import com.readawake.reader.domain.ReadingProgressCalculator
 fun BookshelfScreen(
     viewModel: BookshelfViewModel,
     onOpenBook: (Long) -> Unit,
-    onOpenStudyHub: () -> Unit,
-    onOpenFlashcards: () -> Unit,
-    onOpenStatistics: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var bookPendingDelete by remember { mutableStateOf<BookEntity?>(null) }
+    val isSystemDark = isSystemInDarkTheme()
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -122,14 +126,20 @@ fun BookshelfScreen(
         }
     }
 
+    val showContinueHero = uiState.continueReadingBook != null &&
+        uiState.searchQuery.isBlank() &&
+        uiState.selectedFilter != BookshelfFilter.FAVORITES
+
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
-                            text = "ReadAwake Reader",
+                            text = "ReadAwake",
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -143,25 +153,7 @@ fun BookshelfScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onOpenStudyHub, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.Bookmarks,
-                            contentDescription = "Study Hub"
-                        )
-                    }
-                    IconButton(onClick = onOpenFlashcards, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.Style,
-                            contentDescription = "Flashcards"
-                        )
-                    }
-                    IconButton(onClick = onOpenStatistics, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.BarChart,
-                            contentDescription = "Reading Statistics"
-                        )
-                    }
-                    IconButton(onClick = { viewModel.toggleLayoutMode() }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { viewModel.toggleLayoutMode() }) {
                         Icon(
                             imageVector = if (uiState.isGridLayout) {
                                 Icons.AutoMirrored.Outlined.ViewList
@@ -175,7 +167,7 @@ fun BookshelfScreen(
                             }
                         )
                     }
-                    IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = onOpenSettings) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = "Settings"
@@ -198,6 +190,7 @@ fun BookshelfScreen(
                         )
                     )
                 },
+                shape = RoundedCornerShape(18.dp),
                 icon = {
                     Icon(
                         imageVector = Icons.Filled.Add,
@@ -223,7 +216,7 @@ fun BookshelfScreen(
                 onValueChange = viewModel::onSearchQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 placeholder = { Text("Search by title or author") },
                 leadingIcon = {
                     Icon(
@@ -242,7 +235,7 @@ fun BookshelfScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(16.dp)
             )
 
             LazyRow(
@@ -268,7 +261,7 @@ fun BookshelfScreen(
                 )
             } else if (uiState.isGridLayout) {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 162.dp),
+                    columns = GridCells.Adaptive(minSize = 164.dp),
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
@@ -279,9 +272,21 @@ fun BookshelfScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    if (showContinueHero) {
+                        val heroBook = uiState.continueReadingBook!!
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "continue_hero") {
+                            ContinueReadingHeroCard(
+                                book = heroBook,
+                                isDark = isSystemDark,
+                                onResume = { onOpenBook(heroBook.id) }
+                            )
+                        }
+                    }
+
                     items(uiState.books, key = { it.id }) { book ->
                         BookGridCard(
                             book = book,
+                            isDark = isSystemDark,
                             onClick = { onOpenBook(book.id) },
                             onToggleFavorite = { viewModel.toggleFavorite(book) },
                             onRequestDelete = { bookPendingDelete = book }
@@ -296,12 +301,24 @@ fun BookshelfScreen(
                         top = 4.dp,
                         bottom = 96.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    if (showContinueHero) {
+                        val heroBook = uiState.continueReadingBook!!
+                        item(key = "continue_hero") {
+                            ContinueReadingHeroCard(
+                                book = heroBook,
+                                isDark = isSystemDark,
+                                onResume = { onOpenBook(heroBook.id) }
+                            )
+                        }
+                    }
+
                     items(uiState.books, key = { it.id }) { book ->
                         BookListCard(
                             book = book,
+                            isDark = isSystemDark,
                             onClick = { onOpenBook(book.id) },
                             onToggleFavorite = { viewModel.toggleFavorite(book) },
                             onRequestDelete = { bookPendingDelete = book }
@@ -339,126 +356,226 @@ fun BookshelfScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookListCard(
+private fun ContinueReadingHeroCard(
     book: BookEntity,
-    onClick: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onRequestDelete: () -> Unit
+    isDark: Boolean,
+    onResume: () -> Unit
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
+    val coverStyle = remember(book.title, book.format, isDark) {
+        BookCoverStyleMapper.coverStyleFor(book.title, book.format, isDark)
+    }
+    val progressFraction = (book.progressPercent / 100f).coerceIn(0f, 1f)
+    val unitLabel = if (book.format == BookFormat.EPUB) "Ch." else "Page"
+    val currentDisplay = (book.currentPage + 1).coerceIn(1, book.totalPages.coerceAtLeast(1))
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = { menuExpanded = true }
-            ),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        onClick = onResume,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                        )
+                    )
+                )
+                .padding(16.dp)
+        ) {
             Row(
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                FormatBadge(format = book.format)
-                Spacer(modifier = Modifier.width(10.dp))
+                BookCoverArt(
+                    title = book.title,
+                    format = book.format,
+                    coverStyle = coverStyle,
+                    modifier = Modifier.size(width = 66.dp, height = 94.dp)
+                )
+
+                Spacer(modifier = Modifier.width(14.dp))
+
                 Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "CONTINUE READING",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        FormatBadge(format = book.format)
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
                     Text(
                         text = book.title,
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (book.author.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = book.author,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    FavoriteStarIcon(isFavorite = book.isFavorite)
-                }
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier.size(36.dp)
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    LinearProgressIndicator(
+                        progress = { progressFraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = "Book options",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(
+                            text = "$unitLabel $currentDisplay / ${book.totalPages} · ${
+                                ReadingProgressCalculator.formatPercent(book.progressPercent)
+                            }",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                    BookOverflowMenu(
-                        expanded = menuExpanded,
-                        onDismiss = { menuExpanded = false },
-                        onDelete = {
-                            menuExpanded = false
-                            onRequestDelete()
+
+                        Button(
+                            onClick = onResume,
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Resume")
                         }
-                    )
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            BookProgressFooter(book = book)
         }
+    }
+}
+
+@Composable
+private fun BookCoverArt(
+    title: String,
+    format: BookFormat,
+    coverStyle: com.readawake.reader.domain.BookCoverStyle,
+    modifier: Modifier = Modifier
+) {
+    val monogram = remember(title) { BookCoverStyleMapper.monogramForTitle(title) }
+    val contentColor = Color(coverStyle.contentArgb)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(coverStyle.startArgb), Color(coverStyle.endArgb))
+                )
+            )
+            .padding(8.dp)
+    ) {
+        Text(
+            text = monogram,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = contentColor.copy(alpha = 0.92f),
+            modifier = Modifier.align(Alignment.Center)
+        )
+        Text(
+            text = format.label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor.copy(alpha = 0.78f),
+            modifier = Modifier.align(Alignment.BottomStart)
+        )
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookGridCard(
+private fun BookListCard(
     book: BookEntity,
+    isDark: Boolean,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     onRequestDelete: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val coverStyle = remember(book.title, book.format, isDark) {
+        BookCoverStyleMapper.coverStyleFor(book.title, book.format, isDark)
+    }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(20.dp))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = { menuExpanded = true }
             ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(14.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FormatBadge(format = book.format)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            BookCoverArt(
+                title = book.title,
+                format = book.format,
+                coverStyle = coverStyle,
+                modifier = Modifier.size(width = 62.dp, height = 88.dp)
+            )
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = book.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (book.author.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = book.author,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = onToggleFavorite,
                         modifier = Modifier.size(32.dp)
@@ -486,31 +603,154 @@ private fun BookGridCard(
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                BookProgressFooter(book = book)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BookGridCard(
+    book: BookEntity,
+    isDark: Boolean,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onRequestDelete: () -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    val coverStyle = remember(book.title, book.format, isDark) {
+        BookCoverStyleMapper.coverStyleFor(book.title, book.format, isDark)
+    }
+    val monogram = remember(book.title) { BookCoverStyleMapper.monogramForTitle(book.title) }
+    val coverContentColor = Color(coverStyle.contentArgb)
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = { menuExpanded = true }
+            ),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(coverStyle.startArgb), Color(coverStyle.endArgb))
+                        )
+                    )
+                    .padding(10.dp)
+            ) {
+                Text(
+                    text = monogram,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = coverContentColor.copy(alpha = 0.25f),
+                    modifier = Modifier.align(Alignment.Center)
+                )
+
+                Surface(
+                    color = Color.Black.copy(alpha = 0.24f),
+                    contentColor = coverContentColor,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.align(Alignment.BottomStart)
+                ) {
+                    Text(
+                        text = book.format.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.align(Alignment.TopEnd)
+                ) {
+                    Surface(
+                        onClick = onToggleFavorite,
+                        color = Color.Black.copy(alpha = 0.22f),
+                        shape = CircleShape,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (book.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                contentDescription = if (book.isFavorite) "Remove favorite" else "Favorite",
+                                tint = if (book.isFavorite) Color(0xFFFFD54F) else coverContentColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    Box {
+                        Surface(
+                            onClick = { menuExpanded = true },
+                            color = Color.Black.copy(alpha = 0.22f),
+                            shape = CircleShape,
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.MoreVert,
+                                    contentDescription = "Book options",
+                                    tint = coverContentColor,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        BookOverflowMenu(
+                            expanded = menuExpanded,
+                            onDismiss = { menuExpanded = false },
+                            onDelete = {
+                                menuExpanded = false
+                                onRequestDelete()
+                            }
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = book.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
 
-            Text(
-                text = book.title,
-                style = MaterialTheme.typography.titleMedium,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+                Spacer(modifier = Modifier.height(3.dp))
 
-            Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = book.author.ifBlank { "${book.format.label} document" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
 
-            Text(
-                text = book.author.ifBlank { "${book.format.label} document" },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+                Spacer(modifier = Modifier.height(10.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            BookProgressFooter(book = book)
+                BookProgressFooter(book = book)
+            }
         }
     }
 }
@@ -568,9 +808,9 @@ private fun FormatBadge(format: BookFormat) {
     ) {
         Text(
             text = format.label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
         )
     }
 }
