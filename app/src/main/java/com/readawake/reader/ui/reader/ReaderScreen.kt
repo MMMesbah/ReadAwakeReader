@@ -1,0 +1,1718 @@
+package com.readawake.reader.ui.reader
+
+import android.app.Activity
+import android.provider.Settings
+import android.view.KeyEvent
+import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Brightness6
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.FindInPage
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.readawake.reader.data.local.BookFormat
+import com.readawake.reader.data.preferences.ReaderSettings
+import com.readawake.reader.data.preferences.ReadingTheme
+import com.readawake.reader.domain.ReadingProgressCalculator
+import com.readawake.reader.engine.tts.AccelerometerShakeMonitor
+import com.readawake.reader.engine.tts.TtsPlaybackState
+import com.readawake.reader.engine.tts.TtsUiState
+import com.readawake.reader.ui.theme.ReadingPalette
+import com.readawake.reader.ui.theme.toPalette
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReaderScreen(
+    bookId: Long,
+    viewModel: ReaderViewModel,
+    onRegisterVolumeKeyHandler: (((KeyEvent) -> Boolean)?) -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+    val ttsState by viewModel.ttsState.collectAsStateWithLifecycle()
+    val palette = settings.defaultReadingTheme.toPalette()
+
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val window = activity?.window
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var controlsVisible by remember { mutableStateOf(true) }
+    var showReaderSettingsSheet by remember { mutableStateOf(false) }
+    var showBookmarksSheet by remember { mutableStateOf(false) }
+    var showThemeQuickBar by remember { mutableStateOf(false) }
+    var showRulerQuickControls by remember { mutableStateOf(false) }
+    var showGoToPageDialog by remember { mutableStateOf(false) }
+    var isAutoScrollBarVisible by remember { mutableStateOf(false) }
+    var isAutoScrolling by remember { mutableStateOf(false) }
+    var viewportHeightPx by remember { mutableIntStateOf(1600) }
+
+    val isCurrentBookmarked = remember(bookmarks, uiState.currentPage) {
+        bookmarks.any { it.pageIndex == uiState.currentPage }
+    }
+
+    // Brightness state for left-edge 18% slide gesture
+    var brightnessFraction by remember {
+        mutableFloatStateOf(readCurrentScreenBrightness(activity))
+    }
+    var isAdjustingBrightness by remember { mutableStateOf(false) }
+    var showBrightnessHud by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isAdjustingBrightness, showBrightnessHud) {
+        if (!isAdjustingBrightness && showBrightnessHud) {
+            delay(1_100L)
+            showBrightnessHud = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.notices.collect { notice ->
+            when (notice) {
+                is ReaderNoticeEvent.Message -> {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(notice.text)
+                }
+                is ReaderNoticeEvent.BookmarkAdded -> {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = "Bookmarked ${notice.label}",
+                        actionLabel = "Notes",
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        showBookmarksSheet = true
+                    }
+                }
+            }
+        }
+    }
+
+    // Auto Keep Screen On while reading
+    DisposableEffect(window, settings.keepScreenOn) {
+        if (window != null) {
+            if (settings.keepScreenOn) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+        onDispose {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    // Restore system brightness override when exiting reader
+    DisposableEffect(window) {
+        onDispose {
+            if (window != null) {
+                val attrs = window.attributes
+                attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                window.attributes = attrs
+            }
+        }
+    }
+
+    // Track active reading duration + save progress on pause/resume/exit
+    DisposableEffect(lifecycleOwner) {
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            viewModel.onReaderResumed()
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> viewModel.onReaderResumed()
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    viewModel.onReaderPausedAndFlush()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.onReaderPausedAndFlush()
+        }
+    }
+
+    // Shake to Speak: register accelerometer ONLY while Reader is resumed & toggle is ON
+    val shakeMonitor = remember(context) {
+        AccelerometerShakeMonitor(context) {
+            viewModel.toggleTtsFromShake()
+        }
+    }
+    DisposableEffect(lifecycleOwner, settings.shakeToSpeakEnabled, shakeMonitor) {
+        if (settings.shakeToSpeakEnabled &&
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        ) {
+            shakeMonitor.start()
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    if (settings.shakeToSpeakEnabled) {
+                        shakeMonitor.start()
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    shakeMonitor.stop()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            shakeMonitor.stop()
+        }
+    }
+
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+
+    val doc = uiState.document
+    val activeListState: LazyListState? = when (doc) {
+        is LoadedDocument.Pdf -> key(bookId, doc.pageCount) {
+            rememberLazyListState(
+                initialFirstVisibleItemIndex = uiState.initialScrollIndex,
+                initialFirstVisibleItemScrollOffset = uiState.initialScrollOffset
+            )
+        }
+        is LoadedDocument.Epub -> key(bookId, uiState.currentPage) {
+            rememberLazyListState(
+                initialFirstVisibleItemIndex = uiState.initialScrollIndex,
+                initialFirstVisibleItemScrollOffset = uiState.initialScrollOffset
+            )
+        }
+        is LoadedDocument.Txt -> key(bookId, doc.book.paragraphs.size) {
+            rememberLazyListState(
+                initialFirstVisibleItemIndex = uiState.initialScrollIndex,
+                initialFirstVisibleItemScrollOffset = uiState.initialScrollOffset
+            )
+        }
+        else -> null
+    }
+
+    fun jumpToPageOrChapter(targetIndex: Int) {
+        val clamped = ReadingProgressCalculator.clampPageIndex(targetIndex, uiState.totalPages)
+        when (doc) {
+            is LoadedDocument.Pdf -> {
+                coroutineScope.launch {
+                    activeListState?.scrollToItem(clamped)
+                }
+            }
+            is LoadedDocument.Epub -> {
+                viewModel.selectEpubChapter(clamped)
+            }
+            is LoadedDocument.Txt -> {
+                val paraIndex = doc.book.pageFirstParagraphIndex[clamped] ?: 0
+                coroutineScope.launch {
+                    activeListState?.scrollToItem(paraIndex)
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    // Volume Key Paging handler
+    val latestVolumePagingEnabled by rememberUpdatedState(settings.volumeKeyPaging)
+    val latestDoc by rememberUpdatedState(doc)
+    val latestActiveListState by rememberUpdatedState(activeListState)
+    val latestCurrentPage by rememberUpdatedState(uiState.currentPage)
+    val latestTotalPages by rememberUpdatedState(uiState.totalPages)
+    val latestViewportHeight by rememberUpdatedState(viewportHeightPx)
+
+    DisposableEffect(Unit) {
+        val handler: (KeyEvent) -> Boolean = { event ->
+            if (!latestVolumePagingEnabled) {
+                false
+            } else {
+                val isUp = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                val isDown = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+                if (!isUp && !isDown) {
+                    false
+                } else {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                        val listState = latestActiveListState
+                        val currentDoc = latestDoc
+                        if (listState != null) {
+                            coroutineScope.launch {
+                                when (currentDoc) {
+                                    is LoadedDocument.Pdf -> {
+                                        val next = if (isDown) {
+                                            (latestCurrentPage + 1).coerceAtMost(latestTotalPages - 1)
+                                        } else {
+                                            (latestCurrentPage - 1).coerceAtLeast(0)
+                                        }
+                                        listState.animateScrollToItem(next)
+                                    }
+                                    is LoadedDocument.Epub -> {
+                                        val step = latestViewportHeight * 0.85f
+                                        if (isDown) {
+                                            if (listState.canScrollForward) {
+                                                listState.animateScrollBy(step)
+                                            } else if (latestCurrentPage < latestTotalPages - 1) {
+                                                viewModel.selectEpubChapter(latestCurrentPage + 1)
+                                            }
+                                        } else {
+                                            if (listState.canScrollBackward) {
+                                                listState.animateScrollBy(-step)
+                                            } else if (latestCurrentPage > 0) {
+                                                viewModel.selectEpubChapter(latestCurrentPage - 1)
+                                            }
+                                        }
+                                    }
+                                    is LoadedDocument.Txt -> {
+                                        val step = latestViewportHeight * 0.85f
+                                        listState.animateScrollBy(if (isDown) step else -step)
+                                    }
+                                    else -> Unit
+                                }
+                            }
+                        }
+                    }
+                    true
+                }
+            }
+        }
+        onRegisterVolumeKeyHandler(handler)
+        onDispose {
+            onRegisterVolumeKeyHandler(null)
+        }
+    }
+
+    // Smooth real-time Auto-Scroll loop
+    LaunchedEffect(
+        isAutoScrolling,
+        settings.autoScrollSpeed,
+        activeListState,
+        uiState.currentPage,
+        doc
+    ) {
+        val listState = activeListState ?: return@LaunchedEffect
+        if (!isAutoScrolling) return@LaunchedEffect
+
+        var lastFrameNanos = 0L
+        while (isAutoScrolling) {
+            withFrameNanos { frameNanos ->
+                if (lastFrameNanos != 0L && !listState.isScrollInProgress) {
+                    val dtSeconds = ((frameNanos - lastFrameNanos) / 1_000_000_000f)
+                        .coerceIn(0f, 0.05f)
+                    val dpPerSecond = 18f + (settings.autoScrollSpeed.coerceIn(0.05f, 1f) * 220f)
+                    val pxPerSecond = with(density) { dpPerSecond.dp.toPx() }
+                    val deltaPx = pxPerSecond * dtSeconds
+
+                    if (listState.canScrollForward) {
+                        listState.dispatchRawDelta(deltaPx)
+                    } else if (doc is LoadedDocument.Epub &&
+                        uiState.currentPage < uiState.totalPages - 1
+                    ) {
+                        viewModel.selectEpubChapter(uiState.currentPage + 1)
+                    } else {
+                        isAutoScrolling = false
+                    }
+                }
+                lastFrameNanos = frameNanos
+            }
+        }
+    }
+
+    val epubDoc = doc as? LoadedDocument.Epub
+    val isEpub = epubDoc != null
+    val isTtsBarVisible = ttsState.playbackState != TtsPlaybackState.IDLE
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = isEpub,
+        drawerContent = {
+            if (epubDoc != null) {
+                EpubTocDrawerSheet(
+                    title = epubDoc.book.title,
+                    tocItems = epubDoc.book.tableOfContents,
+                    currentChapterIndex = uiState.currentPage,
+                    palette = palette,
+                    onSelectChapter = { chapterIndex ->
+                        viewModel.selectEpubChapter(chapterIndex)
+                        coroutineScope.launch { drawerState.close() }
+                    }
+                )
+            }
+        }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.background)
+                .onSizeChanged { viewportHeightPx = it.height.coerceAtLeast(1) }
+        ) {
+            when (doc) {
+                LoadedDocument.Loading -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        CircularProgressIndicator(color = palette.accent)
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Opening book...",
+                            color = palette.textSecondary
+                        )
+                    }
+                }
+                is LoadedDocument.Error -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp)
+                    ) {
+                        Text(
+                            text = "Could not open book",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = palette.textPrimary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = doc.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        TextButton(onClick = onNavigateBack) {
+                            Text("Back to Bookshelf", color = palette.accent)
+                        }
+                    }
+                }
+                is LoadedDocument.Pdf -> {
+                    if (activeListState != null) {
+                        PdfReaderContent(
+                            controller = doc.controller,
+                            pageCount = doc.pageCount,
+                            listState = activeListState,
+                            palette = palette,
+                            onToggleControls = {
+                                controlsVisible = !controlsVisible
+                                if (!controlsVisible) {
+                                    showThemeQuickBar = false
+                                    showRulerQuickControls = false
+                                }
+                            },
+                            onPositionChanged = { page, idx, off ->
+                                viewModel.onPageOrScrollChanged(page, idx, off)
+                            }
+                        )
+                    }
+                }
+                is LoadedDocument.Epub -> {
+                    if (activeListState != null) {
+                        EpubReaderContent(
+                            epubBook = doc.book,
+                            currentChapterIndex = uiState.currentPage,
+                            listState = activeListState,
+                            settings = settings,
+                            palette = palette,
+                            onToggleControls = {
+                                controlsVisible = !controlsVisible
+                                if (!controlsVisible) {
+                                    showThemeQuickBar = false
+                                    showRulerQuickControls = false
+                                }
+                            },
+                            onSelectChapter = viewModel::selectEpubChapter,
+                            onPositionChanged = { chapter, idx, off, frac ->
+                                viewModel.onPageOrScrollChanged(chapter, idx, off, frac)
+                            }
+                        )
+                    }
+                }
+                is LoadedDocument.Txt -> {
+                    if (activeListState != null) {
+                        TxtReaderContent(
+                            txtBook = doc.book,
+                            listState = activeListState,
+                            settings = settings,
+                            palette = palette,
+                            onToggleControls = {
+                                controlsVisible = !controlsVisible
+                                if (!controlsVisible) {
+                                    showThemeQuickBar = false
+                                    showRulerQuickControls = false
+                                }
+                            },
+                            onPositionChanged = { page, idx, off ->
+                                viewModel.onPageOrScrollChanged(page, idx, off)
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Reading Ruler Focus Overlay
+            if (settings.readingRulerEnabled &&
+                doc !is LoadedDocument.Loading &&
+                doc !is LoadedDocument.Error
+            ) {
+                var liveRulerPos by remember(settings.readingRulerPositionFraction) {
+                    mutableFloatStateOf(settings.readingRulerPositionFraction)
+                }
+                ReadingRulerOverlay(
+                    style = settings.readingRulerStyle,
+                    positionFraction = liveRulerPos,
+                    bandHeightDp = settings.readingRulerBandHeightDp,
+                    opacity = settings.readingRulerOpacity,
+                    palette = palette,
+                    showQuickControls = showRulerQuickControls,
+                    onPositionFractionChange = { liveRulerPos = it },
+                    onPositionDragFinished = viewModel::setReadingRulerPositionFraction,
+                    onToggleQuickControls = { showRulerQuickControls = !showRulerQuickControls },
+                    onStyleChange = viewModel::setReadingRulerStyle,
+                    onBandHeightChange = viewModel::setReadingRulerBandHeightDp,
+                    onOpacityChange = viewModel::setReadingRulerOpacity,
+                    onDisableRuler = {
+                        showRulerQuickControls = false
+                        viewModel.setReadingRulerEnabled(false)
+                    }
+                )
+            }
+
+            // Left-Edge 18% Vertical Brightness Gesture Zone
+            if (doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.18f)
+                        .align(Alignment.CenterStart)
+                        .pointerInput(window) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                var accumDy = 0f
+                                var dragging = false
+                                val slop = viewConfiguration.touchSlop
+
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    if (event.changes.size > 1) {
+                                        break
+                                    }
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) break
+
+                                    val dy = change.position.y - change.previousPosition.y
+                                    val dx = change.position.x - change.previousPosition.x
+
+                                    if (!dragging) {
+                                        accumDy += dy
+                                        if (abs(accumDy) > slop && abs(accumDy) > abs(dx)) {
+                                            dragging = true
+                                            isAdjustingBrightness = true
+                                            showBrightnessHud = true
+                                            if (window != null && window.attributes.screenBrightness < 0f) {
+                                                brightnessFraction = readCurrentScreenBrightness(activity)
+                                            }
+                                        }
+                                    }
+
+                                    if (dragging) {
+                                        change.consume()
+                                        val delta = -dy / (size.height.coerceAtLeast(1) * 0.65f)
+                                        val updated = (brightnessFraction + delta).coerceIn(0.02f, 1.0f)
+                                        brightnessFraction = updated
+                                        if (window != null) {
+                                            val attrs = window.attributes
+                                            attrs.screenBrightness = updated
+                                            window.attributes = attrs
+                                        }
+                                    }
+                                }
+                                isAdjustingBrightness = false
+                            }
+                        }
+                )
+            }
+
+            // Sleek On-Screen Brightness HUD Indicator
+            AnimatedVisibility(
+                visible = showBrightnessHud,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                BrightnessHud(
+                    brightness = brightnessFraction,
+                    palette = palette
+                )
+            }
+
+            // Top Reader Bar
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = slideInVertically { -it } + fadeIn(),
+                exit = slideOutVertically { -it } + fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter)
+            ) {
+                ReaderTopBar(
+                    title = uiState.book?.title ?: "Reader",
+                    isEpub = isEpub,
+                    isBookmarked = isCurrentBookmarked,
+                    palette = palette,
+                    onBack = {
+                        viewModel.onReaderPausedAndFlush()
+                        onNavigateBack()
+                    },
+                    onToggleBookmark = viewModel::toggleBookmarkAtCurrentPage,
+                    onOpenBookmarksSheet = { showBookmarksSheet = true },
+                    onOpenToc = {
+                        coroutineScope.launch { drawerState.open() }
+                    },
+                    onOpenSettings = { showReaderSettingsSheet = true }
+                )
+            }
+
+            // Instant 4-Theme Quick Switcher Bar
+            AnimatedVisibility(
+                visible = controlsVisible && showThemeQuickBar,
+                enter = fadeIn() + slideInVertically { -it / 2 },
+                exit = fadeOut() + slideOutVertically { -it / 2 },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 64.dp, start = 16.dp, end = 16.dp)
+            ) {
+                ThemeQuickBar(
+                    selectedTheme = settings.defaultReadingTheme,
+                    palette = palette,
+                    onSelectTheme = viewModel::setReadingTheme
+                )
+            }
+
+            val bottomOverlayOffset = when {
+                controlsVisible && isAutoScrollBarVisible && isTtsBarVisible -> 230.dp
+                controlsVisible -> 146.dp
+                else -> 20.dp
+            }
+
+            // Floating TTS Mini-Player
+            AnimatedVisibility(
+                visible = isTtsBarVisible,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = if (controlsVisible && !isAutoScrollBarVisible) 146.dp
+                        else if (controlsVisible && isAutoScrollBarVisible) 226.dp
+                        else if (isAutoScrollBarVisible) 98.dp
+                        else 20.dp
+                    )
+            ) {
+                TtsMiniPlayer(
+                    ttsState = ttsState,
+                    palette = palette,
+                    onTogglePlayPause = {
+                        if (ttsState.playbackState == TtsPlaybackState.PLAYING) {
+                            viewModel.pauseTts()
+                        } else {
+                            viewModel.resumeTts()
+                        }
+                    },
+                    onStop = viewModel::stopTts,
+                    onSpeedChange = viewModel::setTtsSpeed
+                )
+            }
+
+            // Floating Auto-Scroll Play/Pause & Speed Control
+            AnimatedVisibility(
+                visible = isAutoScrollBarVisible,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = if (controlsVisible) 146.dp else 20.dp
+                    )
+            ) {
+                AutoScrollFloatingControl(
+                    isPlaying = isAutoScrolling,
+                    speed = settings.autoScrollSpeed,
+                    palette = palette,
+                    onTogglePlay = { isAutoScrolling = !isAutoScrolling },
+                    onSpeedChange = viewModel::setAutoScrollSpeed,
+                    onClose = {
+                        isAutoScrolling = false
+                        isAutoScrollBarVisible = false
+                    }
+                )
+            }
+
+            // Bottom Scrub Bar & Controls
+            AnimatedVisibility(
+                visible = controlsVisible && doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                ReaderBottomBar(
+                    currentPage = uiState.currentPage,
+                    totalPages = uiState.totalPages,
+                    progressPercent = uiState.progressPercent,
+                    isEpub = isEpub,
+                    chapterTitle = epubDoc?.book?.chapters?.getOrNull(uiState.currentPage)?.title,
+                    isAutoScrollActive = isAutoScrollBarVisible,
+                    isTtsActive = isTtsBarVisible,
+                    isRulerActive = settings.readingRulerEnabled,
+                    palette = palette,
+                    onScrubToPage = ::jumpToPageOrChapter,
+                    onOpenGoToPage = { showGoToPageDialog = true },
+                    onToggleThemePicker = { showThemeQuickBar = !showThemeQuickBar },
+                    onToggleTts = viewModel::startOrToggleTts,
+                    onToggleRuler = {
+                        val next = !settings.readingRulerEnabled
+                        viewModel.setReadingRulerEnabled(next)
+                        showRulerQuickControls = next
+                    },
+                    onToggleAutoScroll = {
+                        if (isAutoScrollBarVisible) {
+                            isAutoScrolling = false
+                            isAutoScrollBarVisible = false
+                        } else {
+                            isAutoScrollBarVisible = true
+                            isAutoScrolling = true
+                        }
+                    }
+                )
+            }
+
+            // Snackbar notifications above controls
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = bottomOverlayOffset.coerceAtLeast(16.dp))
+            )
+        }
+    }
+
+    if (showGoToPageDialog) {
+        GoToPageDialog(
+            currentPage = uiState.currentPage,
+            totalPages = uiState.totalPages,
+            isEpub = isEpub,
+            onDismiss = { showGoToPageDialog = false },
+            onJump = { pageIndex ->
+                showGoToPageDialog = false
+                jumpToPageOrChapter(pageIndex)
+            }
+        )
+    }
+
+    if (showBookmarksSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showBookmarksSheet = false },
+            sheetState = sheetState,
+            containerColor = palette.surface,
+            contentColor = palette.textPrimary,
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+        ) {
+            BookmarksSheetContent(
+                bookTitle = uiState.book?.title ?: "Book",
+                isEpub = isEpub,
+                currentPage = uiState.currentPage,
+                currentChapterTitle = viewModel.currentChapterOrPageLabel(),
+                bookmarks = bookmarks,
+                palette = palette,
+                onJumpToBookmark = { bookmark ->
+                    showBookmarksSheet = false
+                    jumpToPageOrChapter(bookmark.pageIndex)
+                },
+                onSaveNoteForPage = viewModel::saveNoteForPage,
+                onUpdateBookmarkNote = viewModel::updateBookmarkNote,
+                onDeleteBookmark = viewModel::deleteBookmark
+            )
+        }
+    }
+
+    if (showReaderSettingsSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showReaderSettingsSheet = false },
+            sheetState = sheetState,
+            containerColor = palette.surface,
+            contentColor = palette.textPrimary,
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+        ) {
+            ReaderSettingsSheetContent(
+                bookFormat = uiState.book?.format ?: BookFormat.PDF,
+                settings = settings,
+                palette = palette,
+                onThemeSelected = viewModel::setReadingTheme,
+                onFontSizeChange = viewModel::setFontSizeSp,
+                onLineSpacingChange = viewModel::setLineSpacingMultiplier,
+                onParagraphIndentChange = viewModel::setParagraphIndentDp,
+                onMarginChange = viewModel::setHorizontalMarginDp,
+                onJustifiedChange = viewModel::setJustifiedAlignment,
+                onKeepScreenOnChange = viewModel::setKeepScreenOn,
+                onVolumeKeyPagingChange = viewModel::setVolumeKeyPaging,
+                onShakeToSpeakChange = viewModel::setShakeToSpeakEnabled,
+                onReadingRulerChange = { enabled ->
+                    viewModel.setReadingRulerEnabled(enabled)
+                    showRulerQuickControls = enabled
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReaderTopBar(
+    title: String,
+    isEpub: Boolean,
+    isBookmarked: Boolean,
+    palette: ReadingPalette,
+    onBack: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onOpenBookmarksSheet: () -> Unit,
+    onOpenToc: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    Surface(
+        color = palette.surface.copy(alpha = 0.95f),
+        contentColor = palette.textPrimary,
+        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 4.dp, vertical = 6.dp)
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back"
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onToggleBookmark) {
+                Icon(
+                    imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    contentDescription = if (isBookmarked) "Remove bookmark" else "Add bookmark",
+                    tint = if (isBookmarked) palette.accent else palette.textPrimary
+                )
+            }
+            IconButton(onClick = onOpenBookmarksSheet) {
+                Icon(
+                    imageVector = Icons.Outlined.Bookmarks,
+                    contentDescription = "Bookmarks & Notes"
+                )
+            }
+            if (isEpub) {
+                IconButton(onClick = onOpenToc) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.List,
+                        contentDescription = "Table of Contents"
+                    )
+                }
+            }
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    imageVector = Icons.Outlined.Tune,
+                    contentDescription = "Reader Settings"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeQuickBar(
+    selectedTheme: ReadingTheme,
+    palette: ReadingPalette,
+    onSelectTheme: (ReadingTheme) -> Unit
+) {
+    Surface(
+        color = palette.surface.copy(alpha = 0.97f),
+        contentColor = palette.textPrimary,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 6.dp
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(10.dp)
+        ) {
+            ReadingTheme.entries.forEach { theme ->
+                val themePalette = theme.toPalette()
+                val isSelected = selectedTheme == theme
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (isSelected) palette.accent.copy(alpha = 0.16f)
+                            else androidx.compose.ui.graphics.Color.Transparent
+                        )
+                        .clickable { onSelectTheme(theme) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(themePalette.background)
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) palette.accent else themePalette.divider,
+                                shape = CircleShape
+                            )
+                    ) {
+                        Text(
+                            text = "Aa",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = themePalette.textPrimary
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = theme.shortLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSelected) palette.accent else palette.textSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderBottomBar(
+    currentPage: Int,
+    totalPages: Int,
+    progressPercent: Float,
+    isEpub: Boolean,
+    chapterTitle: String?,
+    isAutoScrollActive: Boolean,
+    isTtsActive: Boolean,
+    isRulerActive: Boolean,
+    palette: ReadingPalette,
+    onScrubToPage: (Int) -> Unit,
+    onOpenGoToPage: () -> Unit,
+    onToggleThemePicker: () -> Unit,
+    onToggleTts: () -> Unit,
+    onToggleRuler: () -> Unit,
+    onToggleAutoScroll: () -> Unit
+) {
+    val safeTotal = totalPages.coerceAtLeast(1)
+    var isScrubbing by remember { mutableStateOf(false) }
+    var scrubValue by remember(currentPage) { mutableFloatStateOf(currentPage.toFloat()) }
+
+    val displayPage = if (isScrubbing) scrubValue.roundToInt().coerceIn(0, safeTotal - 1) else currentPage
+    val unit = if (isEpub) "Chapter" else "Page"
+
+    Surface(
+        color = palette.surface.copy(alpha = 0.95f),
+        contentColor = palette.textPrimary,
+        shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenGoToPage() }
+                        .padding(vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "$unit ${displayPage + 1} of $safeTotal · ${
+                            ReadingProgressCalculator.formatPercent(progressPercent)
+                        }",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.textPrimary
+                    )
+                    if (!chapterTitle.isNullOrBlank()) {
+                        Text(
+                            text = chapterTitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onToggleThemePicker, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.Palette,
+                            contentDescription = "Reading Theme",
+                            tint = palette.textPrimary
+                        )
+                    }
+                    IconButton(onClick = onToggleTts, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.RecordVoiceOver,
+                            contentDescription = "Text-to-Speech",
+                            tint = if (isTtsActive) palette.accent else palette.textPrimary
+                        )
+                    }
+                    IconButton(onClick = onToggleRuler, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.CenterFocusStrong,
+                            contentDescription = "Reading Ruler",
+                            tint = if (isRulerActive) palette.accent else palette.textPrimary
+                        )
+                    }
+                    IconButton(onClick = onToggleAutoScroll, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.PlayCircle,
+                            contentDescription = "Auto-Scroll",
+                            tint = if (isAutoScrollActive) palette.accent else palette.textPrimary
+                        )
+                    }
+                    IconButton(onClick = onOpenGoToPage, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.FindInPage,
+                            contentDescription = "Go to Page",
+                            tint = palette.textPrimary
+                        )
+                    }
+                }
+            }
+
+            if (safeTotal > 1) {
+                Slider(
+                    value = if (isScrubbing) scrubValue else currentPage.toFloat(),
+                    onValueChange = { value ->
+                        isScrubbing = true
+                        scrubValue = value
+                    },
+                    onValueChangeFinished = {
+                        val target = scrubValue.roundToInt().coerceIn(0, safeTotal - 1)
+                        isScrubbing = false
+                        onScrubToPage(target)
+                    },
+                    valueRange = 0f..(safeTotal - 1).toFloat(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TtsMiniPlayer(
+    ttsState: TtsUiState,
+    palette: ReadingPalette,
+    onTogglePlayPause: () -> Unit,
+    onStop: () -> Unit,
+    onSpeedChange: (Float) -> Unit
+) {
+    val isPlaying = ttsState.playbackState == TtsPlaybackState.PLAYING
+    val partNumber = (ttsState.currentChunkIndex + 1).coerceAtLeast(1)
+    val totalParts = ttsState.totalChunks.coerceAtLeast(1)
+
+    Surface(
+        color = palette.surface.copy(alpha = 0.96f),
+        contentColor = palette.textPrimary,
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(38.dp)) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (isPlaying) "Pause TTS" else "Resume TTS",
+                        tint = palette.accent
+                    )
+                }
+                IconButton(onClick = onStop, modifier = Modifier.size(38.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.Stop,
+                        contentDescription = "Stop TTS",
+                        tint = palette.textSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Read Aloud · $partNumber/$totalParts",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "${"%.2f".format(ttsState.speechRate)}x",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.accent
+                )
+            }
+            Slider(
+                value = ttsState.speechRate.coerceIn(0.75f, 2.0f),
+                onValueChange = onSpeedChange,
+                valueRange = 0.75f..2.0f,
+                steps = 4,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AutoScrollFloatingControl(
+    isPlaying: Boolean,
+    speed: Float,
+    palette: ReadingPalette,
+    onTogglePlay: () -> Unit,
+    onSpeedChange: (Float) -> Unit,
+    onClose: () -> Unit
+) {
+    Surface(
+        color = palette.surface.copy(alpha = 0.96f),
+        contentColor = palette.textPrimary,
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            IconButton(onClick = onTogglePlay) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause auto-scroll" else "Play auto-scroll",
+                    tint = palette.accent
+                )
+            }
+            Text(
+                text = "Slow",
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.textSecondary
+            )
+            Slider(
+                value = speed.coerceIn(0.05f, 1.0f),
+                onValueChange = onSpeedChange,
+                valueRange = 0.05f..1.0f,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp)
+            )
+            Text(
+                text = "Fast",
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.textSecondary
+            )
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "Close auto-scroll",
+                    tint = palette.textSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrightnessHud(
+    brightness: Float,
+    palette: ReadingPalette
+) {
+    val percent = (brightness.coerceIn(0.02f, 1f) * 100f).roundToInt()
+    Surface(
+        color = palette.surface.copy(alpha = 0.92f),
+        contentColor = palette.textPrimary,
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 8.dp
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .width(150.dp)
+                .padding(16.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Brightness6,
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier.size(30.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Brightness $percent%",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { brightness.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+            )
+        }
+    }
+}
+
+@Composable
+private fun EpubTocDrawerSheet(
+    title: String,
+    tocItems: List<com.readawake.reader.engine.epub.EpubTocItem>,
+    currentChapterIndex: Int,
+    palette: ReadingPalette,
+    onSelectChapter: (Int) -> Unit
+) {
+    ModalDrawerSheet(
+        drawerContainerColor = palette.surface,
+        drawerContentColor = palette.textPrimary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(300.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Table of Contents",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = palette.textPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            HorizontalDivider(color = palette.divider)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(tocItems) { item ->
+                    val selected = item.chapterIndex == currentChapterIndex
+                    NavigationDrawerItem(
+                        label = {
+                            Text(
+                                text = item.title,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) palette.accent else palette.textPrimary,
+                                modifier = Modifier.padding(start = (item.depth.coerceAtMost(3) * 14).dp)
+                            )
+                        },
+                        selected = selected,
+                        onClick = { onSelectChapter(item.chapterIndex) },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoToPageDialog(
+    currentPage: Int,
+    totalPages: Int,
+    isEpub: Boolean,
+    onDismiss: () -> Unit,
+    onJump: (Int) -> Unit
+) {
+    val label = if (isEpub) "Chapter" else "Page"
+    var input by remember { mutableStateOf((currentPage + 1).toString()) }
+    val parsed = input.trim().toIntOrNull()
+    val isValid = parsed != null && parsed in 1..totalPages.coerceAtLeast(1)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Go to $label") },
+        text = {
+            Column {
+                Text("Enter a $label number between 1 and ${totalPages.coerceAtLeast(1)}.")
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { text ->
+                        if (text.all { it.isDigit() }) {
+                            input = text
+                        }
+                    },
+                    label = { Text("$label number") },
+                    singleLine = true,
+                    isError = input.isNotEmpty() && !isValid,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Go
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onGo = {
+                            if (isValid) {
+                                onJump(parsed - 1)
+                            }
+                        }
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = isValid,
+                onClick = {
+                    if (isValid) {
+                        onJump(parsed - 1)
+                    }
+                }
+            ) {
+                Text("Jump")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun ReaderSettingsSheetContent(
+    bookFormat: BookFormat,
+    settings: ReaderSettings,
+    palette: ReadingPalette,
+    onThemeSelected: (ReadingTheme) -> Unit,
+    onFontSizeChange: (Float) -> Unit,
+    onLineSpacingChange: (Float) -> Unit,
+    onParagraphIndentChange: (Float) -> Unit,
+    onMarginChange: (Float) -> Unit,
+    onJustifiedChange: (Boolean) -> Unit,
+    onKeepScreenOnChange: (Boolean) -> Unit,
+    onVolumeKeyPagingChange: (Boolean) -> Unit,
+    onShakeToSpeakChange: (Boolean) -> Unit,
+    onReadingRulerChange: (Boolean) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = "Reader Settings",
+            style = MaterialTheme.typography.titleLarge,
+            color = palette.textPrimary
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Reading Theme",
+            style = MaterialTheme.typography.titleMedium,
+            color = palette.textPrimary
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ReadingTheme.entries.forEach { theme ->
+                val themePalette = theme.toPalette()
+                val selected = settings.defaultReadingTheme == theme
+                Surface(
+                    onClick = { onThemeSelected(theme) },
+                    color = themePalette.background,
+                    contentColor = themePalette.textPrimary,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) palette.accent else themePalette.divider,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = "Aa",
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = theme.shortLabel,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+        }
+
+        if (bookFormat == BookFormat.EPUB || bookFormat == BookFormat.TXT) {
+            Spacer(modifier = Modifier.height(18.dp))
+            HorizontalDivider(color = palette.divider)
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = "Typography",
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.textPrimary
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            SliderSettingRow(
+                label = "Font Size",
+                valueText = "${settings.fontSizeSp.roundToInt()} sp",
+                value = settings.fontSizeSp,
+                range = 12f..32f,
+                palette = palette,
+                onValueChange = onFontSizeChange
+            )
+
+            SliderSettingRow(
+                label = "Line Spacing",
+                valueText = "${"%.2f".format(settings.lineSpacingMultiplier)}x",
+                value = settings.lineSpacingMultiplier,
+                range = 1.1f..2.2f,
+                palette = palette,
+                onValueChange = onLineSpacingChange
+            )
+
+            if (bookFormat == BookFormat.TXT) {
+                SliderSettingRow(
+                    label = "Paragraph Indent",
+                    valueText = "${settings.paragraphIndentDp.roundToInt()} dp",
+                    value = settings.paragraphIndentDp,
+                    range = 0f..36f,
+                    palette = palette,
+                    onValueChange = onParagraphIndentChange
+                )
+            }
+
+            SliderSettingRow(
+                label = "Side Margins",
+                valueText = "${settings.horizontalMarginDp.roundToInt()} dp",
+                value = settings.horizontalMarginDp,
+                range = 8f..40f,
+                palette = palette,
+                onValueChange = onMarginChange
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onJustifiedChange(!settings.justifiedAlignment) }
+                    .padding(vertical = 6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.FormatAlignLeft,
+                    contentDescription = null,
+                    tint = palette.textSecondary
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "Justified Alignment",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = settings.justifiedAlignment,
+                    onCheckedChange = onJustifiedChange
+                )
+            }
+        } else {
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = "Tip: Pinch with two fingers or double-tap to zoom (1x–4x). Drag vertically on the left edge to adjust brightness.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSecondary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        HorizontalDivider(color = palette.divider)
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Pro Study & Controls",
+            style = MaterialTheme.typography.titleMedium,
+            color = palette.textPrimary
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+
+        ReaderSheetSwitchRow(
+            title = "Keep Screen On",
+            subtitle = "Prevent display from sleeping while reading",
+            checked = settings.keepScreenOn,
+            palette = palette,
+            onCheckedChange = onKeepScreenOnChange
+        )
+
+        ReaderSheetSwitchRow(
+            title = "Volume Key Paging",
+            subtitle = "Turn pages or scroll with volume buttons",
+            checked = settings.volumeKeyPaging,
+            palette = palette,
+            onCheckedChange = onVolumeKeyPagingChange
+        )
+
+        ReaderSheetSwitchRow(
+            title = "Shake to Speak",
+            subtitle = "Shake device to start or stop Text-to-Speech",
+            checked = settings.shakeToSpeakEnabled,
+            palette = palette,
+            onCheckedChange = onShakeToSpeakChange
+        )
+
+        ReaderSheetSwitchRow(
+            title = "Reading Ruler",
+            subtitle = "Focus reading overlay (Focus Strip, Underline, Top Dimmer)",
+            checked = settings.readingRulerEnabled,
+            palette = palette,
+            onCheckedChange = onReadingRulerChange
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ReaderSheetSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    palette: ReadingPalette,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 6.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.textPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSecondary
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
+}
+
+@Composable
+private fun SliderSettingRow(
+    label: String,
+    valueText: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    palette: ReadingPalette,
+    onValueChange: (Float) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textPrimary
+            )
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.accent
+            )
+        }
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onValueChange,
+            valueRange = range,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+private fun readCurrentScreenBrightness(activity: Activity?): Float {
+    val windowBrightness = activity?.window?.attributes?.screenBrightness ?: -1f
+    if (windowBrightness in 0.01f..1.0f) {
+        return windowBrightness
+    }
+    return runCatching {
+        val sys = Settings.System.getInt(
+            activity?.contentResolver,
+            Settings.System.SCREEN_BRIGHTNESS,
+            128
+        )
+        (sys / 255f).coerceIn(0.05f, 1.0f)
+    }.getOrDefault(0.5f)
+}

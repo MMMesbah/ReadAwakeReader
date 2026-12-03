@@ -1,0 +1,239 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.readawake.reader"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="35" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:4:5-67
+11-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:4:22-64
+12    <uses-permission android:name="android.permission.USE_BIOMETRIC" /> <!-- suppress DeprecatedClassUsageInspection -->
+12-->[androidx.biometric:biometric:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\b24fe917fa536769676e2cbb4b590a46\transformed\biometric-1.4.0\AndroidManifest.xml:22:5-72
+12-->[androidx.biometric:biometric:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\b24fe917fa536769676e2cbb4b590a46\transformed\biometric-1.4.0\AndroidManifest.xml:22:22-69
+13    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+13-->[androidx.biometric:biometric:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\b24fe917fa536769676e2cbb4b590a46\transformed\biometric-1.4.0\AndroidManifest.xml:25:5-74
+13-->[androidx.biometric:biometric:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\b24fe917fa536769676e2cbb4b590a46\transformed\biometric-1.4.0\AndroidManifest.xml:25:22-71
+14
+15    <permission
+15-->[androidx.core:core:1.18.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\103a58c16fd7c796ea482830d8bc8522\transformed\core-1.18.0\AndroidManifest.xml:22:5-24:47
+16        android:name="com.readawake.reader.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+16-->[androidx.core:core:1.18.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\103a58c16fd7c796ea482830d8bc8522\transformed\core-1.18.0\AndroidManifest.xml:23:9-81
+17        android:protectionLevel="signature" />
+17-->[androidx.core:core:1.18.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\103a58c16fd7c796ea482830d8bc8522\transformed\core-1.18.0\AndroidManifest.xml:24:9-44
+18
+19    <uses-permission android:name="com.readawake.reader.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+19-->[androidx.core:core:1.18.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\103a58c16fd7c796ea482830d8bc8522\transformed\core-1.18.0\AndroidManifest.xml:26:5-97
+19-->[androidx.core:core:1.18.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\103a58c16fd7c796ea482830d8bc8522\transformed\core-1.18.0\AndroidManifest.xml:26:22-94
+20
+21    <application
+21-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:6:5-55:19
+22        android:name="com.readawake.reader.ReadAwakeApp"
+22-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:7:9-37
+23        android:allowBackup="true"
+23-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:8:9-35
+24        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+24-->[androidx.core:core:1.18.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\103a58c16fd7c796ea482830d8bc8522\transformed\core-1.18.0\AndroidManifest.xml:28:18-86
+25        android:extractNativeLibs="false"
+26        android:icon="@mipmap/ic_launcher"
+26-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:9:9-43
+27        android:label="@string/app_name"
+27-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:10:9-41
+28        android:roundIcon="@mipmap/ic_launcher_round"
+28-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:11:9-54
+29        android:supportsRtl="true"
+29-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:12:9-35
+30        android:theme="@style/Theme.ReadAwakeReader" >
+30-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:13:9-53
+31        <activity
+31-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:15:9-54:20
+32            android:name="com.readawake.reader.MainActivity"
+32-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:16:13-41
+33            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+33-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:19:13-106
+34            android:exported="true"
+34-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:17:13-36
+35            android:launchMode="singleTop" >
+35-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:18:13-43
+36            <intent-filter>
+36-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:21:13-24:29
+37                <action android:name="android.intent.action.MAIN" />
+37-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:22:17-69
+37-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:22:25-66
+38
+39                <category android:name="android.intent.category.LAUNCHER" />
+39-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:23:17-77
+39-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:23:27-74
+40            </intent-filter>
+41
+42            <!-- Open with ReadAwake Reader for PDF, EPUB, and TXT -->
+43            <intent-filter>
+43-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:27:13-36:29
+44                <action android:name="android.intent.action.VIEW" />
+44-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:28:17-69
+44-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:28:25-66
+45
+46                <category android:name="android.intent.category.DEFAULT" />
+46-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:29:17-76
+46-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:29:27-73
+47                <category android:name="android.intent.category.BROWSABLE" />
+47-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:30:17-78
+47-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:30:27-75
+48
+49                <data android:scheme="content" />
+49-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+49-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:23-47
+50                <data android:scheme="file" />
+50-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+50-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:23-47
+51                <data android:mimeType="application/pdf" />
+51-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+51-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:33:23-57
+52                <data android:mimeType="application/epub+zip" />
+52-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+52-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:33:23-57
+53                <data android:mimeType="text/plain" />
+53-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+53-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:33:23-57
+54            </intent-filter>
+55
+56            <!-- Extension fallback for file managers sending generic MIME types -->
+57            <intent-filter>
+57-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:39:13-53:29
+58                <action android:name="android.intent.action.VIEW" />
+58-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:28:17-69
+58-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:28:25-66
+59
+60                <category android:name="android.intent.category.DEFAULT" />
+60-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:29:17-76
+60-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:29:27-73
+61                <category android:name="android.intent.category.BROWSABLE" />
+61-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:30:17-78
+61-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:30:27-75
+62
+63                <data android:scheme="content" />
+63-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+63-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:23-47
+64                <data android:scheme="file" />
+64-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+64-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:23-47
+65                <data android:host="*" />
+65-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+65-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:45:23-39
+66                <data android:mimeType="*/*" />
+66-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+66-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:33:23-57
+67                <data android:pathPattern=".*\\.pdf" />
+67-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+67-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:47:23-53
+68                <data android:pathPattern=".*\\.PDF" />
+68-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+68-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:47:23-53
+69                <data android:pathPattern=".*\\.epub" />
+69-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+69-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:47:23-53
+70                <data android:pathPattern=".*\\.EPUB" />
+70-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+70-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:47:23-53
+71                <data android:pathPattern=".*\\.txt" />
+71-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+71-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:47:23-53
+72                <data android:pathPattern=".*\\.TXT" />
+72-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:31:17-50
+72-->D:\Light apps\ReadAwakeReader\app\src\main\AndroidManifest.xml:47:23-53
+73            </intent-filter>
+74        </activity>
+75
+76        <uses-library
+76-->[androidx.window:window:1.5.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\45c38cb9033e95db7a4bba81600be010\transformed\window-1.5.0\AndroidManifest.xml:23:9-25:40
+77            android:name="androidx.window.extensions"
+77-->[androidx.window:window:1.5.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\45c38cb9033e95db7a4bba81600be010\transformed\window-1.5.0\AndroidManifest.xml:24:13-54
+78            android:required="false" />
+78-->[androidx.window:window:1.5.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\45c38cb9033e95db7a4bba81600be010\transformed\window-1.5.0\AndroidManifest.xml:25:13-37
+79        <uses-library
+79-->[androidx.window:window:1.5.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\45c38cb9033e95db7a4bba81600be010\transformed\window-1.5.0\AndroidManifest.xml:26:9-28:40
+80            android:name="androidx.window.sidecar"
+80-->[androidx.window:window:1.5.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\45c38cb9033e95db7a4bba81600be010\transformed\window-1.5.0\AndroidManifest.xml:27:13-51
+81            android:required="false" />
+81-->[androidx.window:window:1.5.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\45c38cb9033e95db7a4bba81600be010\transformed\window-1.5.0\AndroidManifest.xml:28:13-37
+82
+83        <provider
+83-->[androidx.emoji2:emoji2:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\e5c243c8b9768bcc82ad551663303a8d\transformed\emoji2-1.4.0\AndroidManifest.xml:24:9-32:20
+84            android:name="androidx.startup.InitializationProvider"
+84-->[androidx.emoji2:emoji2:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\e5c243c8b9768bcc82ad551663303a8d\transformed\emoji2-1.4.0\AndroidManifest.xml:25:13-67
+85            android:authorities="com.readawake.reader.androidx-startup"
+85-->[androidx.emoji2:emoji2:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\e5c243c8b9768bcc82ad551663303a8d\transformed\emoji2-1.4.0\AndroidManifest.xml:26:13-68
+86            android:exported="false" >
+86-->[androidx.emoji2:emoji2:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\e5c243c8b9768bcc82ad551663303a8d\transformed\emoji2-1.4.0\AndroidManifest.xml:27:13-37
+87            <meta-data
+87-->[androidx.emoji2:emoji2:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\e5c243c8b9768bcc82ad551663303a8d\transformed\emoji2-1.4.0\AndroidManifest.xml:29:13-31:52
+88                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+88-->[androidx.emoji2:emoji2:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\e5c243c8b9768bcc82ad551663303a8d\transformed\emoji2-1.4.0\AndroidManifest.xml:30:17-75
+89                android:value="androidx.startup" />
+89-->[androidx.emoji2:emoji2:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\e5c243c8b9768bcc82ad551663303a8d\transformed\emoji2-1.4.0\AndroidManifest.xml:31:17-49
+90            <meta-data
+90-->[androidx.lifecycle:lifecycle-process:2.10.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7e6b707a704cf01015e6e7cd619a0fd9\transformed\lifecycle-process-2.10.0\AndroidManifest.xml:29:13-31:52
+91                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+91-->[androidx.lifecycle:lifecycle-process:2.10.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7e6b707a704cf01015e6e7cd619a0fd9\transformed\lifecycle-process-2.10.0\AndroidManifest.xml:30:17-78
+92                android:value="androidx.startup" />
+92-->[androidx.lifecycle:lifecycle-process:2.10.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7e6b707a704cf01015e6e7cd619a0fd9\transformed\lifecycle-process-2.10.0\AndroidManifest.xml:31:17-49
+93            <meta-data
+93-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:29:13-31:52
+94                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+94-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:30:17-85
+95                android:value="androidx.startup" />
+95-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:31:17-49
+96        </provider>
+97
+98        <service
+98-->[androidx.room:room-runtime-android:2.8.5] C:\Users\access220\.gradle\caches\8.14.8\transforms\3e2b4466fba48cc9a195a32d9bbdc07c\transformed\room-runtime\AndroidManifest.xml:24:9-28:63
+99            android:name="androidx.room.MultiInstanceInvalidationService"
+99-->[androidx.room:room-runtime-android:2.8.5] C:\Users\access220\.gradle\caches\8.14.8\transforms\3e2b4466fba48cc9a195a32d9bbdc07c\transformed\room-runtime\AndroidManifest.xml:25:13-74
+100            android:directBootAware="true"
+100-->[androidx.room:room-runtime-android:2.8.5] C:\Users\access220\.gradle\caches\8.14.8\transforms\3e2b4466fba48cc9a195a32d9bbdc07c\transformed\room-runtime\AndroidManifest.xml:26:13-43
+101            android:exported="false" />
+101-->[androidx.room:room-runtime-android:2.8.5] C:\Users\access220\.gradle\caches\8.14.8\transforms\3e2b4466fba48cc9a195a32d9bbdc07c\transformed\room-runtime\AndroidManifest.xml:27:13-37
+102
+103        <receiver
+103-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:34:9-52:20
+104            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+104-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:35:13-76
+105            android:directBootAware="false"
+105-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:36:13-44
+106            android:enabled="true"
+106-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:37:13-35
+107            android:exported="true"
+107-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:38:13-36
+108            android:permission="android.permission.DUMP" >
+108-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:39:13-57
+109            <intent-filter>
+109-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:40:13-42:29
+110                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+110-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:41:17-91
+110-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:41:25-88
+111            </intent-filter>
+112            <intent-filter>
+112-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:43:13-45:29
+113                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+113-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:44:17-85
+113-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:44:25-82
+114            </intent-filter>
+115            <intent-filter>
+115-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:46:13-48:29
+116                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+116-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:47:17-88
+116-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:47:25-85
+117            </intent-filter>
+118            <intent-filter>
+118-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:49:13-51:29
+119                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+119-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:50:17-95
+119-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\AndroidManifest.xml:50:25-92
+120            </intent-filter>
+121        </receiver>
+122    </application>
+123
+124</manifest>

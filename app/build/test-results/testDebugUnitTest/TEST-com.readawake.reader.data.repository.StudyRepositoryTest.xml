@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.readawake.reader.data.repository.StudyRepositoryTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-03T10:09:10.608Z" hostname="MM-MESBAH" time="2.257">
+  <properties/>
+  <testcase name="bookmarkToggleUpsertNoteEditAndDeleteWorkCorrectly" classname="com.readawake.reader.data.repository.StudyRepositoryTest" time="2.235"/>
+  <testcase name="recordReadingSessionSkipsZeroDurationAndStoresPositiveSessions" classname="com.readawake.reader.data.repository.StudyRepositoryTest" time="0.022"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

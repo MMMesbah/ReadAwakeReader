@@ -1,0 +1,51 @@
+com.readawake.reader.app-lifecycle-livedata-core-ktx-2.10.0-0 C:\Users\access220\.gradle\caches\8.14.8\transforms\07a8edfadaab71800c0ebe097125a432\transformed\lifecycle-livedata-core-ktx-2.10.0\res
+com.readawake.reader.app-core-1.18.0-1 C:\Users\access220\.gradle\caches\8.14.8\transforms\103a58c16fd7c796ea482830d8bc8522\transformed\core-1.18.0\res
+com.readawake.reader.app-activity-ktx-1.12.4-2 C:\Users\access220\.gradle\caches\8.14.8\transforms\109f1d22b2050e41e91a7f2504b04030\transformed\activity-ktx-1.12.4\res
+com.readawake.reader.app-savedstate-ktx-1.4.0-3 C:\Users\access220\.gradle\caches\8.14.8\transforms\17f6a2b15a048a1c9ff2418af4b54797\transformed\savedstate-ktx-1.4.0\res
+com.readawake.reader.app-ui-tooling-4 C:\Users\access220\.gradle\caches\8.14.8\transforms\221f74f90bacf121b6c83d083a2cee8e\transformed\ui-tooling\res
+com.readawake.reader.app-runtime-saveable-5 C:\Users\access220\.gradle\caches\8.14.8\transforms\27d351378a2b3279cec03d77a3ff1906\transformed\runtime-saveable\res
+com.readawake.reader.app-material-icons-extended-release-6 C:\Users\access220\.gradle\caches\8.14.8\transforms\2d4c3cd61604280c7b7c23f72f58f7e9\transformed\material-icons-extended-release\res
+com.readawake.reader.app-appcompat-1.2.0-7 C:\Users\access220\.gradle\caches\8.14.8\transforms\2ffc3d274f3b050e6c0ab594d37ad62d\transformed\appcompat-1.2.0\res
+com.readawake.reader.app-transition-1.6.0-8 C:\Users\access220\.gradle\caches\8.14.8\transforms\379ecc7bb7c6bede6e8a6ea00944ea22\transformed\transition-1.6.0\res
+com.readawake.reader.app-ui-9 C:\Users\access220\.gradle\caches\8.14.8\transforms\39ec1b6abab6ebae25079253c3efb7f5\transformed\ui\res
+com.readawake.reader.app-navigation-runtime-release-10 C:\Users\access220\.gradle\caches\8.14.8\transforms\3c5ecb0088ce6a26e909ae809fe40d42\transformed\navigation-runtime-release\res
+com.readawake.reader.app-core-viewtree-1.0.0-11 C:\Users\access220\.gradle\caches\8.14.8\transforms\45a310af64d7f521e454201b0ec78412\transformed\core-viewtree-1.0.0\res
+com.readawake.reader.app-window-1.5.0-12 C:\Users\access220\.gradle\caches\8.14.8\transforms\45c38cb9033e95db7a4bba81600be010\transformed\window-1.5.0\res
+com.readawake.reader.app-material-icons-core-release-13 C:\Users\access220\.gradle\caches\8.14.8\transforms\46e5b1854ddd184fa142ade97c7522af\transformed\material-icons-core-release\res
+com.readawake.reader.app-navigationevent-14 C:\Users\access220\.gradle\caches\8.14.8\transforms\4a0032d2480fc5728a565a4d26974c5d\transformed\navigationevent\res
+com.readawake.reader.app-annotation-experimental-1.5.0-15 C:\Users\access220\.gradle\caches\8.14.8\transforms\4c242d22561a10694df884959351aff7\transformed\annotation-experimental-1.5.0\res
+com.readawake.reader.app-ui-text-16 C:\Users\access220\.gradle\caches\8.14.8\transforms\4ea1ce35c3e35a6986f63373c65e2691\transformed\ui-text\res
+com.readawake.reader.app-lifecycle-viewmodel-17 C:\Users\access220\.gradle\caches\8.14.8\transforms\5cd414db5bfaf2036bb701e197609b4e\transformed\lifecycle-viewmodel\res
+com.readawake.reader.app-ui-graphics-18 C:\Users\access220\.gradle\caches\8.14.8\transforms\5d9b1f21c870cf9b4054147255b4f1c9\transformed\ui-graphics\res
+com.readawake.reader.app-navigation-compose-release-19 C:\Users\access220\.gradle\caches\8.14.8\transforms\6053526f3c5aed4313560926eb2c0a5f\transformed\navigation-compose-release\res
+com.readawake.reader.app-lifecycle-viewmodel-ktx-2.10.0-20 C:\Users\access220\.gradle\caches\8.14.8\transforms\6ae738b14b63291c3d8a97ad16c04be6\transformed\lifecycle-viewmodel-ktx-2.10.0\res
+com.readawake.reader.app-fragment-1.6.2-21 C:\Users\access220\.gradle\caches\8.14.8\transforms\6d14e5ccb8c584a48eae1dc10b768665\transformed\fragment-1.6.2\res
+com.readawake.reader.app-profileinstaller-1.4.0-22 C:\Users\access220\.gradle\caches\8.14.8\transforms\7c611112706d1d429f262f2ce83b55ca\transformed\profileinstaller-1.4.0\res
+com.readawake.reader.app-lifecycle-process-2.10.0-23 C:\Users\access220\.gradle\caches\8.14.8\transforms\7e6b707a704cf01015e6e7cd619a0fd9\transformed\lifecycle-process-2.10.0\res
+com.readawake.reader.app-customview-poolingcontainer-1.0.0-24 C:\Users\access220\.gradle\caches\8.14.8\transforms\864e7c3b45c405147a669b18d9efaa4d\transformed\customview-poolingcontainer-1.0.0\res
+com.readawake.reader.app-graphics-path-1.0.1-25 C:\Users\access220\.gradle\caches\8.14.8\transforms\92a2dd34baa49cea5b0685c150a35148\transformed\graphics-path-1.0.1\res
+com.readawake.reader.app-foundation-26 C:\Users\access220\.gradle\caches\8.14.8\transforms\92ef3452858963f3378e4b1089dd9b04\transformed\foundation\res
+com.readawake.reader.app-appcompat-resources-1.2.0-27 C:\Users\access220\.gradle\caches\8.14.8\transforms\9409f91cf92ba2d83330795dfd174cfd\transformed\appcompat-resources-1.2.0\res
+com.readawake.reader.app-lifecycle-livedata-2.10.0-28 C:\Users\access220\.gradle\caches\8.14.8\transforms\a2d46bbf3fc25a7cfb8406796c651c96\transformed\lifecycle-livedata-2.10.0\res
+com.readawake.reader.app-room-ktx-2.8.5-29 C:\Users\access220\.gradle\caches\8.14.8\transforms\b050e3deafabdd9f2149b8f4af88ebcf\transformed\room-ktx-2.8.5\res
+com.readawake.reader.app-startup-runtime-1.1.1-30 C:\Users\access220\.gradle\caches\8.14.8\transforms\b212a42d80745a9ae5d9373a26084f8e\transformed\startup-runtime-1.1.1\res
+com.readawake.reader.app-biometric-1.4.0-31 C:\Users\access220\.gradle\caches\8.14.8\transforms\b24fe917fa536769676e2cbb4b590a46\transformed\biometric-1.4.0\res
+com.readawake.reader.app-activity-1.12.4-32 C:\Users\access220\.gradle\caches\8.14.8\transforms\c2b786e75910f64e745f8d876f96a496\transformed\activity-1.12.4\res
+com.readawake.reader.app-core-ktx-1.18.0-33 C:\Users\access220\.gradle\caches\8.14.8\transforms\c65d003d5f480e8a028d185e59eabf43\transformed\core-ktx-1.18.0\res
+com.readawake.reader.app-navigation-common-release-34 C:\Users\access220\.gradle\caches\8.14.8\transforms\cf386c3492e6635330fb5eb70933c5f3\transformed\navigation-common-release\res
+com.readawake.reader.app-activity-compose-1.12.4-35 C:\Users\access220\.gradle\caches\8.14.8\transforms\d3c334f903d1eec5c92ec7e357df821a\transformed\activity-compose-1.12.4\res
+com.readawake.reader.app-lifecycle-runtime-36 C:\Users\access220\.gradle\caches\8.14.8\transforms\d64a699e276ff313ad50dcb956d3afc9\transformed\lifecycle-runtime\res
+com.readawake.reader.app-material3-37 C:\Users\access220\.gradle\caches\8.14.8\transforms\e10c1efaa28a4c6f0659af423c4e67d6\transformed\material3\res
+com.readawake.reader.app-emoji2-1.4.0-38 C:\Users\access220\.gradle\caches\8.14.8\transforms\e5c243c8b9768bcc82ad551663303a8d\transformed\emoji2-1.4.0\res
+com.readawake.reader.app-ui-test-manifest-1.11.4-39 C:\Users\access220\.gradle\caches\8.14.8\transforms\ecbba1ffefa4b7ee26ddcebb0388875b\transformed\ui-test-manifest-1.11.4\res
+com.readawake.reader.app-lifecycle-livedata-core-2.10.0-40 C:\Users\access220\.gradle\caches\8.14.8\transforms\f2f7be98a9377132b4c3cd5a934079c4\transformed\lifecycle-livedata-core-2.10.0\res
+com.readawake.reader.app-core-runtime-2.2.0-41 C:\Users\access220\.gradle\caches\8.14.8\transforms\fb9d964c16e0065bc8862026eda80702\transformed\core-runtime-2.2.0\res
+com.readawake.reader.app-savedstate-42 C:\Users\access220\.gradle\caches\8.14.8\transforms\fdf0905127f7d1ac1e5dd6dc278d1c6c\transformed\savedstate\res
+com.readawake.reader.app-pngs-43 D:\Light apps\ReadAwakeReader\app\build\generated\res\pngs\debug
+com.readawake.reader.app-resValues-44 D:\Light apps\ReadAwakeReader\app\build\generated\res\resValues\debug
+com.readawake.reader.app-updated_navigation_xml-45 D:\Light apps\ReadAwakeReader\app\build\generated\updated_navigation_xml\debug
+com.readawake.reader.app-packageDebugResources-46 D:\Light apps\ReadAwakeReader\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.readawake.reader.app-packageDebugResources-47 D:\Light apps\ReadAwakeReader\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.readawake.reader.app-debug-48 D:\Light apps\ReadAwakeReader\app\build\intermediates\merged_res\debug\mergeDebugResources
+com.readawake.reader.app-debug-49 D:\Light apps\ReadAwakeReader\app\src\debug\res
+com.readawake.reader.app-main-50 D:\Light apps\ReadAwakeReader\app\src\main\res

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.readawake.reader.domain.BookshelfFilterEngineTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T10:09:12.909Z" hostname="MM-MESBAH" time="0.028">
+  <properties/>
+  <testcase name="searchMatchesTitleAndAuthorCaseInsensitivelyWithTrimming" classname="com.readawake.reader.domain.BookshelfFilterEngineTest" time="0.017"/>
+  <testcase name="favoritesFilterReturnsOnlyFavorites" classname="com.readawake.reader.domain.BookshelfFilterEngineTest" time="0.004"/>
+  <testcase name="recentFilterExcludesUnopenedBooksAndSortsByLastOpenedDesc" classname="com.readawake.reader.domain.BookshelfFilterEngineTest" time="0.006"/>
+  <testcase name="allFilterSortsByLastOpenedOrAddedDescending" classname="com.readawake.reader.domain.BookshelfFilterEngineTest" time="0.001"/>
+  <testcase name="searchCombinesWithRecentAndFavoritesFilters" classname="com.readawake.reader.domain.BookshelfFilterEngineTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

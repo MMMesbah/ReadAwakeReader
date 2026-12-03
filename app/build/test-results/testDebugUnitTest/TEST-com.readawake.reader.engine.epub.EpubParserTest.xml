@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.readawake.reader.engine.epub.EpubParserTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-03T10:09:13.228Z" hostname="MM-MESBAH" time="1.513">
+  <properties/>
+  <testcase name="parseEpubWithoutTocFallsBackToHeadings" classname="com.readawake.reader.engine.epub.EpubParserTest" time="1.045"/>
+  <testcase name="parseEpub2WithNcxAndFormattedBlocks" classname="com.readawake.reader.engine.epub.EpubParserTest" time="0.286"/>
+  <testcase name="parseEpub3WithNavDocumentToc" classname="com.readawake.reader.engine.epub.EpubParserTest" time="0.177"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

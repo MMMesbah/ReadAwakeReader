@@ -1,0 +1,134 @@
+package com.readawake.reader.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import com.readawake.reader.data.preferences.ReadingTheme
+
+val LightPrimary = Color(0xFF234B6E)
+val LightOnPrimary = Color(0xFFFFFFFF)
+val LightPrimaryContainer = Color(0xFFD3E4F6)
+val LightOnPrimaryContainer = Color(0xFF0A243B)
+val LightSecondary = Color(0xFF8C5327)
+val LightOnSecondary = Color(0xFFFFFFFF)
+val LightSecondaryContainer = Color(0xFFF6DFC9)
+val LightOnSecondaryContainer = Color(0xFF331B06)
+val LightBackground = Color(0xFFF9F8F4)
+val LightOnBackground = Color(0xFF1C1B1A)
+val LightSurface = Color(0xFFFFFFFF)
+val LightOnSurface = Color(0xFF1C1B1A)
+val LightSurfaceVariant = Color(0xFFECE9E0)
+val LightOnSurfaceVariant = Color(0xFF534F49)
+val LightOutline = Color(0xFF857F76)
+
+val DarkPrimary = Color(0xFF9EC5EA)
+val DarkOnPrimary = Color(0xFF0A2E4B)
+val DarkPrimaryContainer = Color(0xFF1C4161)
+val DarkOnPrimaryContainer = Color(0xFFD3E4F6)
+val DarkSecondary = Color(0xFFE3B78E)
+val DarkOnSecondary = Color(0xFF42250C)
+val DarkSecondaryContainer = Color(0xFF5E3919)
+val DarkOnSecondaryContainer = Color(0xFFF6DFC9)
+val DarkBackground = Color(0xFF121316)
+val DarkOnBackground = Color(0xFFE6E4DF)
+val DarkSurface = Color(0xFF1A1C20)
+val DarkOnSurface = Color(0xFFE6E4DF)
+val DarkSurfaceVariant = Color(0xFF262930)
+val DarkOnSurfaceVariant = Color(0xFFB8B4AC)
+val DarkOutline = Color(0xFF7D7B75)
+
+data class ReadingPalette(
+    val theme: ReadingTheme,
+    val background: Color,
+    val surface: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val accent: Color,
+    val divider: Color,
+    val isDark: Boolean
+)
+
+fun ReadingTheme.toPalette(): ReadingPalette = when (this) {
+    ReadingTheme.DAY -> ReadingPalette(
+        theme = this,
+        background = Color(0xFFFAF9F6),
+        surface = Color(0xFFF0EDE5),
+        textPrimary = Color(0xFF1C1B1F),
+        textSecondary = Color(0xFF5D5954),
+        accent = Color(0xFF234B6E),
+        divider = Color(0xFFDCD6CA),
+        isDark = false
+    )
+    ReadingTheme.SEPIA -> ReadingPalette(
+        theme = this,
+        background = Color(0xFFF4ECD8),
+        surface = Color(0xFFE7DBC0),
+        textPrimary = Color(0xFF3E2F20),
+        textSecondary = Color(0xFF6C5842),
+        accent = Color(0xFF8A5226),
+        divider = Color(0xFFD4C4A1),
+        isDark = false
+    )
+    ReadingTheme.DARK -> ReadingPalette(
+        theme = this,
+        background = Color(0xFF18181C),
+        surface = Color(0xFF24252B),
+        textPrimary = Color(0xFFDCDCE0),
+        textSecondary = Color(0xFF9898A2),
+        accent = Color(0xFF9EC5EA),
+        divider = Color(0xFF353740),
+        isDark = true
+    )
+    ReadingTheme.AMOLED -> ReadingPalette(
+        theme = this,
+        background = Color(0xFF000000),
+        surface = Color(0xFF111114),
+        textPrimary = Color(0xFFE2E2E6),
+        textSecondary = Color(0xFF8C8C96),
+        accent = Color(0xFF9EC5EA),
+        divider = Color(0xFF26262C),
+        isDark = true
+    )
+}
+
+fun pdfColorFilterFor(theme: ReadingTheme): ColorFilter? = when (theme) {
+    ReadingTheme.DAY -> null
+    ReadingTheme.SEPIA -> ColorFilter.colorMatrix(
+        ColorMatrix(
+            floatArrayOf(
+                0.957f, 0f, 0f, 0f, 0f,
+                0f, 0.925f, 0f, 0f, 0f,
+                0f, 0f, 0.847f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+    )
+    ReadingTheme.DARK -> {
+        val s = 0.7686f
+        val offset = 220f
+        ColorFilter.colorMatrix(
+            ColorMatrix(
+                floatArrayOf(
+                    s * 0.402f, s * -1.174f, s * -0.228f, 0f, offset,
+                    s * -0.598f, s * -0.174f, s * -0.228f, 0f, offset,
+                    s * -0.598f, s * -1.174f, s * 0.772f, 0f, offset,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+    }
+    ReadingTheme.AMOLED -> {
+        val s = 0.902f
+        val offset = 230f
+        ColorFilter.colorMatrix(
+            ColorMatrix(
+                floatArrayOf(
+                    s * 0.402f, s * -1.174f, s * -0.228f, 0f, offset,
+                    s * -0.598f, s * -0.174f, s * -0.228f, 0f, offset,
+                    s * -0.598f, s * -1.174f, s * 0.772f, 0f, offset,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+    }
+}

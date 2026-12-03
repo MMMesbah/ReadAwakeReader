@@ -1,0 +1,29 @@
+# App entry points and BuildConfig
+-keep public class com.readawake.reader.MainActivity { *; }
+-keep public class com.readawake.reader.ReadAwakeApp { *; }
+-keep public class com.readawake.reader.AppContainer { *; }
+-keep public class com.readawake.reader.BuildConfig { *; }
+
+# ViewModels and ViewModelProvider.Factory constructors
+-keepclassmembers class * extends androidx.lifecycle.ViewModel {
+    <init>(...);
+}
+-keep class * implements androidx.lifecycle.ViewModelProvider$Factory {
+    <init>(...);
+    public androidx.lifecycle.ViewModel create(...);
+}
+
+# Room entities, DAOs, converters, and generated database implementations
+-keep class com.readawake.reader.data.local.** { *; }
+-keepclassmembers class * extends androidx.room.RoomDatabase { *; }
+-keepclassmembers class * implements com.readawake.reader.data.local.BookDao { *; }
+-keepclassmembers class * implements com.readawake.reader.data.local.ReadingSessionDao { *; }
+-keepclassmembers class * implements com.readawake.reader.data.local.BookmarkDao { *; }
+
+# DataStore Preferences
+-keep class androidx.datastore.** { *; }
+-keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite { *; }
+
+# AndroidX Biometric
+-keep class androidx.biometric.** { *; }
+-dontwarn androidx.biometric.**

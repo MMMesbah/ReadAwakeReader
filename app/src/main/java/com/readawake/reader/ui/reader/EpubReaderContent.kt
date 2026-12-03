@@ -1,0 +1,324 @@
+package com.readawake.reader.ui.reader
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.readawake.reader.data.preferences.ReaderSettings
+import com.readawake.reader.engine.epub.EpubBlock
+import com.readawake.reader.engine.epub.EpubBook
+import com.readawake.reader.engine.epub.EpubInlineRun
+import com.readawake.reader.ui.theme.ReadingPalette
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+@Composable
+fun EpubReaderContent(
+    epubBook: EpubBook,
+    currentChapterIndex: Int,
+    listState: LazyListState,
+    settings: ReaderSettings,
+    palette: ReadingPalette,
+    onToggleControls: () -> Unit,
+    onSelectChapter: (Int) -> Unit,
+    onPositionChanged: (chapterIndex: Int, scrollIndex: Int, scrollOffset: Int, withinFraction: Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val chapters = epubBook.chapters
+    val safeChapterIndex = currentChapterIndex.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
+    val chapter = chapters.getOrNull(safeChapterIndex)
+
+    LaunchedEffect(listState, safeChapterIndex, chapter) {
+        if (chapter == null) return@LaunchedEffect
+        snapshotFlow {
+            val firstIdx = listState.firstVisibleItemIndex
+            val firstOffset = listState.firstVisibleItemScrollOffset
+            val canScrollForward = listState.canScrollForward
+            val totalItems = listState.layoutInfo.totalItemsCount.coerceAtLeast(1)
+            val fraction = when {
+                !canScrollForward && (firstIdx > 0 || firstOffset > 0 || totalItems <= 2) -> 1f
+                totalItems <= 1 -> 0f
+                else -> (firstIdx.toFloat() / (totalItems - 1).coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+            }
+            Triple(firstIdx, firstOffset, fraction)
+        }
+            .distinctUntilChanged()
+            .collect { (scrollIdx, scrollOff, fraction) ->
+                onPositionChanged(safeChapterIndex, scrollIdx, scrollOff, fraction)
+            }
+    }
+
+    val bodyFontSize = settings.fontSizeSp.sp
+    val bodyLineHeight = (settings.fontSizeSp * settings.lineSpacingMultiplier).sp
+    val bodyAlign = if (settings.justifiedAlignment) TextAlign.Justify else TextAlign.Start
+    val marginDp = settings.horizontalMarginDp.dp
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(palette.background)
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { onToggleControls() })
+            }
+    ) {
+        if (chapter == null) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Text("No readable chapters found.", color = palette.textSecondary)
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = marginDp,
+                    end = marginDp,
+                    top = 72.dp,
+                    bottom = 96.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                item(key = "chapter_header_${chapter.index}") {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "CHAPTER ${chapter.index + 1} OF ${chapters.size}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = palette.accent
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = chapter.title,
+                            fontSize = (settings.fontSizeSp * 1.45f).sp,
+                            lineHeight = (settings.fontSizeSp * 1.45f * 1.25f).sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Serif,
+                            color = palette.textPrimary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        HorizontalDivider(color = palette.divider)
+                    }
+                }
+
+                itemsIndexed(
+                    items = chapter.blocks,
+                    key = { idx, _ -> "blk_${chapter.index}_$idx" }
+                ) { _, block ->
+                    when (block) {
+                        is EpubBlock.Heading -> {
+                            val scale = when (block.level) {
+                                1 -> 1.45f
+                                2 -> 1.28f
+                                3 -> 1.15f
+                                else -> 1.06f
+                            }
+                            val annotated = remember(block.runs, palette) {
+                                block.runs.toAnnotatedString(palette)
+                            }
+                            Text(
+                                text = annotated,
+                                style = TextStyle(
+                                    fontFamily = FontFamily.Serif,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = (settings.fontSizeSp * scale).sp,
+                                    lineHeight = (settings.fontSizeSp * scale * 1.25f).sp,
+                                    color = palette.textPrimary
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp, bottom = 2.dp)
+                            )
+                        }
+                        is EpubBlock.Paragraph -> {
+                            val annotated = remember(block.runs, palette) {
+                                block.runs.toAnnotatedString(palette)
+                            }
+                            Text(
+                                text = annotated,
+                                style = TextStyle(
+                                    fontFamily = FontFamily.Serif,
+                                    fontSize = bodyFontSize,
+                                    lineHeight = bodyLineHeight,
+                                    textAlign = bodyAlign,
+                                    color = palette.textPrimary
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        is EpubBlock.Quote -> {
+                            val annotated = remember(block.runs, palette) {
+                                block.runs.toAnnotatedString(palette)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min)
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(3.dp)
+                                        .fillMaxHeight()
+                                        .background(palette.accent, RoundedCornerShape(2.dp))
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = annotated,
+                                    style = TextStyle(
+                                        fontFamily = FontFamily.Serif,
+                                        fontStyle = FontStyle.Italic,
+                                        fontSize = bodyFontSize,
+                                        lineHeight = bodyLineHeight,
+                                        textAlign = bodyAlign,
+                                        color = palette.textSecondary
+                                    ),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        is EpubBlock.ListItem -> {
+                            val annotated = remember(block.runs, palette) {
+                                block.runs.toAnnotatedString(palette)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 8.dp)
+                            ) {
+                                Text(
+                                    text = block.bullet,
+                                    style = TextStyle(
+                                        fontFamily = FontFamily.Serif,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = bodyFontSize,
+                                        lineHeight = bodyLineHeight,
+                                        color = palette.accent
+                                    ),
+                                    modifier = Modifier.width(24.dp)
+                                )
+                                Text(
+                                    text = annotated,
+                                    style = TextStyle(
+                                        fontFamily = FontFamily.Serif,
+                                        fontSize = bodyFontSize,
+                                        lineHeight = bodyLineHeight,
+                                        textAlign = bodyAlign,
+                                        color = palette.textPrimary
+                                    ),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        EpubBlock.Divider -> {
+                            HorizontalDivider(
+                                color = palette.divider,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+
+                item(key = "chapter_footer_${chapter.index}") {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = palette.divider)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (safeChapterIndex > 0) {
+                            OutlinedButton(
+                                onClick = { onSelectChapter(safeChapterIndex - 1) },
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = palette.accent
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = null
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Previous")
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.width(1.dp))
+                        }
+
+                        if (safeChapterIndex < chapters.size - 1) {
+                            OutlinedButton(
+                                onClick = { onSelectChapter(safeChapterIndex + 1) },
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = palette.accent
+                                )
+                            ) {
+                                Text("Next Chapter")
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun List<EpubInlineRun>.toAnnotatedString(palette: ReadingPalette): AnnotatedString {
+    return buildAnnotatedString {
+        for (run in this@toAnnotatedString) {
+            val style = SpanStyle(
+                fontWeight = if (run.bold) FontWeight.Bold else null,
+                fontStyle = if (run.italic) FontStyle.Italic else null,
+                textDecoration = if (run.underline) TextDecoration.Underline else null,
+                fontFamily = if (run.monospace) FontFamily.Monospace else null,
+                background = if (run.monospace) palette.surface else androidx.compose.ui.graphics.Color.Unspecified
+            )
+            pushStyle(style)
+            append(run.text)
+            pop()
+        }
+    }
+}

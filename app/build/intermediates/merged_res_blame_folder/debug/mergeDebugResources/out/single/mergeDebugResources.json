@@ -1,0 +1,22 @@
+[
+    {
+        "merged": "com.readawake.reader.app-debug-47:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.readawake.reader.app-main-49:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "com.readawake.reader.app-debug-47:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.readawake.reader.app-main-49:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.readawake.reader.app-debug-47:/mipmap-anydpi_ic_launcher_round.xml.flat",
+        "source": "com.readawake.reader.app-main-49:/mipmap-anydpi/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.readawake.reader.app-debug-47:/mipmap-anydpi_ic_launcher.xml.flat",
+        "source": "com.readawake.reader.app-main-49:/mipmap-anydpi/ic_launcher.xml"
+    },
+    {
+        "merged": "com.readawake.reader.app-debug-47:/drawable_ic_launcher_monochrome.xml.flat",
+        "source": "com.readawake.reader.app-main-49:/drawable/ic_launcher_monochrome.xml"
+    }
+]
