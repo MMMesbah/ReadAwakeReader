@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.readawake.reader.data.local.HighlightEntity
 import com.readawake.reader.data.preferences.ReaderSettings
 import com.readawake.reader.domain.HighlightAnchorHelper
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.engine.txt.TxtBook
 import com.readawake.reader.ui.theme.ReadingPalette
 import com.readawake.reader.ui.theme.toBackgroundColor
@@ -52,6 +55,14 @@ fun TxtReaderContent(
     val lineHeight = (settings.fontSizeSp * settings.lineSpacingMultiplier).sp
     val textAlign = if (settings.justifiedAlignment) TextAlign.Justify else TextAlign.Start
     val marginDp = settings.horizontalMarginDp.dp
+    val layoutSpec = LocalAdaptiveLayoutSpec.current
+    val lineWidthModifier = if (layoutSpec.readerMaxLineWidthDp < Int.MAX_VALUE) {
+        Modifier
+            .widthIn(max = layoutSpec.readerMaxLineWidthDp.dp)
+            .fillMaxWidth()
+    } else {
+        Modifier.fillMaxWidth()
+    }
 
     val paragraphBlockRanges = remember(txtBook) {
         val map = HashMap<Int, IntRange>(txtBook.paragraphs.size)
@@ -100,6 +111,7 @@ fun TxtReaderContent(
                 bottom = 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize()
         ) {
             items(
@@ -156,7 +168,7 @@ fun TxtReaderContent(
                             )
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = lineWidthModifier
                 )
             }
         }

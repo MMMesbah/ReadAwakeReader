@@ -11,11 +11,15 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -46,11 +50,13 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.readawake.reader.data.local.PdfAnnotationEntity
 import com.readawake.reader.data.local.PdfAnnotationTool
 import com.readawake.reader.domain.NormalizedPoint
+import com.readawake.reader.domain.PdfDualPageHelper
 import com.readawake.reader.domain.PdfFitMode
 import com.readawake.reader.domain.PdfRotation
 import com.readawake.reader.domain.PdfScrollMode
@@ -58,7 +64,6 @@ import com.readawake.reader.domain.PdfViewingMath
 import com.readawake.reader.engine.pdf.PdfDocumentController
 import com.readawake.reader.ui.theme.ReadingPalette
 import com.readawake.reader.ui.theme.pdfColorFilterFor
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -68,6 +73,7 @@ fun PdfReaderContent(
     pageCount: Int,
     listState: LazyListState,
     pagerState: PagerState,
+    dualPagerState: PagerState,
     fitMode: PdfFitMode,
     scrollMode: PdfScrollMode,
     rotation: PdfRotation,
@@ -87,6 +93,8 @@ fun PdfReaderContent(
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val densityDpi = configuration.densityDpi
     var viewportWidthPx by remember { mutableIntStateOf(1080) }
     var viewportHeightPx by remember { mutableIntStateOf(1920) }
     var zoomScale by remember(controller) {
@@ -98,8 +106,13 @@ fun PdfReaderContent(
         mutableIntStateOf(listState.firstVisibleItemIndex.coerceAtLeast(0))
     }
 
-    val targetRenderWidth = remember(viewportWidthPx) {
-        (viewportWidthPx * 1.5f).roundToInt().coerceIn(720, 2048)
+    val isDualPage = scrollMode == PdfScrollMode.DUAL_PAGE
+    val targetRenderWidth = remember(viewportWidthPx, densityDpi, isDualPage) {
+        PdfDocumentController.computeOptimalRenderWidthPx(
+            containerWidthPx = viewportWidthPx,
+            densityDpi = densityDpi,
+            isDualPage = isDualPage
+        )
     }
 
     val annotationsByPage = remember(annotations) {
@@ -112,42 +125,68 @@ fun PdfReaderContent(
         onZoomScaleCommitted(zoomScale)
     }
 
-    // Keep LazyColumn and HorizontalPager aligned when switching scroll modes
-    LaunchedEffect(scrollMode) {
+    // Keep LazyColumn, HorizontalPager, and Dual-Page Spread pager aligned when switching scroll modes
+    LaunchedEffect(scrollMode, pageCount) {
         val target = lastReportedPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
         panOffsetY = 0f
-        if (scrollMode == PdfScrollMode.SINGLE_PAGE) {
-            if (pagerState.currentPage != target) {
-                pagerState.scrollToPage(target)
+        when (scrollMode) {
+            PdfScrollMode.SINGLE_PAGE -> {
+                if (pagerState.currentPage != target) {
+                    pagerState.scrollToPage(target)
+                }
             }
-        } else {
-            if (listState.firstVisibleItemIndex != target) {
-                listState.scrollToItem(target)
+            PdfScrollMode.DUAL_PAGE -> {
+                val targetSpread = PdfDualPageHelper.spreadIndexForPage(target, pageCount)
+                if (dualPagerState.currentPage != targetSpread) {
+                    dualPagerState.scrollToPage(targetSpread)
+                }
+            }
+            PdfScrollMode.CONTINUOUS -> {
+                if (listState.firstVisibleItemIndex != target) {
+                    listState.scrollToItem(target)
+                }
             }
         }
     }
 
-    LaunchedEffect(listState, pagerState, scrollMode, pageCount, targetRenderWidth, rotation) {
-        if (scrollMode == PdfScrollMode.CONTINUOUS) {
-            snapshotFlow {
-                listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+    LaunchedEffect(listState, pagerState, dualPagerState, scrollMode, pageCount, targetRenderWidth, rotation) {
+        when (scrollMode) {
+            PdfScrollMode.CONTINUOUS -> {
+                snapshotFlow {
+                    listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+                }
+                    .distinctUntilChanged()
+                    .collect { (firstIndex, offset) ->
+                        val safePage = firstIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+                        lastReportedPage = safePage
+                        onPositionChanged(safePage, safePage, offset)
+                        controller.prefetchNeighbors(safePage, targetRenderWidth, rotation.degrees)
+                    }
             }
-                .distinctUntilChanged()
-                .collect { (firstIndex, offset) ->
-                    val safePage = firstIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-                    lastReportedPage = safePage
-                    onPositionChanged(safePage, safePage, offset)
-                    controller.prefetchNeighbors(safePage, targetRenderWidth, rotation.degrees)
-                }
-        } else {
-            snapshotFlow { pagerState.currentPage }
-                .distinctUntilChanged()
-                .collect { page ->
-                    val safePage = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-                    lastReportedPage = safePage
-                    onPositionChanged(safePage, safePage, 0)
-                    controller.prefetchNeighbors(safePage, targetRenderWidth, rotation.degrees)
-                }
+            PdfScrollMode.SINGLE_PAGE -> {
+                snapshotFlow { pagerState.currentPage }
+                    .distinctUntilChanged()
+                    .collect { page ->
+                        val safePage = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+                        lastReportedPage = safePage
+                        onPositionChanged(safePage, safePage, 0)
+                        controller.prefetchNeighbors(safePage, targetRenderWidth, rotation.degrees)
+                    }
+            }
+            PdfScrollMode.DUAL_PAGE -> {
+                snapshotFlow { dualPagerState.currentPage }
+                    .distinctUntilChanged()
+                    .collect { spread ->
+                        val firstPage = PdfDualPageHelper.firstPageOfSpread(spread, pageCount)
+                        lastReportedPage = firstPage
+                        onPositionChanged(firstPage, firstPage, 0)
+                        val (_, rightPage) = PdfDualPageHelper.pagesInSpread(spread, pageCount)
+                        controller.prefetchNeighbors(firstPage, targetRenderWidth, rotation.degrees)
+                        if (rightPage != null) {
+                            controller.prefetchNeighbors(rightPage, targetRenderWidth, rotation.degrees)
+                        }
+                    }
+            }
         }
     }
 
@@ -179,7 +218,7 @@ fun PdfReaderContent(
                 viewportWidthPx = size.width.coerceAtLeast(1)
                 viewportHeightPx = size.height.coerceAtLeast(1)
                 panOffsetX = clampPanX(panOffsetX, zoomScale)
-                panOffsetY = if (scrollMode == PdfScrollMode.SINGLE_PAGE) {
+                panOffsetY = if (scrollMode != PdfScrollMode.CONTINUOUS) {
                     clampPanY(panOffsetY, zoomScale)
                 } else {
                     0f
@@ -257,88 +296,171 @@ fun PdfReaderContent(
                 scaleX = zoomScale
                 scaleY = zoomScale
                 translationX = panOffsetX
-                translationY = if (scrollMode == PdfScrollMode.SINGLE_PAGE) panOffsetY else 0f
+                translationY = if (scrollMode != PdfScrollMode.CONTINUOUS) panOffsetY else 0f
             }
 
-        if (scrollMode == PdfScrollMode.CONTINUOUS) {
-            LazyColumn(
-                state = listState,
-                userScrollEnabled = !isAnnotating,
-                horizontalAlignment = Alignment.CenterHorizontally,
-                contentPadding = PaddingValues(
-                    top = zoomPaddingDp,
-                    bottom = zoomPaddingDp,
-                    start = 8.dp,
-                    end = 8.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = zoomGraphicsModifier
-            ) {
-                items(
-                    count = pageCount,
-                    key = { it }
-                ) { pageIndex ->
-                    PdfPageCard(
-                        controller = controller,
-                        pageIndex = pageIndex,
-                        targetWidthPx = targetRenderWidth,
-                        viewportWidthPx = viewportWidthPx,
-                        viewportHeightPx = viewportHeightPx,
-                        fitMode = fitMode,
-                        rotation = rotation,
-                        colorFilter = colorFilter,
-                        palette = palette,
-                        pageAnnotations = annotationsByPage[pageIndex].orEmpty(),
-                        isAnnotating = isAnnotating,
-                        selectedTool = selectedTool,
-                        selectedColorArgb = selectedColorArgb,
-                        strokeWidthNormalized = strokeWidthNormalized,
-                        onCommitStroke = { tool, pts -> onCommitStroke(pageIndex, tool, pts) },
-                        onEraseAnnotation = onEraseAnnotation
-                    )
+        when (scrollMode) {
+            PdfScrollMode.CONTINUOUS -> {
+                LazyColumn(
+                    state = listState,
+                    userScrollEnabled = !isAnnotating,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    contentPadding = PaddingValues(
+                        top = zoomPaddingDp,
+                        bottom = zoomPaddingDp,
+                        start = 8.dp,
+                        end = 8.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = zoomGraphicsModifier
+                ) {
+                    items(
+                        count = pageCount,
+                        key = { it }
+                    ) { pageIndex ->
+                        PdfPageCard(
+                            controller = controller,
+                            pageIndex = pageIndex,
+                            targetWidthPx = targetRenderWidth,
+                            viewportWidthPx = viewportWidthPx,
+                            viewportHeightPx = viewportHeightPx,
+                            fitMode = fitMode,
+                            rotation = rotation,
+                            colorFilter = colorFilter,
+                            palette = palette,
+                            pageAnnotations = annotationsByPage[pageIndex].orEmpty(),
+                            isAnnotating = isAnnotating,
+                            selectedTool = selectedTool,
+                            selectedColorArgb = selectedColorArgb,
+                            strokeWidthNormalized = strokeWidthNormalized,
+                            onCommitStroke = { tool, pts -> onCommitStroke(pageIndex, tool, pts) },
+                            onEraseAnnotation = onEraseAnnotation
+                        )
+                    }
                 }
             }
-        } else {
-            HorizontalPager(
-                state = pagerState,
-                userScrollEnabled = !isAnnotating && zoomScale <= 1.02f,
-                modifier = zoomGraphicsModifier
-            ) { pageIndex ->
-                val pageContainerModifier = if (fitMode == PdfFitMode.FIT_WIDTH) {
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(
-                            state = rememberScrollState(),
-                            enabled = !isAnnotating && zoomScale <= 1.02f
+            PdfScrollMode.SINGLE_PAGE -> {
+                HorizontalPager(
+                    state = pagerState,
+                    userScrollEnabled = !isAnnotating && zoomScale <= 1.02f,
+                    modifier = zoomGraphicsModifier
+                ) { pageIndex ->
+                    val pageContainerModifier = if (fitMode == PdfFitMode.FIT_WIDTH) {
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(
+                                state = rememberScrollState(),
+                                enabled = !isAnnotating && zoomScale <= 1.02f
+                            )
+                            .padding(horizontal = 8.dp, vertical = 12.dp)
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = pageContainerModifier
+                    ) {
+                        PdfPageCard(
+                            controller = controller,
+                            pageIndex = pageIndex,
+                            targetWidthPx = targetRenderWidth,
+                            viewportWidthPx = viewportWidthPx,
+                            viewportHeightPx = viewportHeightPx,
+                            fitMode = fitMode,
+                            rotation = rotation,
+                            colorFilter = colorFilter,
+                            palette = palette,
+                            pageAnnotations = annotationsByPage[pageIndex].orEmpty(),
+                            isAnnotating = isAnnotating,
+                            selectedTool = selectedTool,
+                            selectedColorArgb = selectedColorArgb,
+                            strokeWidthNormalized = strokeWidthNormalized,
+                            onCommitStroke = { tool, pts -> onCommitStroke(pageIndex, tool, pts) },
+                            onEraseAnnotation = onEraseAnnotation
                         )
-                        .padding(horizontal = 8.dp, vertical = 12.dp)
-                } else {
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                    }
                 }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = pageContainerModifier
-                ) {
-                    PdfPageCard(
-                        controller = controller,
-                        pageIndex = pageIndex,
-                        targetWidthPx = targetRenderWidth,
-                        viewportWidthPx = viewportWidthPx,
-                        viewportHeightPx = viewportHeightPx,
-                        fitMode = fitMode,
-                        rotation = rotation,
-                        colorFilter = colorFilter,
-                        palette = palette,
-                        pageAnnotations = annotationsByPage[pageIndex].orEmpty(),
-                        isAnnotating = isAnnotating,
-                        selectedTool = selectedTool,
-                        selectedColorArgb = selectedColorArgb,
-                        strokeWidthNormalized = strokeWidthNormalized,
-                        onCommitStroke = { tool, pts -> onCommitStroke(pageIndex, tool, pts) },
-                        onEraseAnnotation = onEraseAnnotation
-                    )
+            }
+            PdfScrollMode.DUAL_PAGE -> {
+                HorizontalPager(
+                    state = dualPagerState,
+                    userScrollEnabled = !isAnnotating && zoomScale <= 1.02f,
+                    modifier = zoomGraphicsModifier
+                ) { spreadIndex ->
+                    val (leftPage, rightPage) = PdfDualPageHelper.pagesInSpread(spreadIndex, pageCount)
+                    val spreadPadPx = with(density) { 12.dp.roundToPx() }
+                    val halfViewportWidthPx = ((viewportWidthPx - spreadPadPx * 3) / 2).coerceAtLeast(180)
+                    val spreadRowModifier = if (fitMode == PdfFitMode.FIT_WIDTH) {
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(
+                                state = rememberScrollState(),
+                                enabled = !isAnnotating && zoomScale <= 1.02f
+                            )
+                            .padding(horizontal = 12.dp, vertical = 12.dp)
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = spreadRowModifier
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            PdfPageCard(
+                                controller = controller,
+                                pageIndex = leftPage,
+                                targetWidthPx = targetRenderWidth,
+                                viewportWidthPx = halfViewportWidthPx,
+                                viewportHeightPx = viewportHeightPx,
+                                fitMode = fitMode,
+                                rotation = rotation,
+                                colorFilter = colorFilter,
+                                palette = palette,
+                                pageAnnotations = annotationsByPage[leftPage].orEmpty(),
+                                isAnnotating = isAnnotating,
+                                selectedTool = selectedTool,
+                                selectedColorArgb = selectedColorArgb,
+                                strokeWidthNormalized = strokeWidthNormalized,
+                                onCommitStroke = { tool, pts -> onCommitStroke(leftPage, tool, pts) },
+                                onEraseAnnotation = onEraseAnnotation
+                            )
+                        }
+                        if (rightPage != null) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                PdfPageCard(
+                                    controller = controller,
+                                    pageIndex = rightPage,
+                                    targetWidthPx = targetRenderWidth,
+                                    viewportWidthPx = halfViewportWidthPx,
+                                    viewportHeightPx = viewportHeightPx,
+                                    fitMode = fitMode,
+                                    rotation = rotation,
+                                    colorFilter = colorFilter,
+                                    palette = palette,
+                                    pageAnnotations = annotationsByPage[rightPage].orEmpty(),
+                                    isAnnotating = isAnnotating,
+                                    selectedTool = selectedTool,
+                                    selectedColorArgb = selectedColorArgb,
+                                    strokeWidthNormalized = strokeWidthNormalized,
+                                    onCommitStroke = { tool, pts -> onCommitStroke(rightPage, tool, pts) },
+                                    onEraseAnnotation = onEraseAnnotation
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -356,7 +478,9 @@ fun PdfReaderContent(
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = if (controlsVisible) 114.dp else 44.dp, end = 16.dp)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
+                    .padding(top = if (controlsVisible) 108.dp else 16.dp, end = 16.dp)
             ) {
                 Text(
                     text = "${"%.1f".format(zoomScale)}x · Reset",

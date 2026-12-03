@@ -1,6 +1,9 @@
 package com.readawake.reader.domain
 
+import com.readawake.reader.engine.pdf.PdfDocumentController
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PdfViewingModeTest {
@@ -72,5 +75,54 @@ class PdfViewingModeTest {
         )
         assertEquals(1000f, fitW2, 0.1f)
         assertEquals(666.67f, fitH2, 0.5f)
+    }
+
+    @Test
+    fun `dual page helper calculates spreads for odd and even page counts`() {
+        assertEquals(1, PdfDualPageHelper.spreadCount(1))
+        assertEquals(3, PdfDualPageHelper.spreadCount(5))
+        assertEquals(3, PdfDualPageHelper.spreadCount(6))
+
+        assertEquals(0, PdfDualPageHelper.spreadIndexForPage(0, 5))
+        assertEquals(0, PdfDualPageHelper.spreadIndexForPage(1, 5))
+        assertEquals(1, PdfDualPageHelper.spreadIndexForPage(2, 5))
+        assertEquals(2, PdfDualPageHelper.spreadIndexForPage(4, 5))
+        assertEquals(2, PdfDualPageHelper.spreadIndexForPage(99, 5))
+
+        assertEquals(0 to 1, PdfDualPageHelper.pagesInSpread(0, 5))
+        assertEquals(2 to 3, PdfDualPageHelper.pagesInSpread(1, 5))
+        val lastOdd = PdfDualPageHelper.pagesInSpread(2, 5)
+        assertEquals(4, lastOdd.first)
+        assertNull(lastOdd.second)
+    }
+
+    @Test
+    fun `optimal render width scales with density dpi and respects single vs dual caps`() {
+        val compactLowDpi = PdfDocumentController.computeOptimalRenderWidthPx(
+            containerWidthPx = 480,
+            densityDpi = 160,
+            isDualPage = false
+        )
+        val highDpiPhone = PdfDocumentController.computeOptimalRenderWidthPx(
+            containerWidthPx = 1080,
+            densityDpi = 420,
+            isDualPage = false
+        )
+        val tablet4kSingle = PdfDocumentController.computeOptimalRenderWidthPx(
+            containerWidthPx = 3000,
+            densityDpi = 440,
+            isDualPage = false
+        )
+        val tabletDual = PdfDocumentController.computeOptimalRenderWidthPx(
+            containerWidthPx = 2560,
+            densityDpi = 320,
+            isDualPage = true
+        )
+
+        assertTrue(compactLowDpi >= PdfDocumentController.MIN_RENDER_WIDTH_PX)
+        assertTrue(highDpiPhone > compactLowDpi)
+        assertEquals(PdfDocumentController.MAX_RENDER_WIDTH_PX, tablet4kSingle)
+        assertTrue(tabletDual <= PdfDocumentController.MAX_DUAL_RENDER_WIDTH_PX)
+        assertTrue(tabletDual >= PdfDocumentController.MIN_RENDER_WIDTH_PX)
     }
 }

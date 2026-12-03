@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.readawake.reader.data.local.PdfAnnotationEntity
 import com.readawake.reader.data.local.PdfAnnotationTool
@@ -341,19 +344,25 @@ fun PdfAnnotationToolbar(
         contentColor = palette.textPrimary,
         shape = RoundedCornerShape(20.dp),
         shadowElevation = 8.dp,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .widthIn(max = 620.dp)
+            .fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     ToolIconButton(
                         icon = Icons.Outlined.Edit,
                         contentDescription = "Pen",
@@ -423,15 +432,21 @@ fun PdfAnnotationToolbar(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(3.dp))
-                        Text("Done")
+                        Text(
+                            text = "Done",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -452,22 +467,26 @@ fun PdfAnnotationToolbar(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Text(
-                    text = "Size",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textSecondary
-                )
-                Slider(
-                    value = strokeWidthNormalized.coerceIn(0.003f, 0.020f),
-                    onValueChange = onStrokeWidthChange,
-                    valueRange = 0.003f..0.020f,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(26.dp)
-                        .padding(start = 6.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.widthIn(min = 140.dp, max = 260.dp)
+                ) {
+                    Text(
+                        text = "Size",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textSecondary,
+                        maxLines = 1
+                    )
+                    Slider(
+                        value = strokeWidthNormalized.coerceIn(0.003f, 0.020f),
+                        onValueChange = onStrokeWidthChange,
+                        valueRange = 0.003f..0.020f,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(26.dp)
+                            .padding(start = 6.dp)
+                    )
+                }
             }
         }
     }

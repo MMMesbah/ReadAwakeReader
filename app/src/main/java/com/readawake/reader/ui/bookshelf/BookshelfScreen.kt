@@ -9,6 +9,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,8 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -84,6 +85,7 @@ import com.readawake.reader.data.local.BookEntity
 import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.domain.BookCoverStyleMapper
 import com.readawake.reader.domain.BookshelfFilter
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.domain.ReadingProgressCalculator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,6 +99,9 @@ fun BookshelfScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var bookPendingDelete by remember { mutableStateOf<BookEntity?>(null) }
     val isSystemDark = isSystemInDarkTheme()
+    val layoutSpec = LocalAdaptiveLayoutSpec.current
+    val horizontalPad = layoutSpec.horizontalPaddingDp.dp
+    val gridSpacing = if (layoutSpec.isUltraCompactPhone) 10.dp else 12.dp
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -147,7 +152,9 @@ fun BookshelfScreen(
                             Text(
                                 text = "${uiState.totalLibraryCount} ${if (uiState.totalLibraryCount == 1) "book" else "books"} in library",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -197,7 +204,13 @@ fun BookshelfScreen(
                         contentDescription = null
                     )
                 },
-                text = { Text("Import Book") }
+                text = {
+                    Text(
+                        text = "Import Book",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -216,8 +229,14 @@ fun BookshelfScreen(
                 onValueChange = viewModel::onSearchQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                placeholder = { Text("Search by title or author") },
+                    .padding(horizontal = horizontalPad, vertical = 6.dp),
+                placeholder = {
+                    Text(
+                        text = "Search by title or author",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.Search,
@@ -238,15 +257,24 @@ fun BookshelfScreen(
                 shape = RoundedCornerShape(16.dp)
             )
 
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPad, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(BookshelfFilter.entries) { filter ->
+                BookshelfFilter.entries.forEach { filter ->
                     FilterChip(
                         selected = uiState.selectedFilter == filter,
                         onClick = { viewModel.onFilterSelected(filter) },
-                        label = { Text(filter.label) }
+                        label = {
+                            Text(
+                                text = filter.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     )
                 }
             }
@@ -260,16 +288,21 @@ fun BookshelfScreen(
                     hasSearchQuery = uiState.searchQuery.isNotBlank()
                 )
             } else if (uiState.isGridLayout) {
+                val gridColumns = if (layoutSpec.useAdaptiveBookshelfGrid) {
+                    GridCells.Adaptive(minSize = 165.dp)
+                } else {
+                    GridCells.Fixed(layoutSpec.bookshelfGridColumns)
+                }
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 164.dp),
+                    columns = gridColumns,
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = horizontalPad,
+                        end = horizontalPad,
                         top = 4.dp,
                         bottom = 96.dp
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(gridSpacing),
+                    verticalArrangement = Arrangement.spacedBy(gridSpacing),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     if (showContinueHero) {
@@ -278,6 +311,7 @@ fun BookshelfScreen(
                             ContinueReadingHeroCard(
                                 book = heroBook,
                                 isDark = isSystemDark,
+                                isUltraCompact = layoutSpec.isUltraCompactPhone,
                                 onResume = { onOpenBook(heroBook.id) }
                             )
                         }
@@ -296,33 +330,39 @@ fun BookshelfScreen(
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = horizontalPad,
+                        end = horizontalPad,
                         top = 4.dp,
                         bottom = 96.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(gridSpacing),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxSize()
                 ) {
                     if (showContinueHero) {
                         val heroBook = uiState.continueReadingBook!!
                         item(key = "continue_hero") {
-                            ContinueReadingHeroCard(
-                                book = heroBook,
-                                isDark = isSystemDark,
-                                onResume = { onOpenBook(heroBook.id) }
-                            )
+                            Box(modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
+                                ContinueReadingHeroCard(
+                                    book = heroBook,
+                                    isDark = isSystemDark,
+                                    isUltraCompact = layoutSpec.isUltraCompactPhone,
+                                    onResume = { onOpenBook(heroBook.id) }
+                                )
+                            }
                         }
                     }
 
                     items(uiState.books, key = { it.id }) { book ->
-                        BookListCard(
-                            book = book,
-                            isDark = isSystemDark,
-                            onClick = { onOpenBook(book.id) },
-                            onToggleFavorite = { viewModel.toggleFavorite(book) },
-                            onRequestDelete = { bookPendingDelete = book }
-                        )
+                        Box(modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
+                            BookListCard(
+                                book = book,
+                                isDark = isSystemDark,
+                                onClick = { onOpenBook(book.id) },
+                                onToggleFavorite = { viewModel.toggleFavorite(book) },
+                                onRequestDelete = { bookPendingDelete = book }
+                            )
+                        }
                     }
                 }
             }
@@ -360,6 +400,7 @@ fun BookshelfScreen(
 private fun ContinueReadingHeroCard(
     book: BookEntity,
     isDark: Boolean,
+    isUltraCompact: Boolean,
     onResume: () -> Unit
 ) {
     val coverStyle = remember(book.title, book.format, isDark) {
@@ -368,6 +409,9 @@ private fun ContinueReadingHeroCard(
     val progressFraction = (book.progressPercent / 100f).coerceIn(0f, 1f)
     val unitLabel = if (book.format == BookFormat.EPUB) "Ch." else "Page"
     val currentDisplay = (book.currentPage + 1).coerceIn(1, book.totalPages.coerceAtLeast(1))
+    val cardPad = if (isUltraCompact) 12.dp else 16.dp
+    val coverWidth = if (isUltraCompact) 54.dp else 66.dp
+    val coverHeight = if (isUltraCompact) 78.dp else 94.dp
 
     Card(
         onClick = onResume,
@@ -387,7 +431,7 @@ private fun ContinueReadingHeroCard(
                         )
                     )
                 )
-                .padding(16.dp)
+                .padding(cardPad)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -397,22 +441,25 @@ private fun ContinueReadingHeroCard(
                     title = book.title,
                     format = book.format,
                     coverStyle = coverStyle,
-                    modifier = Modifier.size(width = 66.dp, height = 94.dp)
+                    modifier = Modifier.size(width = coverWidth, height = coverHeight)
                 )
 
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(if (isUltraCompact) 10.dp else 14.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "CONTINUE READING",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         FormatBadge(format = book.format)
                     }
@@ -440,9 +487,10 @@ private fun ContinueReadingHeroCard(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -450,7 +498,9 @@ private fun ContinueReadingHeroCard(
                                 ReadingProgressCalculator.formatPercent(book.progressPercent)
                             }",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
                         Button(
@@ -464,7 +514,11 @@ private fun ContinueReadingHeroCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Resume")
+                            Text(
+                                text = "Resume",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -777,18 +831,25 @@ private fun BookProgressFooter(book: BookEntity) {
         Spacer(modifier = Modifier.height(6.dp))
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 text = positionText,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 6.dp)
             )
             Text(
                 text = ReadingProgressCalculator.formatPercent(book.progressPercent),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1
             )
         }
     }

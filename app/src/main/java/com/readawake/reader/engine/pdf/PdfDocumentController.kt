@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 data class PdfPageDimension(
     val widthPoints: Int,
@@ -144,7 +145,7 @@ class PdfDocumentController(
 
         val rot = normalizeRotation(rotationDegrees)
         val cacheKey = pageCacheKey(pageIndex, rot)
-        val desiredWidth = targetWidthPx.coerceIn(480, 2048)
+        val desiredWidth = targetWidthPx.coerceIn(480, MAX_RENDER_WIDTH_PX)
         pageCache.get(cacheKey)?.let { existing ->
             if (existing.width >= (desiredWidth * 0.85f).roundToInt()) {
                 return@withContext existing
@@ -168,7 +169,7 @@ class PdfDocumentController(
 
                 val safePageWidth = page.width.coerceAtLeast(1)
                 val safePageHeight = page.height.coerceAtLeast(1)
-                val (renderWidth, renderHeight) = if (rot == 90 || rot == 270) {
+                var (renderWidth, renderHeight) = if (rot == 90 || rot == 270) {
                     val h = desiredWidth
                     val w = ((desiredWidth.toFloat() / safePageHeight.toFloat()) * safePageWidth)
                         .roundToInt()
@@ -180,6 +181,13 @@ class PdfDocumentController(
                         .roundToInt()
                         .coerceIn(1, 3200)
                     w to h
+                }
+
+                val totalPixels = renderWidth.toLong() * renderHeight.toLong()
+                if (totalPixels > MAX_BITMAP_PIXELS) {
+                    val scale = sqrt(MAX_BITMAP_PIXELS.toDouble() / totalPixels.toDouble())
+                    renderWidth = (renderWidth * scale).roundToInt().coerceAtLeast(1)
+                    renderHeight = (renderHeight * scale).roundToInt().coerceAtLeast(1)
                 }
 
                 val rawBitmap = createBitmap(renderWidth, renderHeight)
@@ -282,5 +290,31 @@ class PdfDocumentController(
         fileDescriptor = null
         pageCache.evictAll()
         thumbnailCache.evictAll()
+    }
+
+    companion object {
+        const val MIN_RENDER_WIDTH_PX = 640
+        const val MAX_RENDER_WIDTH_PX = 2560
+        const val MAX_DUAL_RENDER_WIDTH_PX = 1600
+        const val MAX_BITMAP_PIXELS = 4_200_000L
+
+        fun computeOptimalRenderWidthPx(
+            containerWidthPx: Int,
+            densityDpi: Int,
+            isDualPage: Boolean = false
+        ): Int {
+            val safeSlotWidth = if (isDualPage) {
+                (containerWidthPx / 2).coerceAtLeast(480)
+            } else {
+                containerWidthPx.coerceAtLeast(480)
+            }
+            val superSample = when {
+                densityDpi >= 400 -> 1.45f
+                densityDpi >= 280 -> 1.30f
+                else -> 1.15f
+            }
+            val cap = if (isDualPage) MAX_DUAL_RENDER_WIDTH_PX else MAX_RENDER_WIDTH_PX
+            return (safeSlotWidth * superSample).roundToInt().coerceIn(MIN_RENDER_WIDTH_PX, cap)
+        }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,8 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.HighlightColor
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.domain.StudyHubItem
 import com.readawake.reader.domain.StudyHubTypeFilter
 import com.readawake.reader.ui.flashcards.FlashcardEditorDialog
@@ -95,6 +97,8 @@ fun StudyHubScreen(
     val context = LocalContext.current
     val isSystemDark = isSystemInDarkTheme()
     val snackbarHostState = remember { SnackbarHostState() }
+    val layoutSpec = LocalAdaptiveLayoutSpec.current
+    val horizontalPad = layoutSpec.horizontalPaddingDp.dp
 
     var bookMenuExpanded by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<StudyHubItem?>(null) }
@@ -158,11 +162,18 @@ fun StudyHubScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Study Hub", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Study Hub",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = "${uiState.items.size} of ${uiState.totalCount} items",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -208,7 +219,11 @@ fun StudyHubScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(uiState.sortOrder.label)
+                        Text(
+                            text = uiState.sortOrder.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     if (onOpenSettings != null) {
                         IconButton(onClick = onOpenSettings) {
@@ -225,7 +240,14 @@ fun StudyHubScreen(
             )
         }
     ) { innerPadding ->
+        val constrainedModifier = if (layoutSpec.maxFormContentWidthDp < Int.MAX_VALUE) {
+            Modifier.widthIn(max = layoutSpec.maxFormContentWidthDp.dp).fillMaxWidth()
+        } else {
+            Modifier.fillMaxWidth()
+        }
+
         Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -233,7 +255,13 @@ fun StudyHubScreen(
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChange,
-                placeholder = { Text("Search notes, highlights, books...") },
+                placeholder = {
+                    Text(
+                        text = "Search notes, highlights, books...",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 leadingIcon = {
                     Icon(imageVector = Icons.Filled.Search, contentDescription = null)
                 },
@@ -246,80 +274,87 @@ fun StudyHubScreen(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                modifier = constrainedModifier
+                    .padding(horizontal = horizontalPad, vertical = 6.dp)
             )
 
             // Type & Book Filter Row
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            FlowRow(
+                modifier = constrainedModifier
+                    .padding(horizontal = horizontalPad, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(StudyHubTypeFilter.entries) { filter ->
+                StudyHubTypeFilter.entries.forEach { filter ->
                     FilterChip(
                         selected = uiState.typeFilter == filter,
                         onClick = { viewModel.onTypeFilterSelected(filter) },
-                        label = { Text(filter.label) }
+                        label = {
+                            Text(
+                                text = filter.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     )
                 }
 
-                item {
-                    Box {
-                        FilterChip(
-                            selected = uiState.selectedBookId != null,
-                            onClick = { bookMenuExpanded = true },
-                            label = {
-                                Text(
-                                    text = selectedBookLabel,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            trailingIcon = {
-                                Icon(
-                                    imageVector = Icons.Filled.ArrowDropDown,
-                                    contentDescription = "Filter by book"
-                                )
+                Box {
+                    FilterChip(
+                        selected = uiState.selectedBookId != null,
+                        onClick = { bookMenuExpanded = true },
+                        label = {
+                            Text(
+                                text = selectedBookLabel,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        trailingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.ArrowDropDown,
+                                contentDescription = "Filter by book"
+                            )
+                        }
+                    )
+                    DropdownMenu(
+                        expanded = bookMenuExpanded,
+                        onDismissRequest = { bookMenuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("All Books") },
+                            onClick = {
+                                bookMenuExpanded = false
+                                viewModel.onBookSelected(null)
                             }
                         )
-                        DropdownMenu(
-                            expanded = bookMenuExpanded,
-                            onDismissRequest = { bookMenuExpanded = false }
-                        ) {
+                        uiState.availableBooks.forEach { book ->
                             DropdownMenuItem(
-                                text = { Text("All Books") },
+                                text = {
+                                    Text(
+                                        text = book.title,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 onClick = {
                                     bookMenuExpanded = false
-                                    viewModel.onBookSelected(null)
+                                    viewModel.onBookSelected(book.id)
                                 }
                             )
-                            uiState.availableBooks.forEach { book ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = book.title,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    onClick = {
-                                        bookMenuExpanded = false
-                                        viewModel.onBookSelected(book.id)
-                                    }
-                                )
-                            }
                         }
                     }
                 }
             }
 
             // Highlight Color Filter Row
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            FlowRow(
+                modifier = constrainedModifier
+                    .padding(horizontal = horizontalPad, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(HighlightColor.entries) { color ->
+                HighlightColor.entries.forEach { color ->
                     val selected = uiState.selectedColor == color
                     FilterChip(
                         selected = selected,
@@ -332,7 +367,13 @@ fun StudyHubScreen(
                                     .background(color.toSwatchColor())
                             )
                         },
-                        label = { Text(color.meaning) }
+                        label = {
+                            Text(
+                                text = color.meaning,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     )
                 }
             }
@@ -376,22 +417,30 @@ fun StudyHubScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(
+                        start = horizontalPad,
+                        end = horizontalPad,
+                        top = 8.dp,
+                        bottom = 24.dp
+                    ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(uiState.items, key = { it.key }) { item ->
-                        StudyHubItemCard(
-                            item = item,
-                            isDark = isSystemDark,
-                            onClick = {
-                                onOpenBookAtLocation(item.bookId, item.pageOrChapterIndex)
-                            },
-                            onTurnIntoFlashcard = { flashcardSourceItem = item },
-                            onEditNote = { editingItem = item },
-                            onShare = { shareStudyItem(context, item) },
-                            onDelete = { viewModel.deleteItem(item) }
-                        )
+                        Box(modifier = constrainedModifier) {
+                            StudyHubItemCard(
+                                item = item,
+                                isDark = isSystemDark,
+                                onClick = {
+                                    onOpenBookAtLocation(item.bookId, item.pageOrChapterIndex)
+                                },
+                                onTurnIntoFlashcard = { flashcardSourceItem = item },
+                                onEditNote = { editingItem = item },
+                                onShare = { shareStudyItem(context, item) },
+                                onDelete = { viewModel.deleteItem(item) }
+                            )
+                        }
                     }
                 }
             }

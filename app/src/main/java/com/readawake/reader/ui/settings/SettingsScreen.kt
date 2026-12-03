@@ -10,16 +10,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -69,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,6 +82,7 @@ import com.readawake.reader.data.backup.BackupRestoreSummary
 import com.readawake.reader.data.preferences.AppThemeMode
 import com.readawake.reader.data.preferences.ReadingTheme
 import com.readawake.reader.data.update.ReleaseInfo
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.domain.PinSecurityManager
 import com.readawake.reader.ui.theme.toPalette
 import java.time.LocalDate
@@ -102,6 +108,11 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var pinDialogAction by remember { mutableStateOf(PinDialogAction.NONE) }
+    val layoutSpec = LocalAdaptiveLayoutSpec.current
+    val horizontalPad = layoutSpec.horizontalPaddingDp.dp
+    val constrainedModifier = Modifier
+        .widthIn(max = 760.dp)
+        .fillMaxWidth()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -136,9 +147,17 @@ fun SettingsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        text = "Settings",
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -155,14 +174,16 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = horizontalPad, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
             item {
-                SectionCard(title = "Appearance") {
+                Box(modifier = constrainedModifier) {
+                    SectionCard(title = "Appearance") {
                     Text(
                         text = "App Theme",
                         style = MaterialTheme.typography.titleMedium
@@ -178,7 +199,11 @@ fun SettingsScreen(
                                     count = AppThemeMode.entries.size
                                 )
                             ) {
-                                Text(mode.label)
+                                Text(
+                                    text = mode.label,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -241,10 +266,12 @@ fun SettingsScreen(
                         }
                     }
                 }
+                }
             }
 
             item {
-                SectionCard(title = "Reading Controls") {
+                Box(modifier = constrainedModifier) {
+                    SectionCard(title = "Reading Controls") {
                     SettingsSwitchRow(
                         title = "Keep Screen On",
                         subtitle = "Prevent screen sleep while reading books and PDFs",
@@ -259,10 +286,12 @@ fun SettingsScreen(
                         onCheckedChange = viewModel::setVolumeKeyPaging
                     )
                 }
+                }
             }
 
             item {
-                SectionCard(title = "Security") {
+                Box(modifier = constrainedModifier) {
+                    SectionCard(title = "Security") {
                     SettingsSwitchRow(
                         title = "App Lock (4-Digit PIN)",
                         subtitle = if (settings.appLockEnabled) {
@@ -323,18 +352,21 @@ fun SettingsScreen(
                         onCheckedChange = viewModel::setBiometricUnlockEnabled
                     )
                 }
+                }
             }
 
             item {
-                SectionCard(title = "Backup & Restore") {
+                Box(modifier = constrainedModifier) {
+                    SectionCard(title = "Backup & Restore") {
                     Text(
                         text = "Save or restore your library metadata, progress, bookmarks, notes, highlights, PDF drawings, flashcards, sessions, and goals in a local JSON file.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         FilledTonalButton(
@@ -342,8 +374,7 @@ fun SettingsScreen(
                                 val fileName = "ReadAwakeReader-backup-${LocalDate.now()}.json"
                                 exportBackupLauncher.launch(fileName)
                             },
-                            enabled = !isBackupBusy,
-                            modifier = Modifier.weight(1f)
+                            enabled = !isBackupBusy
                         ) {
                             if (isBackupBusy) {
                                 CircularProgressIndicator(
@@ -358,7 +389,11 @@ fun SettingsScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Export Backup")
+                            Text(
+                                text = "Export Backup",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         OutlinedButton(
@@ -371,8 +406,7 @@ fun SettingsScreen(
                                     )
                                 )
                             },
-                            enabled = !isBackupBusy,
-                            modifier = Modifier.weight(1f)
+                            enabled = !isBackupBusy
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Restore,
@@ -380,14 +414,20 @@ fun SettingsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Restore Backup")
+                            Text(
+                                text = "Restore Backup",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
+                }
                 }
             }
 
             item {
-                SectionCard(title = "About") {
+                Box(modifier = constrainedModifier) {
+                    SectionCard(title = "About") {
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(
                             imageVector = Icons.Outlined.Info,
@@ -430,7 +470,11 @@ fun SettingsScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Checking...")
+                                    Text(
+                                        text = "Checking...",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 } else {
                                     Icon(
                                         imageVector = Icons.Outlined.SystemUpdate,
@@ -438,11 +482,16 @@ fun SettingsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Check for Updates")
+                                    Text(
+                                        text = "Check for Updates",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
                     }
+                }
                 }
             }
         }

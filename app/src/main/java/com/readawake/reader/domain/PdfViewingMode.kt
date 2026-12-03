@@ -7,7 +7,8 @@ enum class PdfFitMode(val label: String, val shortLabel: String) {
 
 enum class PdfScrollMode(val label: String, val shortLabel: String) {
     CONTINUOUS("Continuous Vertical Scroll", "Scroll"),
-    SINGLE_PAGE("Single-Page Pager", "Pager")
+    SINGLE_PAGE("Single-Page Pager", "Pager"),
+    DUAL_PAGE("Dual-Page Spread", "2-Page")
 }
 
 enum class PdfRotation(val degrees: Int, val label: String) {
@@ -94,5 +95,32 @@ object PdfViewingMath {
             val height = (width / safeAspect).coerceAtMost(safeH)
             width to height
         }
+    }
+}
+
+object PdfDualPageHelper {
+
+    fun spreadCount(totalPages: Int): Int {
+        val safeTotal = totalPages.coerceAtLeast(1)
+        return (safeTotal + 1) / 2
+    }
+
+    fun spreadIndexForPage(pageIndex: Int, totalPages: Int): Int {
+        val safeTotal = totalPages.coerceAtLeast(1)
+        val clamped = pageIndex.coerceIn(0, safeTotal - 1)
+        return clamped / 2
+    }
+
+    fun firstPageOfSpread(spreadIndex: Int, totalPages: Int): Int {
+        val safeTotal = totalPages.coerceAtLeast(1)
+        val maxSpread = (spreadCount(safeTotal) - 1).coerceAtLeast(0)
+        val clampedSpread = spreadIndex.coerceIn(0, maxSpread)
+        return (clampedSpread * 2).coerceIn(0, safeTotal - 1)
+    }
+
+    fun pagesInSpread(spreadIndex: Int, totalPages: Int): Pair<Int, Int?> {
+        val left = firstPageOfSpread(spreadIndex, totalPages)
+        val right = if (left + 1 < totalPages) left + 1 else null
+        return left to right
     }
 }

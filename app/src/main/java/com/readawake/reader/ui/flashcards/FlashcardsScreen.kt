@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,8 +16,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -63,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readawake.reader.data.local.FlashcardEntity
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +82,8 @@ fun FlashcardsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val layoutSpec = LocalAdaptiveLayoutSpec.current
+    val horizontalPad = layoutSpec.horizontalPaddingDp.dp
 
     var selectedDeckFilter by remember { mutableStateOf<String?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -113,12 +121,16 @@ fun FlashcardsScreen(
                     Column {
                         Text(
                             text = selectedDeckFilter ?: "Flashcards",
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${uiState.allCards.size} cards · ${uiState.totalDueCount} due today",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -175,7 +187,13 @@ fun FlashcardsScreen(
                 onClick = { showCreateDialog = true },
                 shape = RoundedCornerShape(18.dp),
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("New Card") }
+                text = {
+                    Text(
+                        text = "New Card",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -209,19 +227,22 @@ fun FlashcardsScreen(
                 }
             }
         } else if (selectedDeckFilter == null) {
-            LazyColumn(
+            val deckGridSpacing = if (layoutSpec.isUltraCompactPhone) 10.dp else 12.dp
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(layoutSpec.flashcardDeckColumns),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = horizontalPad,
+                    end = horizontalPad,
                     top = 12.dp,
                     bottom = 96.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(deckGridSpacing),
+                verticalArrangement = Arrangement.spacedBy(deckGridSpacing),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     Card(
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(
@@ -229,14 +250,15 @@ fun FlashcardsScreen(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        FlowRow(
                             horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(16.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.padding(end = 12.dp)) {
                                 Text(
                                     text = if (uiState.totalDueCount > 0) {
                                         "${uiState.totalDueCount} cards due today"
@@ -261,18 +283,26 @@ fun FlashcardsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Review Due")
+                                    Text(
+                                        text = "Review Due",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             } else {
                                 FilledTonalButton(onClick = { onStartReview(null, false) }) {
-                                    Text("Practice All")
+                                    Text(
+                                        text = "Practice All",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
                     }
                 }
 
-                items(uiState.decks, key = { it.deckName }) { deck ->
+                gridItems(uiState.decks, key = { it.deckName }) { deck ->
                     DeckSummaryCard(
                         deck = deck,
                         onOpenDeck = { selectedDeckFilter = deck.deckName },
@@ -290,14 +320,20 @@ fun FlashcardsScreen(
         } else {
             // Inside a selected deck: show cards and allow editing/deleting/reviewing
             val today = LocalDate.now().toEpochDay()
+            val constrainedModifier = if (layoutSpec.maxFormContentWidthDp < Int.MAX_VALUE) {
+                Modifier.widthIn(max = layoutSpec.maxFormContentWidthDp.dp).fillMaxWidth()
+            } else {
+                Modifier.fillMaxWidth()
+            }
             LazyColumn(
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = horizontalPad,
+                    end = horizontalPad,
                     top = 12.dp,
                     bottom = 96.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
@@ -306,24 +342,30 @@ fun FlashcardsScreen(
                     val dueInDeck = activeDeckCards.count { it.nextReviewEpochDay <= today }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = constrainedModifier
                     ) {
                         Button(
                             onClick = { onStartReview(selectedDeckFilter, dueInDeck > 0) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (dueInDeck > 0) "Review Due ($dueInDeck)" else "Practice Deck")
+                            Text(
+                                text = if (dueInDeck > 0) "Review Due ($dueInDeck)" else "Practice Deck",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
 
                 items(activeDeckCards, key = { it.id }) { card ->
-                    FlashcardRowCard(
-                        card = card,
-                        todayEpochDay = today,
-                        onEdit = { editingCard = card },
-                        onDelete = { viewModel.deleteCard(card.id) }
-                    )
+                    Box(modifier = constrainedModifier) {
+                        FlashcardRowCard(
+                            card = card,
+                            todayEpochDay = today,
+                            onEdit = { editingCard = card },
+                            onDelete = { viewModel.deleteCard(card.id) }
+                        )
+                    }
                 }
             }
         }
@@ -417,13 +459,18 @@ private fun DeckSummaryCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
             Spacer(modifier = Modifier.height(6.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 TextButton(onClick = onOpenDeck) {
-                    Text("View Cards")
+                    Text(
+                        text = "View Cards",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onExportDeck, modifier = Modifier.size(36.dp)) {
@@ -435,7 +482,11 @@ private fun DeckSummaryCard(
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     FilledTonalButton(onClick = onReviewDeck) {
-                        Text(if (deck.dueCount > 0) "Study Due" else "Practice")
+                        Text(
+                            text = if (deck.dueCount > 0) "Study Due" else "Practice",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -530,8 +581,11 @@ fun FlashcardEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (suggestedDecks.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(suggestedDecks.take(6)) { suggestion ->
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        suggestedDecks.take(6).forEach { suggestion ->
                             FilterChip(
                                 selected = deckName == suggestion,
                                 onClick = { deckName = suggestion },

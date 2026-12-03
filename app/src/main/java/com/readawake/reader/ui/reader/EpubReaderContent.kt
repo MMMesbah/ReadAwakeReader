@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -48,12 +50,14 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.readawake.reader.data.local.HighlightEntity
 import com.readawake.reader.data.preferences.ReaderSettings
 import com.readawake.reader.domain.BlockHighlightSpan
 import com.readawake.reader.domain.HighlightAnchorHelper
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.engine.epub.EpubBlock
 import com.readawake.reader.engine.epub.EpubBook
 import com.readawake.reader.engine.epub.EpubInlineRun
@@ -125,6 +129,15 @@ fun EpubReaderContent(
                 Text("No readable chapters found.", color = palette.textSecondary)
             }
         } else {
+            val layoutSpec = LocalAdaptiveLayoutSpec.current
+            val lineWidthModifier = if (layoutSpec.readerMaxLineWidthDp < Int.MAX_VALUE) {
+                Modifier
+                    .widthIn(max = layoutSpec.readerMaxLineWidthDp.dp)
+                    .fillMaxWidth()
+            } else {
+                Modifier.fillMaxWidth()
+            }
+
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(
@@ -134,10 +147,11 @@ fun EpubReaderContent(
                     bottom = 96.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxSize()
             ) {
                 item(key = "chapter_header_${chapter.index}") {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = lineWidthModifier) {
                         Text(
                             text = "CHAPTER ${chapter.index + 1} OF ${chapters.size}",
                             fontSize = 11.sp,
@@ -169,6 +183,7 @@ fun EpubReaderContent(
                         HighlightAnchorHelper.sliceHighlightsForBlock(blockRange, chapterHighlights)
                     }
 
+                    Box(modifier = lineWidthModifier) {
                     when (block) {
                         is EpubBlock.Heading -> {
                             val scale = when (block.level) {
@@ -321,47 +336,59 @@ fun EpubReaderContent(
                             )
                         }
                     }
+                    }
                 }
 
                 item(key = "chapter_footer_${chapter.index}") {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider(color = palette.divider)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (safeChapterIndex > 0) {
-                            OutlinedButton(
-                                onClick = { onSelectChapter(safeChapterIndex - 1) },
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = palette.accent
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = null
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Previous")
+                    Column(modifier = lineWidthModifier) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(color = palette.divider)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (safeChapterIndex > 0) {
+                                OutlinedButton(
+                                    onClick = { onSelectChapter(safeChapterIndex - 1) },
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = palette.accent
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = null
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Previous",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.width(1.dp))
                             }
-                        } else {
-                            Spacer(modifier = Modifier.width(1.dp))
-                        }
 
-                        if (safeChapterIndex < chapters.size - 1) {
-                            OutlinedButton(
-                                onClick = { onSelectChapter(safeChapterIndex + 1) },
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = palette.accent
-                                )
-                            ) {
-                                Text("Next Chapter")
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null
-                                )
+                            if (safeChapterIndex < chapters.size - 1) {
+                                OutlinedButton(
+                                    onClick = { onSelectChapter(safeChapterIndex + 1) },
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = palette.accent
+                                    )
+                                ) {
+                                    Text(
+                                        text = "Next Chapter",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null
+                                    )
+                                }
                             }
                         }
                     }

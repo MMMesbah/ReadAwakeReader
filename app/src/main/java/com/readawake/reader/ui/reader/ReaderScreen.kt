@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -135,6 +138,8 @@ import com.readawake.reader.data.local.BookmarkEntity
 import com.readawake.reader.data.local.HighlightEntity
 import com.readawake.reader.data.preferences.ReaderSettings
 import com.readawake.reader.data.preferences.ReadingTheme
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
+import com.readawake.reader.domain.PdfDualPageHelper
 import com.readawake.reader.domain.PdfFitMode
 import com.readawake.reader.domain.PdfRotation
 import com.readawake.reader.domain.PdfScrollMode
@@ -174,6 +179,23 @@ fun ReaderScreen(
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val layoutSpec = LocalAdaptiveLayoutSpec.current
+    val isDualPageSupported = layoutSpec.isDualPagePdfSupported
+    val effectivePdfScrollMode = if (settings.pdfScrollMode == PdfScrollMode.DUAL_PAGE && !isDualPageSupported) {
+        PdfScrollMode.SINGLE_PAGE
+    } else {
+        settings.pdfScrollMode
+    }
+
+    fun cyclePdfScrollMode(current: PdfScrollMode): PdfScrollMode {
+        return when (current) {
+            PdfScrollMode.CONTINUOUS -> PdfScrollMode.SINGLE_PAGE
+            PdfScrollMode.SINGLE_PAGE -> {
+                if (isDualPageSupported) PdfScrollMode.DUAL_PAGE else PdfScrollMode.CONTINUOUS
+            }
+            PdfScrollMode.DUAL_PAGE -> PdfScrollMode.CONTINUOUS
+        }
+    }
 
     var controlsVisible by remember { mutableStateOf(true) }
     var showReaderSettingsSheet by remember { mutableStateOf(false) }
@@ -352,6 +374,19 @@ fun ReaderScreen(
         }
         else -> null
     }
+    val pdfDualPagerState: PagerState? = when (doc) {
+        is LoadedDocument.Pdf -> key(bookId, doc.pageCount) {
+            val initialSpread = PdfDualPageHelper.spreadIndexForPage(
+                pageIndex = uiState.initialScrollIndex,
+                totalPages = doc.pageCount
+            )
+            rememberPagerState(
+                initialPage = initialSpread,
+                pageCount = { PdfDualPageHelper.spreadCount(doc.pageCount) }
+            )
+        }
+        else -> null
+    }
 
     fun jumpToPageOrChapter(targetIndex: Int, recordInHistory: Boolean = true) {
         val clamped = ReadingProgressCalculator.clampPageIndex(targetIndex, uiState.totalPages)
@@ -361,10 +396,13 @@ fun ReaderScreen(
         when (doc) {
             is LoadedDocument.Pdf -> {
                 coroutineScope.launch {
-                    if (settings.pdfScrollMode == PdfScrollMode.SINGLE_PAGE) {
-                        pdfPagerState?.scrollToPage(clamped)
-                    } else {
-                        activeListState?.scrollToItem(clamped)
+                    when (effectivePdfScrollMode) {
+                        PdfScrollMode.SINGLE_PAGE -> pdfPagerState?.scrollToPage(clamped)
+                        PdfScrollMode.DUAL_PAGE -> {
+                            val targetSpread = PdfDualPageHelper.spreadIndexForPage(clamped, doc.pageCount)
+                            pdfDualPagerState?.scrollToPage(targetSpread)
+                        }
+                        PdfScrollMode.CONTINUOUS -> activeListState?.scrollToItem(clamped)
                     }
                 }
             }
@@ -386,7 +424,8 @@ fun ReaderScreen(
     val latestDoc by rememberUpdatedState(doc)
     val latestActiveListState by rememberUpdatedState(activeListState)
     val latestPdfPagerState by rememberUpdatedState(pdfPagerState)
-    val latestPdfScrollMode by rememberUpdatedState(settings.pdfScrollMode)
+    val latestPdfDualPagerState by rememberUpdatedState(pdfDualPagerState)
+    val latestPdfScrollMode by rememberUpdatedState(effectivePdfScrollMode)
     val latestCurrentPage by rememberUpdatedState(uiState.currentPage)
     val latestTotalPages by rememberUpdatedState(uiState.totalPages)
     val latestViewportHeight by rememberUpdatedState(viewportHeightPx)
@@ -408,15 +447,34 @@ fun ReaderScreen(
                             coroutineScope.launch {
                                 when (currentDoc) {
                                     is LoadedDocument.Pdf -> {
-                                        val next = if (isDown) {
-                                            (latestCurrentPage + 1).coerceAtMost(latestTotalPages - 1)
-                                        } else {
-                                            (latestCurrentPage - 1).coerceAtLeast(0)
-                                        }
-                                        if (latestPdfScrollMode == PdfScrollMode.SINGLE_PAGE) {
-                                            latestPdfPagerState?.animateScrollToPage(next)
-                                        } else {
-                                            listState.animateScrollToItem(next)
+                                        when (latestPdfScrollMode) {
+                                            PdfScrollMode.DUAL_PAGE -> {
+                                                val spreadCount = PdfDualPageHelper.spreadCount(latestTotalPages)
+                                                val currentSpread = latestPdfDualPagerState?.currentPage
+                                                    ?: PdfDualPageHelper.spreadIndexForPage(latestCurrentPage, latestTotalPages)
+                                                val nextSpread = if (isDown) {
+                                                    (currentSpread + 1).coerceAtMost(spreadCount - 1)
+                                                } else {
+                                                    (currentSpread - 1).coerceAtLeast(0)
+                                                }
+                                                latestPdfDualPagerState?.animateScrollToPage(nextSpread)
+                                            }
+                                            PdfScrollMode.SINGLE_PAGE -> {
+                                                val next = if (isDown) {
+                                                    (latestCurrentPage + 1).coerceAtMost(latestTotalPages - 1)
+                                                } else {
+                                                    (latestCurrentPage - 1).coerceAtLeast(0)
+                                                }
+                                                latestPdfPagerState?.animateScrollToPage(next)
+                                            }
+                                            PdfScrollMode.CONTINUOUS -> {
+                                                val next = if (isDown) {
+                                                    (latestCurrentPage + 1).coerceAtMost(latestTotalPages - 1)
+                                                } else {
+                                                    (latestCurrentPage - 1).coerceAtLeast(0)
+                                                }
+                                                listState.animateScrollToItem(next)
+                                            }
                                         }
                                     }
                                     is LoadedDocument.Epub -> {
@@ -573,14 +631,15 @@ fun ReaderScreen(
                     }
                 }
                 is LoadedDocument.Pdf -> {
-                    if (activeListState != null && pdfPagerState != null) {
+                    if (activeListState != null && pdfPagerState != null && pdfDualPagerState != null) {
                         PdfReaderContent(
                             controller = doc.controller,
                             pageCount = doc.pageCount,
                             listState = activeListState,
                             pagerState = pdfPagerState,
+                            dualPagerState = pdfDualPagerState,
                             fitMode = settings.pdfFitMode,
-                            scrollMode = settings.pdfScrollMode,
+                            scrollMode = effectivePdfScrollMode,
                             rotation = uiState.pdfRotation,
                             initialZoomScale = uiState.initialPdfZoom,
                             controlsVisible = controlsVisible,
@@ -775,6 +834,7 @@ fun ReaderScreen(
                     isEpub = isEpub,
                     isBookmarked = isCurrentBookmarked,
                     isWorkspaceOpen = isStudyWorkspaceOpen,
+                    isUltraCompact = layoutSpec.isUltraCompactPhone,
                     palette = palette,
                     onBack = {
                         viewModel.onReaderPausedAndFlush()
@@ -798,11 +858,12 @@ fun ReaderScreen(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
+                    .displayCutoutPadding()
                     .padding(top = 64.dp, end = 14.dp)
             ) {
                 PdfQuickControlsPill(
                     fitMode = settings.pdfFitMode,
-                    scrollMode = settings.pdfScrollMode,
+                    scrollMode = effectivePdfScrollMode,
                     rotation = uiState.pdfRotation,
                     palette = palette,
                     onToggleFitMode = {
@@ -814,12 +875,7 @@ fun ReaderScreen(
                         viewModel.setPdfFitMode(next)
                     },
                     onToggleScrollMode = {
-                        val next = if (settings.pdfScrollMode == PdfScrollMode.CONTINUOUS) {
-                            PdfScrollMode.SINGLE_PAGE
-                        } else {
-                            PdfScrollMode.CONTINUOUS
-                        }
-                        viewModel.setPdfScrollMode(next)
+                        viewModel.setPdfScrollMode(cyclePdfScrollMode(effectivePdfScrollMode))
                     },
                     onRotateClockwise = viewModel::rotatePdfClockwise
                 )
@@ -834,6 +890,7 @@ fun ReaderScreen(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
+                    .displayCutoutPadding()
                     .padding(top = 64.dp, start = 14.dp)
             ) {
                 PdfJumpHistoryPill(
@@ -861,6 +918,7 @@ fun ReaderScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
+                    .displayCutoutPadding()
                     .padding(top = 64.dp, start = 16.dp, end = 16.dp)
             ) {
                 ThemeQuickBar(
@@ -885,6 +943,7 @@ fun ReaderScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .displayCutoutPadding()
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
@@ -917,6 +976,7 @@ fun ReaderScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .displayCutoutPadding()
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
@@ -944,6 +1004,7 @@ fun ReaderScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .displayCutoutPadding()
                     .padding(
                         start = 12.dp,
                         end = 12.dp,
@@ -982,6 +1043,7 @@ fun ReaderScreen(
                     chapterTitle = epubDoc?.book?.chapters?.getOrNull(uiState.currentPage)?.title,
                     isTtsActive = isTtsBarVisible,
                     isPdfAnnotating = isPdfAnnotating,
+                    isUltraCompact = layoutSpec.isUltraCompactPhone,
                     palette = palette,
                     onScrubToPage = { target -> jumpToPageOrChapter(target, recordInHistory = true) },
                     onOpenGoToPage = { showGoToPageDialog = true },
@@ -1246,7 +1308,7 @@ fun ReaderScreen(
                 isWorkspaceOpen = isStudyWorkspaceOpen,
                 bookmarkCount = bookmarks.size,
                 pdfFitMode = settings.pdfFitMode,
-                pdfScrollMode = settings.pdfScrollMode,
+                pdfScrollMode = effectivePdfScrollMode,
                 pdfRotation = uiState.pdfRotation,
                 palette = palette,
                 onToggleRuler = {
@@ -1303,12 +1365,7 @@ fun ReaderScreen(
                     viewModel.setPdfFitMode(next)
                 },
                 onTogglePdfScrollMode = {
-                    val next = if (settings.pdfScrollMode == PdfScrollMode.CONTINUOUS) {
-                        PdfScrollMode.SINGLE_PAGE
-                    } else {
-                        PdfScrollMode.CONTINUOUS
-                    }
-                    viewModel.setPdfScrollMode(next)
+                    viewModel.setPdfScrollMode(cyclePdfScrollMode(effectivePdfScrollMode))
                 },
                 onRotatePdfClockwise = viewModel::rotatePdfClockwise
             )
@@ -1438,6 +1495,8 @@ fun ReaderScreen(
             ReaderSettingsSheetContent(
                 bookFormat = uiState.book?.format ?: BookFormat.PDF,
                 settings = settings,
+                effectivePdfScrollMode = effectivePdfScrollMode,
+                isDualPageSupported = isDualPageSupported,
                 pdfRotation = uiState.pdfRotation,
                 palette = palette,
                 onThemeSelected = viewModel::setReadingTheme,
@@ -1548,7 +1607,9 @@ private fun PdfQuickControlsPill(
                     text = fitMode.shortLabel,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = palette.textPrimary
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Row(
@@ -1569,7 +1630,9 @@ private fun PdfQuickControlsPill(
                     text = scrollMode.shortLabel,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = palette.textPrimary
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Row(
@@ -1605,6 +1668,7 @@ private fun ReaderTopBar(
     isEpub: Boolean,
     isBookmarked: Boolean,
     isWorkspaceOpen: Boolean,
+    isUltraCompact: Boolean,
     palette: ReadingPalette,
     onBack: () -> Unit,
     onToggleBookmark: () -> Unit,
@@ -1613,6 +1677,7 @@ private fun ReaderTopBar(
     onOpenToc: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val actionSize = if (isUltraCompact) 34.dp else 38.dp
     Surface(
         color = palette.surface.copy(alpha = 0.95f),
         contentColor = palette.textPrimary,
@@ -1624,9 +1689,13 @@ private fun ReaderTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
+                .displayCutoutPadding()
                 .padding(horizontal = 4.dp, vertical = 6.dp)
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(if (isUltraCompact) 36.dp else 40.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back"
@@ -1639,35 +1708,35 @@ private fun ReaderTopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onToggleStudyWorkspace, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = onToggleStudyWorkspace, modifier = Modifier.size(actionSize)) {
                 Icon(
                     imageVector = Icons.Outlined.EditNote,
                     contentDescription = "Study Notes",
                     tint = if (isWorkspaceOpen) palette.accent else palette.textPrimary
                 )
             }
-            IconButton(onClick = onToggleBookmark, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = onToggleBookmark, modifier = Modifier.size(actionSize)) {
                 Icon(
                     imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                     contentDescription = if (isBookmarked) "Remove bookmark" else "Add bookmark",
                     tint = if (isBookmarked) palette.accent else palette.textPrimary
                 )
             }
-            IconButton(onClick = onOpenBookmarksSheet, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = onOpenBookmarksSheet, modifier = Modifier.size(actionSize)) {
                 Icon(
                     imageVector = Icons.Outlined.Bookmarks,
                     contentDescription = "Bookmarks & Notes"
                 )
             }
             if (isEpub) {
-                IconButton(onClick = onOpenToc, modifier = Modifier.size(38.dp)) {
+                IconButton(onClick = onOpenToc, modifier = Modifier.size(actionSize)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.List,
                         contentDescription = "Table of Contents"
                     )
                 }
             }
-            IconButton(onClick = onOpenSettings, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.size(actionSize)) {
                 Icon(
                     imageVector = Icons.Outlined.Tune,
                     contentDescription = "Reader Settings"
@@ -1689,8 +1758,9 @@ private fun ThemeQuickBar(
         shape = RoundedCornerShape(16.dp),
         shadowElevation = 6.dp
     ) {
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(10.dp)
         ) {
             ReadingTheme.entries.forEach { theme ->
@@ -1748,6 +1818,7 @@ private fun ReaderBottomBar(
     chapterTitle: String?,
     isTtsActive: Boolean,
     isPdfAnnotating: Boolean,
+    isUltraCompact: Boolean,
     palette: ReadingPalette,
     onScrubToPage: (Int) -> Unit,
     onOpenGoToPage: () -> Unit,
@@ -1768,10 +1839,15 @@ private fun ReaderBottomBar(
     val unit = if (isEpub) "Chapter" else "Page"
 
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .displayCutoutPadding()
+            .padding(
+                horizontal = if (isUltraCompact) 8.dp else 12.dp,
+                vertical = 10.dp
+            )
     ) {
         Surface(
             color = palette.surface.copy(alpha = 0.97f),
@@ -1780,6 +1856,7 @@ private fun ReaderBottomBar(
             tonalElevation = 4.dp,
             shadowElevation = 10.dp,
             modifier = Modifier
+                .widthIn(max = 620.dp)
                 .fillMaxWidth()
                 .border(
                     width = 1.dp,
@@ -1790,7 +1867,7 @@ private fun ReaderBottomBar(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = if (isUltraCompact) 12.dp else 16.dp, vertical = 10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1800,6 +1877,7 @@ private fun ReaderBottomBar(
                     Column(
                         modifier = Modifier
                             .weight(1f)
+                            .padding(end = 8.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(onClick = onOpenGoToPage)
                             .padding(vertical = 2.dp)
@@ -1810,7 +1888,9 @@ private fun ReaderBottomBar(
                             }",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = palette.textPrimary
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (!chapterTitle.isNullOrBlank()) {
                             Text(
@@ -1842,7 +1922,8 @@ private fun ReaderBottomBar(
                             Text(
                                 text = "Jump",
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
                             )
                         }
                     }
@@ -2005,7 +2086,8 @@ private fun DockActionItem(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
             color = if (active) palette.accent else palette.textSecondary,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -2098,7 +2180,11 @@ private fun ReaderMoreToolsSheetContent(
                 ToolActionTile(
                     icon = Icons.Outlined.ViewStream,
                     title = pdfScrollMode.shortLabel,
-                    subtitle = if (pdfScrollMode == PdfScrollMode.CONTINUOUS) "Vertical stream" else "Single pager",
+                    subtitle = when (pdfScrollMode) {
+                        PdfScrollMode.CONTINUOUS -> "Vertical stream"
+                        PdfScrollMode.SINGLE_PAGE -> "Single pager"
+                        PdfScrollMode.DUAL_PAGE -> "2-page spread"
+                    },
                     active = true,
                     palette = palette,
                     onClick = onTogglePdfScrollMode,
@@ -2280,7 +2366,9 @@ private fun TtsMiniPlayer(
         contentColor = palette.textPrimary,
         shape = RoundedCornerShape(20.dp),
         shadowElevation = 8.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .widthIn(max = 520.dp)
+            .fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
@@ -2346,7 +2434,9 @@ private fun AutoScrollFloatingControl(
         contentColor = palette.textPrimary,
         shape = RoundedCornerShape(20.dp),
         shadowElevation = 8.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .widthIn(max = 520.dp)
+            .fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -2560,6 +2650,8 @@ private fun GoToPageDialog(
 private fun ReaderSettingsSheetContent(
     bookFormat: BookFormat,
     settings: ReaderSettings,
+    effectivePdfScrollMode: PdfScrollMode,
+    isDualPageSupported: Boolean,
     pdfRotation: PdfRotation,
     palette: ReadingPalette,
     onThemeSelected: (ReadingTheme) -> Unit,
@@ -2774,12 +2866,19 @@ private fun ReaderSettingsSheetContent(
                 color = palette.textSecondary
             )
             Spacer(modifier = Modifier.height(6.dp))
+            val visibleScrollModes = remember(isDualPageSupported) {
+                if (isDualPageSupported) {
+                    PdfScrollMode.entries
+                } else {
+                    listOf(PdfScrollMode.CONTINUOUS, PdfScrollMode.SINGLE_PAGE)
+                }
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                PdfScrollMode.entries.forEach { mode ->
-                    val selected = settings.pdfScrollMode == mode
+                visibleScrollModes.forEach { mode ->
+                    val selected = effectivePdfScrollMode == mode
                     Surface(
                         onClick = { onPdfScrollModeChange(mode) },
                         color = if (selected) palette.accent.copy(alpha = 0.16f) else palette.background,
@@ -2798,9 +2897,15 @@ private fun ReaderSettingsSheetContent(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
                         ) {
                             Text(
-                                text = if (mode == PdfScrollMode.CONTINUOUS) "Continuous Scroll" else "Single Page",
+                                text = when (mode) {
+                                    PdfScrollMode.CONTINUOUS -> "Continuous"
+                                    PdfScrollMode.SINGLE_PAGE -> "Single Page"
+                                    PdfScrollMode.DUAL_PAGE -> "2-Page Spread"
+                                },
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

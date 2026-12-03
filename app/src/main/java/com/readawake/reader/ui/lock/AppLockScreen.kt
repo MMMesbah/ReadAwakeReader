@@ -7,17 +7,20 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.outlined.Fingerprint
@@ -116,21 +119,29 @@ fun AppLockScreen(
         color = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize()
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
+        BoxWithConstraints(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 32.dp)
+                .safeDrawingPadding()
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(modifier = Modifier.height(24.dp))
+            val isTightScreen = maxHeight < 620.dp || maxWidth <= 340.dp
+            val keySize = if (isTightScreen) 58.dp else 72.dp
+            val rowSpacing = if (isTightScreen) 18.dp else 24.dp
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .widthIn(max = 460.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 20.dp)
+            ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(if (isTightScreen) 52.dp else 64.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer)
                 ) {
@@ -138,22 +149,26 @@ fun AppLockScreen(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(if (isTightScreen) 24.dp else 30.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(if (isTightScreen) 10.dp else 16.dp))
                 Text(
                     text = "ReadAwake Reader",
-                    style = MaterialTheme.typography.headlineMedium
+                    style = if (isTightScreen) {
+                        MaterialTheme.typography.titleLarge
+                    } else {
+                        MaterialTheme.typography.headlineMedium
+                    }
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Enter your 4-digit PIN to unlock",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(if (isTightScreen) 16.dp else 26.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     repeat(4) { index ->
@@ -182,88 +197,92 @@ fun AppLockScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = errorMessage.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error
                 )
-            }
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                val rows = listOf(
-                    listOf("1", "2", "3"),
-                    listOf("4", "5", "6"),
-                    listOf("7", "8", "9")
-                )
-                rows.forEach { row ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        row.forEach { digit ->
-                            KeypadDigitButton(
-                                digit = digit,
-                                onClick = { onDigitPressed(digit) }
-                            )
+                Spacer(modifier = Modifier.height(if (isTightScreen) 12.dp else 22.dp))
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(if (isTightScreen) 10.dp else 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val rows = listOf(
+                        listOf("1", "2", "3"),
+                        listOf("4", "5", "6"),
+                        listOf("7", "8", "9")
+                    )
+                    rows.forEach { row ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(rowSpacing),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            row.forEach { digit ->
+                                KeypadDigitButton(
+                                    digit = digit,
+                                    buttonSize = keySize,
+                                    onClick = { onDigitPressed(digit) }
+                                )
+                            }
                         }
                     }
-                }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (canUseBiometric) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(rowSpacing),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (canUseBiometric) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(keySize)
+                                    .clip(CircleShape)
+                                    .clickable { launchBiometricPrompt() }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Fingerprint,
+                                    contentDescription = "Unlock with biometrics",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.size(keySize))
+                        }
+
+                        KeypadDigitButton(
+                            digit = "0",
+                            buttonSize = keySize,
+                            onClick = { onDigitPressed("0") }
+                        )
+
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(72.dp)
+                                .size(keySize)
                                 .clip(CircleShape)
-                                .clickable { launchBiometricPrompt() }
+                                .clickable(enabled = enteredPin.isNotEmpty()) {
+                                    if (enteredPin.isNotEmpty()) {
+                                        enteredPin = enteredPin.dropLast(1)
+                                    }
+                                }
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Fingerprint,
-                                contentDescription = "Unlock with biometrics",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(30.dp)
+                                imageVector = Icons.AutoMirrored.Outlined.Backspace,
+                                contentDescription = "Backspace",
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                    } else {
-                        Spacer(modifier = Modifier.size(72.dp))
                     }
 
-                    KeypadDigitButton(
-                        digit = "0",
-                        onClick = { onDigitPressed("0") }
-                    )
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .clickable(enabled = enteredPin.isNotEmpty()) {
-                                if (enteredPin.isNotEmpty()) {
-                                    enteredPin = enteredPin.dropLast(1)
-                                }
-                            }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Backspace,
-                            contentDescription = "Backspace",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                if (canUseBiometric) {
-                    TextButton(onClick = { launchBiometricPrompt() }) {
-                        Text("Use Fingerprint / Biometrics")
+                    if (canUseBiometric) {
+                        TextButton(onClick = { launchBiometricPrompt() }) {
+                            Text("Use Fingerprint / Biometrics")
+                        }
                     }
                 }
             }
@@ -274,13 +293,14 @@ fun AppLockScreen(
 @Composable
 private fun KeypadDigitButton(
     digit: String,
+    buttonSize: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit
 ) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
         modifier = Modifier
-            .size(72.dp)
+            .size(buttonSize)
             .clip(CircleShape)
             .clickable(onClick = onClick)
     ) {

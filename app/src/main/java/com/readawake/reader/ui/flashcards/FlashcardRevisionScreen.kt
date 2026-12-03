@@ -6,14 +6,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,9 +53,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readawake.reader.data.local.FlashcardEntity
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.domain.RecallRating
 import com.readawake.reader.domain.Sm2Scheduler
 import java.time.LocalDate
@@ -92,6 +98,7 @@ fun FlashcardRevisionScreen(
     val isFinished = sessionQueue != null && currentIndex >= queue.size
     val activeCard = queue.getOrNull(currentIndex)
     val density = LocalDensity.current
+    val layoutSpec = LocalAdaptiveLayoutSpec.current
 
     val rotationY by animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
@@ -100,9 +107,16 @@ fun FlashcardRevisionScreen(
     )
 
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
-                title = { Text(deckName?.takeIf { it.isNotBlank() } ?: "Revision Session") },
+                title = {
+                    Text(
+                        text = deckName?.takeIf { it.isNotBlank() } ?: "Revision Session",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -114,13 +128,18 @@ fun FlashcardRevisionScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        Box(
+            contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .navigationBarsPadding()
-                .padding(16.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = layoutSpec.horizontalPaddingDp.dp, vertical = 16.dp)
+            ) {
             if (isFinished) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -257,13 +276,17 @@ fun FlashcardRevisionScreen(
                         onClick = { isFlipped = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                     ) {
-                        Text("Show Answer")
+                        Text(
+                            text = "Show Answer",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 } else {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (layoutSpec.isUltraCompactPhone) 6.dp else 10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         RecallRating.entries.forEach { rating ->
@@ -287,11 +310,25 @@ fun FlashcardRevisionScreen(
                                         isFlipped = false
                                         currentIndex++
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 52.dp)
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(rating.label, color = containerColor, fontWeight = FontWeight.Bold)
-                                        Text(intervalLabel, style = MaterialTheme.typography.labelSmall)
+                                        Text(
+                                            text = rating.label,
+                                            color = containerColor,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = intervalLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             } else {
@@ -302,11 +339,24 @@ fun FlashcardRevisionScreen(
                                         currentIndex++
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = containerColor),
-                                    modifier = Modifier.weight(1f)
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 52.dp)
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(rating.label, fontWeight = FontWeight.Bold)
-                                        Text(intervalLabel, style = MaterialTheme.typography.labelSmall)
+                                        Text(
+                                            text = rating.label,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = intervalLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
@@ -314,6 +364,7 @@ fun FlashcardRevisionScreen(
                     }
                 }
             }
+        }
         }
     }
 }

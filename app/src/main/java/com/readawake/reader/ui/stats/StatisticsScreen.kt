@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readawake.reader.domain.DailyReadingStat
+import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.domain.ReadingGoalsSummary
 import com.readawake.reader.domain.ReadingStatisticsCalculator
 import java.time.LocalDate
@@ -86,6 +89,11 @@ fun StatisticsScreen(
     val summary = uiState.summary
     val goals = uiState.goals
     var showEditGoalDialog by remember { mutableStateOf(false) }
+    val layoutSpec = LocalAdaptiveLayoutSpec.current
+    val horizontalPad = layoutSpec.horizontalPaddingDp.dp
+    val constrainedModifier = Modifier
+        .widthIn(max = 840.dp)
+        .fillMaxWidth()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -94,7 +102,9 @@ fun StatisticsScreen(
                 title = {
                     Text(
                         text = "Reading Statistics",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -123,63 +133,106 @@ fun StatisticsScreen(
             )
         }
     ) { innerPadding ->
+        val kpiSpacing = if (layoutSpec.isUltraCompactPhone) 10.dp else 12.dp
+        val streakDays = summary.currentStreakDays
+        val booksValue = "${summary.booksInProgressCount} active · ${summary.booksCompletedCount} done"
+
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = horizontalPad, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
             item {
-                ReadingGoalsCard(
-                    goals = goals,
-                    onEditGoals = { showEditGoalDialog = true }
-                )
-            }
-
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    StatSummaryCard(
-                        icon = Icons.Outlined.Timer,
-                        label = "Today",
-                        value = ReadingStatisticsCalculator.formatDuration(summary.todaySeconds),
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatSummaryCard(
-                        icon = Icons.Outlined.Schedule,
-                        label = "Total Time",
-                        value = ReadingStatisticsCalculator.formatDuration(summary.totalSeconds),
-                        modifier = Modifier.weight(1f)
+                Box(modifier = constrainedModifier) {
+                    ReadingGoalsCard(
+                        goals = goals,
+                        isUltraCompact = layoutSpec.isUltraCompactPhone,
+                        onEditGoals = { showEditGoalDialog = true }
                     )
                 }
             }
 
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val streakDays = summary.currentStreakDays
-                    StatSummaryCard(
-                        icon = Icons.Outlined.LocalFireDepartment,
-                        label = "Daily Streak",
-                        value = "$streakDays ${if (streakDays == 1) "day" else "days"}",
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatSummaryCard(
-                        icon = Icons.AutoMirrored.Outlined.MenuBook,
-                        label = "Books",
-                        value = "${summary.booksInProgressCount} active · ${summary.booksCompletedCount} done",
-                        modifier = Modifier.weight(1f)
-                    )
+            if (layoutSpec.statsKpiColumns >= 4) {
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(kpiSpacing),
+                        modifier = constrainedModifier
+                    ) {
+                        StatSummaryCard(
+                            icon = Icons.Outlined.Timer,
+                            label = "Today",
+                            value = ReadingStatisticsCalculator.formatDuration(summary.todaySeconds),
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatSummaryCard(
+                            icon = Icons.Outlined.Schedule,
+                            label = "Total Time",
+                            value = ReadingStatisticsCalculator.formatDuration(summary.totalSeconds),
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatSummaryCard(
+                            icon = Icons.Outlined.LocalFireDepartment,
+                            label = "Daily Streak",
+                            value = "$streakDays ${if (streakDays == 1) "day" else "days"}",
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatSummaryCard(
+                            icon = Icons.AutoMirrored.Outlined.MenuBook,
+                            label = "Books",
+                            value = booksValue,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            } else {
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(kpiSpacing),
+                        modifier = constrainedModifier
+                    ) {
+                        StatSummaryCard(
+                            icon = Icons.Outlined.Timer,
+                            label = "Today",
+                            value = ReadingStatisticsCalculator.formatDuration(summary.todaySeconds),
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatSummaryCard(
+                            icon = Icons.Outlined.Schedule,
+                            label = "Total Time",
+                            value = ReadingStatisticsCalculator.formatDuration(summary.totalSeconds),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(kpiSpacing),
+                        modifier = constrainedModifier
+                    ) {
+                        StatSummaryCard(
+                            icon = Icons.Outlined.LocalFireDepartment,
+                            label = "Daily Streak",
+                            value = "$streakDays ${if (streakDays == 1) "day" else "days"}",
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatSummaryCard(
+                            icon = Icons.AutoMirrored.Outlined.MenuBook,
+                            label = "Books",
+                            value = booksValue,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
             item {
-                SevenDayActivityChartCard(days = summary.last7Days)
+                Box(modifier = constrainedModifier) {
+                    SevenDayActivityChartCard(days = summary.last7Days)
+                }
             }
 
             item {
@@ -187,7 +240,7 @@ fun StatisticsScreen(
                     text = "Recent Sessions",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = constrainedModifier.padding(top = 4.dp)
                 )
             }
 
@@ -198,7 +251,7 @@ fun StatisticsScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface
                         ),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = constrainedModifier
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -229,7 +282,9 @@ fun StatisticsScreen(
                 }
             } else {
                 items(uiState.recentSessions, key = { it.id }) { session ->
-                    RecentSessionCard(session = session)
+                    Box(modifier = constrainedModifier) {
+                        RecentSessionCard(session = session)
+                    }
                 }
             }
         }
@@ -251,6 +306,7 @@ fun StatisticsScreen(
 @Composable
 private fun ReadingGoalsCard(
     goals: ReadingGoalsSummary,
+    isUltraCompact: Boolean,
     onEditGoals: () -> Unit
 ) {
     val ringColor = if (goals.isDailyGoalReached) {
@@ -259,6 +315,7 @@ private fun ReadingGoalsCard(
         MaterialTheme.colorScheme.primary
     }
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val ringSize = if (isUltraCompact) 90.dp else 104.dp
 
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -267,15 +324,18 @@ private fun ReadingGoalsCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = "Reading Goals",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 TextButton(onClick = onEditGoals) {
                     Icon(
@@ -284,7 +344,7 @@ private fun ReadingGoalsCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Edit Goal")
+                    Text("Edit Goal", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -297,7 +357,7 @@ private fun ReadingGoalsCard(
                 // Circular Today's Reading Goal Ring
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(104.dp)
+                    modifier = Modifier.size(ringSize)
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val strokeWidth = 10.dp.toPx()
@@ -326,27 +386,35 @@ private fun ReadingGoalsCard(
                         Text(
                             text = "${goals.todayMinutes}/${goals.dailyGoalMinutes}",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "min",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(if (isUltraCompact) 12.dp else 16.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = "Today's Goal",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (goals.isDailyGoalReached) {
-                            Spacer(modifier = Modifier.width(6.dp))
                             Surface(
                                 color = Color(0xFFE8F5E9),
                                 contentColor = Color(0xFF2E7D32),
@@ -365,7 +433,8 @@ private fun ReadingGoalsCard(
                                     Text(
                                         text = "Done",
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -427,7 +496,10 @@ private fun EditReadingGoalsDialog(
                     text = "Daily Goal (minutes)",
                     style = MaterialTheme.typography.titleSmall
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     presets.forEach { preset ->
                         FilterChip(
                             selected = parsedDaily == preset,
@@ -515,7 +587,9 @@ private fun StatSummaryCard(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
