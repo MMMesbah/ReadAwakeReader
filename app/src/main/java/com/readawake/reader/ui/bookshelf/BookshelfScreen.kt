@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -85,6 +86,7 @@ fun BookshelfScreen(
     viewModel: BookshelfViewModel,
     onOpenBook: (Long) -> Unit,
     onOpenStudyHub: () -> Unit,
+    onOpenFlashcards: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -127,7 +129,9 @@ fun BookshelfScreen(
                     Column {
                         Text(
                             text = "ReadAwake Reader",
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (uiState.totalLibraryCount > 0) {
                             Text(
@@ -139,19 +143,25 @@ fun BookshelfScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onOpenStudyHub) {
+                    IconButton(onClick = onOpenStudyHub, modifier = Modifier.size(40.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Bookmarks,
                             contentDescription = "Study Hub"
                         )
                     }
-                    IconButton(onClick = onOpenStatistics) {
+                    IconButton(onClick = onOpenFlashcards, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.Style,
+                            contentDescription = "Flashcards"
+                        )
+                    }
+                    IconButton(onClick = onOpenStatistics, modifier = Modifier.size(40.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.BarChart,
                             contentDescription = "Reading Statistics"
                         )
                     }
-                    IconButton(onClick = { viewModel.toggleLayoutMode() }) {
+                    IconButton(onClick = { viewModel.toggleLayoutMode() }, modifier = Modifier.size(40.dp)) {
                         Icon(
                             imageVector = if (uiState.isGridLayout) {
                                 Icons.AutoMirrored.Outlined.ViewList
@@ -165,7 +175,7 @@ fun BookshelfScreen(
                             }
                         )
                     }
-                    IconButton(onClick = onOpenSettings) {
+                    IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = "Settings"

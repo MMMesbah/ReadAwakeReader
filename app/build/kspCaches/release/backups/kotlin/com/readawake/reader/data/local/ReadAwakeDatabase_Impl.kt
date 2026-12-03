@@ -43,8 +43,16 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
     HighlightDao_Impl(this)
   }
 
+  private val _pdfAnnotationDao: Lazy<PdfAnnotationDao> = lazy {
+    PdfAnnotationDao_Impl(this)
+  }
+
+  private val _flashcardDao: Lazy<FlashcardDao> = lazy {
+    FlashcardDao_Impl(this)
+  }
+
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(3, "2ddf6b7e8ec02948a0fda98d91dc7997", "2169d5a9549c8659c6c86cbc50d1e5ce") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(4, "c314fb9fd605b1d5d7d29fa079752ca4", "910565aad50db026cc35510fd3e7e2d4") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `books` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `author` TEXT NOT NULL, `uriString` TEXT NOT NULL, `format` TEXT NOT NULL, `totalPages` INTEGER NOT NULL, `currentPage` INTEGER NOT NULL, `progressPercent` REAL NOT NULL, `isFavorite` INTEGER NOT NULL, `lastOpenedAt` INTEGER, `addedAt` INTEGER NOT NULL, `scrollIndex` INTEGER NOT NULL, `scrollOffset` INTEGER NOT NULL)")
         connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_books_uriString` ON `books` (`uriString`)")
@@ -57,8 +65,15 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `highlights` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `chapterOrPageIndex` INTEGER NOT NULL, `startOffset` INTEGER NOT NULL, `endOffset` INTEGER NOT NULL, `selectedText` TEXT NOT NULL, `colorKey` TEXT NOT NULL, `note` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_highlights_bookId` ON `highlights` (`bookId`)")
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_highlights_bookId_chapterOrPageIndex` ON `highlights` (`bookId`, `chapterOrPageIndex`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `pdf_annotations` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `pageIndex` INTEGER NOT NULL, `toolType` TEXT NOT NULL, `colorArgb` INTEGER NOT NULL, `strokeWidthNormalized` REAL NOT NULL, `pointsJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_pdf_annotations_bookId` ON `pdf_annotations` (`bookId`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_pdf_annotations_bookId_pageIndex` ON `pdf_annotations` (`bookId`, `pageIndex`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `flashcards` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER, `deckName` TEXT NOT NULL, `front` TEXT NOT NULL, `back` TEXT NOT NULL, `repetitions` INTEGER NOT NULL, `intervalDays` INTEGER NOT NULL, `easeFactor` REAL NOT NULL, `nextReviewEpochDay` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_flashcards_bookId` ON `flashcards` (`bookId`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_flashcards_deckName` ON `flashcards` (`deckName`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_flashcards_nextReviewEpochDay` ON `flashcards` (`nextReviewEpochDay`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2ddf6b7e8ec02948a0fda98d91dc7997')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c314fb9fd605b1d5d7d29fa079752ca4')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -66,6 +81,8 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
         connection.execSQL("DROP TABLE IF EXISTS `reading_sessions`")
         connection.execSQL("DROP TABLE IF EXISTS `bookmarks`")
         connection.execSQL("DROP TABLE IF EXISTS `highlights`")
+        connection.execSQL("DROP TABLE IF EXISTS `pdf_annotations`")
+        connection.execSQL("DROP TABLE IF EXISTS `flashcards`")
       }
 
       public override fun onCreate(connection: SQLiteConnection) {
@@ -184,6 +201,59 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
               | Found:
               |""".trimMargin() + _existingHighlights)
         }
+        val _columnsPdfAnnotations: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsPdfAnnotations.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsPdfAnnotations.put("bookId", TableInfo.Column("bookId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsPdfAnnotations.put("pageIndex", TableInfo.Column("pageIndex", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsPdfAnnotations.put("toolType", TableInfo.Column("toolType", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsPdfAnnotations.put("colorArgb", TableInfo.Column("colorArgb", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsPdfAnnotations.put("strokeWidthNormalized", TableInfo.Column("strokeWidthNormalized", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsPdfAnnotations.put("pointsJson", TableInfo.Column("pointsJson", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsPdfAnnotations.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysPdfAnnotations: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        _foreignKeysPdfAnnotations.add(TableInfo.ForeignKey("books", "CASCADE", "NO ACTION", listOf("bookId"), listOf("id")))
+        val _indicesPdfAnnotations: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesPdfAnnotations.add(TableInfo.Index("index_pdf_annotations_bookId", false, listOf("bookId"), listOf("ASC")))
+        _indicesPdfAnnotations.add(TableInfo.Index("index_pdf_annotations_bookId_pageIndex", false, listOf("bookId", "pageIndex"), listOf("ASC", "ASC")))
+        val _infoPdfAnnotations: TableInfo = TableInfo("pdf_annotations", _columnsPdfAnnotations, _foreignKeysPdfAnnotations, _indicesPdfAnnotations)
+        val _existingPdfAnnotations: TableInfo = read(connection, "pdf_annotations")
+        if (!_infoPdfAnnotations.equals(_existingPdfAnnotations)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |pdf_annotations(com.readawake.reader.data.local.PdfAnnotationEntity).
+              | Expected:
+              |""".trimMargin() + _infoPdfAnnotations + """
+              |
+              | Found:
+              |""".trimMargin() + _existingPdfAnnotations)
+        }
+        val _columnsFlashcards: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsFlashcards.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("bookId", TableInfo.Column("bookId", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("deckName", TableInfo.Column("deckName", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("front", TableInfo.Column("front", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("back", TableInfo.Column("back", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("repetitions", TableInfo.Column("repetitions", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("intervalDays", TableInfo.Column("intervalDays", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("easeFactor", TableInfo.Column("easeFactor", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("nextReviewEpochDay", TableInfo.Column("nextReviewEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFlashcards.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysFlashcards: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        _foreignKeysFlashcards.add(TableInfo.ForeignKey("books", "CASCADE", "NO ACTION", listOf("bookId"), listOf("id")))
+        val _indicesFlashcards: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesFlashcards.add(TableInfo.Index("index_flashcards_bookId", false, listOf("bookId"), listOf("ASC")))
+        _indicesFlashcards.add(TableInfo.Index("index_flashcards_deckName", false, listOf("deckName"), listOf("ASC")))
+        _indicesFlashcards.add(TableInfo.Index("index_flashcards_nextReviewEpochDay", false, listOf("nextReviewEpochDay"), listOf("ASC")))
+        val _infoFlashcards: TableInfo = TableInfo("flashcards", _columnsFlashcards, _foreignKeysFlashcards, _indicesFlashcards)
+        val _existingFlashcards: TableInfo = read(connection, "flashcards")
+        if (!_infoFlashcards.equals(_existingFlashcards)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |flashcards(com.readawake.reader.data.local.FlashcardEntity).
+              | Expected:
+              |""".trimMargin() + _infoFlashcards + """
+              |
+              | Found:
+              |""".trimMargin() + _existingFlashcards)
+        }
         return RoomOpenDelegate.ValidationResult(true, null)
       }
     }
@@ -193,11 +263,11 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
   protected override fun createInvalidationTracker(): InvalidationTracker {
     val _shadowTablesMap: MutableMap<String, String> = mutableMapOf()
     val _viewTables: MutableMap<String, Set<String>> = mutableMapOf()
-    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "books", "reading_sessions", "bookmarks", "highlights")
+    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "books", "reading_sessions", "bookmarks", "highlights", "pdf_annotations", "flashcards")
   }
 
   public override fun clearAllTables() {
-    super.performClear(true, "books", "reading_sessions", "bookmarks", "highlights")
+    super.performClear(true, "books", "reading_sessions", "bookmarks", "highlights", "pdf_annotations", "flashcards")
   }
 
   protected override fun getRequiredTypeConverterClasses(): Map<KClass<*>, List<KClass<*>>> {
@@ -206,6 +276,8 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
     _typeConvertersMap.put(ReadingSessionDao::class, ReadingSessionDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(BookmarkDao::class, BookmarkDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(HighlightDao::class, HighlightDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(PdfAnnotationDao::class, PdfAnnotationDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(FlashcardDao::class, FlashcardDao_Impl.getRequiredConverters())
     return _typeConvertersMap
   }
 
@@ -226,4 +298,8 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
   public override fun bookmarkDao(): BookmarkDao = _bookmarkDao.value
 
   public override fun highlightDao(): HighlightDao = _highlightDao.value
+
+  public override fun pdfAnnotationDao(): PdfAnnotationDao = _pdfAnnotationDao.value
+
+  public override fun flashcardDao(): FlashcardDao = _flashcardDao.value
 }

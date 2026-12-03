@@ -16,4 +16,11 @@ class BookConverters {
     @TypeConverter
     fun toHighlightColor(value: String): HighlightColor =
         HighlightColor.entries.firstOrNull { it.name == value } ?: HighlightColor.YELLOW
+
+    @TypeConverter
+    fun fromPdfAnnotationTool(tool: PdfAnnotationTool): String = tool.name
+
+    @TypeConverter
+    fun toPdfAnnotationTool(value: String): PdfAnnotationTool =
+        PdfAnnotationTool.entries.firstOrNull { it.name == value } ?: PdfAnnotationTool.PEN
 }

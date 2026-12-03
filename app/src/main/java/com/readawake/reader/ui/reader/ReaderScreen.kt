@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FindInPage
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Palette
@@ -93,6 +94,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -123,6 +125,7 @@ import com.readawake.reader.domain.ReadingProgressCalculator
 import com.readawake.reader.engine.tts.AccelerometerShakeMonitor
 import com.readawake.reader.engine.tts.TtsPlaybackState
 import com.readawake.reader.engine.tts.TtsUiState
+import com.readawake.reader.ui.flashcards.FlashcardEditorDialog
 import com.readawake.reader.ui.theme.ReadingPalette
 import com.readawake.reader.ui.theme.toPalette
 import kotlin.math.abs
@@ -142,6 +145,7 @@ fun ReaderScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val highlights by viewModel.highlights.collectAsStateWithLifecycle()
+    val pdfAnnotations by viewModel.pdfAnnotations.collectAsStateWithLifecycle()
     val ttsState by viewModel.ttsState.collectAsStateWithLifecycle()
     val palette = settings.defaultReadingTheme.toPalette()
 
@@ -162,6 +166,11 @@ fun ReaderScreen(
     var showGoToPageDialog by remember { mutableStateOf(false) }
     var pendingHighlightTarget by remember { mutableStateOf<HighlightCreationTarget?>(null) }
     var editingHighlight by remember { mutableStateOf<HighlightEntity?>(null) }
+    var pendingFlashcardDraft by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var isPdfAnnotating by remember { mutableStateOf(false) }
+    var selectedDrawTool by remember { mutableStateOf(PdfDrawToolOption.PEN) }
+    var selectedDrawColorArgb by remember { mutableLongStateOf(PdfAnnotationSwatches.first()) }
+    var strokeWidthNormalized by remember { mutableFloatStateOf(0.006f) }
     var isAutoScrollBarVisible by remember { mutableStateOf(false) }
     var isAutoScrolling by remember { mutableStateOf(false) }
     var viewportHeightPx by remember { mutableIntStateOf(1600) }
@@ -516,6 +525,21 @@ fun ReaderScreen(
                             pageCount = doc.pageCount,
                             listState = activeListState,
                             palette = palette,
+                            annotations = pdfAnnotations,
+                            isAnnotating = isPdfAnnotating,
+                            selectedTool = selectedDrawTool,
+                            selectedColorArgb = selectedDrawColorArgb,
+                            strokeWidthNormalized = strokeWidthNormalized,
+                            onCommitStroke = { pageIndex, tool, points ->
+                                viewModel.commitPdfAnnotation(
+                                    pageIndex = pageIndex,
+                                    toolType = tool,
+                                    colorArgb = selectedDrawColorArgb,
+                                    strokeWidthNormalized = strokeWidthNormalized,
+                                    points = points
+                                )
+                            },
+                            onEraseAnnotation = viewModel::erasePdfAnnotation,
                             onToggleControls = {
                                 controlsVisible = !controlsVisible
                                 if (!controlsVisible) {
@@ -610,8 +634,8 @@ fun ReaderScreen(
                 )
             }
 
-            // Left-Edge 18% Vertical Brightness Gesture Zone
-            if (doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error) {
+            // Left-Edge 18% Vertical Brightness Gesture Zone (paused while drawing annotations)
+            if (!isPdfAnnotating && doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -812,6 +836,36 @@ fun ReaderScreen(
                 )
             }
 
+            // Floating PDF Annotation Drawing Toolbar
+            AnimatedVisibility(
+                visible = isPdf && isPdfAnnotating && doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(
+                        start = 12.dp,
+                        end = 12.dp,
+                        bottom = if (controlsVisible) 146.dp else 16.dp
+                    )
+            ) {
+                PdfAnnotationToolbar(
+                    selectedTool = selectedDrawTool,
+                    selectedColorArgb = selectedDrawColorArgb,
+                    strokeWidthNormalized = strokeWidthNormalized,
+                    canUndo = uiState.canUndoAnnotation,
+                    canRedo = uiState.canRedoAnnotation,
+                    palette = palette,
+                    onSelectTool = { selectedDrawTool = it },
+                    onSelectColor = { selectedDrawColorArgb = it },
+                    onStrokeWidthChange = { strokeWidthNormalized = it },
+                    onUndo = viewModel::undoPdfAnnotation,
+                    onRedo = viewModel::redoPdfAnnotation,
+                    onDone = { isPdfAnnotating = false }
+                )
+            }
+
             // Bottom Scrub Bar & Controls
             AnimatedVisibility(
                 visible = controlsVisible && doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
@@ -829,10 +883,21 @@ fun ReaderScreen(
                     isAutoScrollActive = isAutoScrollBarVisible,
                     isTtsActive = isTtsBarVisible,
                     isRulerActive = settings.readingRulerEnabled,
+                    isPdfAnnotating = isPdfAnnotating,
                     palette = palette,
                     onScrubToPage = { target -> jumpToPageOrChapter(target, recordInHistory = true) },
                     onOpenGoToPage = { showGoToPageDialog = true },
                     onOpenPdfThumbnails = { showPdfThumbnailsSheet = true },
+                    onTogglePdfAnnotate = {
+                        val next = !isPdfAnnotating
+                        isPdfAnnotating = next
+                        if (next) {
+                            isAutoScrolling = false
+                            isAutoScrollBarVisible = false
+                            showThemeQuickBar = false
+                            showRulerQuickControls = false
+                        }
+                    },
                     onToggleThemePicker = { showThemeQuickBar = !showThemeQuickBar },
                     onToggleTts = viewModel::startOrToggleTts,
                     onToggleRuler = {
@@ -920,7 +985,19 @@ fun ReaderScreen(
                 },
                 onSaveNoteForPage = viewModel::saveNoteForPage,
                 onUpdateBookmarkNote = viewModel::updateBookmarkNote,
-                onDeleteBookmark = viewModel::deleteBookmark
+                onDeleteBookmark = viewModel::deleteBookmark,
+                onTurnIntoFlashcard = { bm ->
+                    showBookmarksSheet = false
+                    val unitLabel = if (isEpub) "Chapter ${bm.pageIndex + 1}" else "Page ${bm.pageIndex + 1}"
+                    val titlePrefix = bm.chapterTitle.ifBlank { uiState.book?.title ?: "Reading Note" }
+                    val front = if (bm.note.isNotBlank()) {
+                        "$titlePrefix ($unitLabel)"
+                    } else {
+                        "Key concept: $titlePrefix ($unitLabel)"
+                    }
+                    val back = bm.note.trim()
+                    pendingFlashcardDraft = front to back
+                }
             )
         }
     }
@@ -975,9 +1052,30 @@ fun ReaderScreen(
                 onDelete = { id ->
                     viewModel.deleteHighlight(id)
                     editingHighlight = null
+                },
+                onTurnIntoFlashcard = { hl ->
+                    editingHighlight = null
+                    pendingFlashcardDraft = hl.selectedText.trim() to hl.note.trim()
                 }
             )
         }
+    }
+
+    val flashcardDraft = pendingFlashcardDraft
+    if (flashcardDraft != null) {
+        val defaultDeck = uiState.book?.title?.ifBlank { "General" } ?: "General"
+        FlashcardEditorDialog(
+            title = "Create Flashcard",
+            initialDeck = defaultDeck,
+            initialFront = flashcardDraft.first,
+            initialBack = flashcardDraft.second,
+            suggestedDecks = listOf(defaultDeck),
+            onDismiss = { pendingFlashcardDraft = null },
+            onSave = { deckName, front, back ->
+                viewModel.createFlashcardFromReader(deckName, front, back)
+                pendingFlashcardDraft = null
+            }
+        )
     }
 
     if (showReaderSettingsSheet) {
@@ -1198,10 +1296,12 @@ private fun ReaderBottomBar(
     isAutoScrollActive: Boolean,
     isTtsActive: Boolean,
     isRulerActive: Boolean,
+    isPdfAnnotating: Boolean,
     palette: ReadingPalette,
     onScrubToPage: (Int) -> Unit,
     onOpenGoToPage: () -> Unit,
     onOpenPdfThumbnails: () -> Unit,
+    onTogglePdfAnnotate: () -> Unit,
     onToggleThemePicker: () -> Unit,
     onToggleTts: () -> Unit,
     onToggleRuler: () -> Unit,
@@ -1259,43 +1359,50 @@ private fun ReaderBottomBar(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (isPdf) {
-                        IconButton(onClick = onOpenPdfThumbnails, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = onOpenPdfThumbnails, modifier = Modifier.size(34.dp)) {
                             Icon(
                                 imageVector = Icons.Outlined.GridView,
                                 contentDescription = "Page Thumbnails",
                                 tint = palette.textPrimary
                             )
                         }
+                        IconButton(onClick = onTogglePdfAnnotate, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = "Annotate PDF",
+                                tint = if (isPdfAnnotating) palette.accent else palette.textPrimary
+                            )
+                        }
                     }
-                    IconButton(onClick = onToggleThemePicker, modifier = Modifier.size(38.dp)) {
+                    IconButton(onClick = onToggleThemePicker, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Palette,
                             contentDescription = "Reading Theme",
                             tint = palette.textPrimary
                         )
                     }
-                    IconButton(onClick = onToggleTts, modifier = Modifier.size(38.dp)) {
+                    IconButton(onClick = onToggleTts, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.RecordVoiceOver,
                             contentDescription = "Text-to-Speech",
                             tint = if (isTtsActive) palette.accent else palette.textPrimary
                         )
                     }
-                    IconButton(onClick = onToggleRuler, modifier = Modifier.size(38.dp)) {
+                    IconButton(onClick = onToggleRuler, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.CenterFocusStrong,
                             contentDescription = "Reading Ruler",
                             tint = if (isRulerActive) palette.accent else palette.textPrimary
                         )
                     }
-                    IconButton(onClick = onToggleAutoScroll, modifier = Modifier.size(38.dp)) {
+                    IconButton(onClick = onToggleAutoScroll, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.PlayCircle,
                             contentDescription = "Auto-Scroll",
                             tint = if (isAutoScrollActive) palette.accent else palette.textPrimary
                         )
                     }
-                    IconButton(onClick = onOpenGoToPage, modifier = Modifier.size(38.dp)) {
+                    IconButton(onClick = onOpenGoToPage, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.FindInPage,
                             contentDescription = "Go to Page",

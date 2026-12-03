@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T11:21:10.571Z" hostname="MM-MESBAH" time="0.209">
+<testsuite name="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T12:28:09.262Z" hostname="MM-MESBAH" time="0.171">
   <properties/>
-  <testcase name="calculatesTodayTotalStreakAnd7DayBuckets" classname="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" time="0.116"/>
+  <testcase name="calculatesTodayTotalStreakAnd7DayBuckets" classname="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" time="0.151"/>
   <testcase name="streakIsZeroWhenNeitherTodayNorYesterdayHasReading" classname="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" time="0.001"/>
   <testcase name="streakRemainsAliveWhenYesterdayHasReadingAndTodayNotYetStarted" classname="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" time="0.001"/>
-  <testcase name="calculatesDailyAndWeeklyReadingGoalsAccurately" classname="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" time="0.011"/>
-  <testcase name="formatDurationHandlesSecondsMinutesAndHours" classname="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" time="0.079"/>
+  <testcase name="calculatesDailyAndWeeklyReadingGoalsAccurately" classname="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" time="0.007"/>
+  <testcase name="formatDurationHandlesSecondsMinutesAndHours" classname="com.readawake.reader.domain.ReadingStatisticsCalculatorTest" time="0.011"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

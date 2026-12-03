@@ -191,7 +191,8 @@ androidx.activity.result.PickVisualMediaRequest$Builder
 androidx.activity.result.PickVisualMediaRequest
 androidx.activity.result.PickVisualMediaRequestKt
 androidx.activity.result.contract.ActivityResultContracts$CaptureVideo
-androidx.activity.result.contract.ActivityResultContracts$CreateDocument
+androidx.activity.result.contract.ActivityResultContracts$CreateDocument:
+    public void <init>()
 androidx.activity.result.contract.ActivityResultContracts$GetContent
 androidx.activity.result.contract.ActivityResultContracts$GetMultipleContents$Companion
 androidx.activity.result.contract.ActivityResultContracts$GetMultipleContents
@@ -5837,7 +5838,6 @@ androidx.compose.foundation.layout.ColumnScope$DefaultImpls
 androidx.compose.foundation.layout.ColumnScope:
     public abstract androidx.compose.ui.Modifier alignBy(androidx.compose.ui.Modifier,androidx.compose.ui.layout.VerticalAlignmentLine)
     public abstract androidx.compose.ui.Modifier alignBy(androidx.compose.ui.Modifier,kotlin.jvm.functions.Function1)
-    public static synthetic androidx.compose.ui.Modifier weight$default(androidx.compose.foundation.layout.ColumnScope,androidx.compose.ui.Modifier,float,boolean,int,java.lang.Object)
 androidx.compose.foundation.layout.ColumnScopeInstance:
     public static final int $stable
     public androidx.compose.ui.Modifier alignBy(androidx.compose.ui.Modifier,androidx.compose.ui.layout.VerticalAlignmentLine)
@@ -6169,14 +6169,12 @@ androidx.compose.foundation.layout.SizeElement:
     public void inspectableProperties(androidx.compose.ui.platform.InspectorInfo)
 androidx.compose.foundation.layout.SizeKt$requiredHeight-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$requiredHeightIn-VpY3zN4$$inlined$debugInspectorInfo$1
-androidx.compose.foundation.layout.SizeKt$requiredSize-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$requiredWidth-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$requiredWidthIn-VpY3zN4$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt:
     public static final androidx.compose.ui.Modifier requiredHeight-3ABfNKs(androidx.compose.ui.Modifier,float)
     public static final androidx.compose.ui.Modifier requiredHeightIn-VpY3zN4(androidx.compose.ui.Modifier,float,float)
     public static synthetic androidx.compose.ui.Modifier requiredHeightIn-VpY3zN4$default(androidx.compose.ui.Modifier,float,float,int,java.lang.Object)
-    public static final androidx.compose.ui.Modifier requiredSize-3ABfNKs(androidx.compose.ui.Modifier,float)
     public static final androidx.compose.ui.Modifier requiredSize-6HolHcs(androidx.compose.ui.Modifier,long)
     public static final androidx.compose.ui.Modifier requiredWidth-3ABfNKs(androidx.compose.ui.Modifier,float)
     public static final androidx.compose.ui.Modifier requiredWidthIn-VpY3zN4(androidx.compose.ui.Modifier,float,float)
@@ -9509,7 +9507,6 @@ androidx.compose.material.icons.filled.ChatKt
 androidx.compose.material.icons.filled.CheckBoxKt
 androidx.compose.material.icons.filled.CheckBoxOutlineBlankKt
 androidx.compose.material.icons.filled.CheckCircleOutlineKt
-androidx.compose.material.icons.filled.CheckKt
 androidx.compose.material.icons.filled.ChecklistKt
 androidx.compose.material.icons.filled.ChecklistRtlKt
 androidx.compose.material.icons.filled.CheckroomKt
@@ -11418,7 +11415,6 @@ androidx.compose.material.icons.outlined.ArrowDropUpKt
 androidx.compose.material.icons.outlined.ArrowForwardIosKt
 androidx.compose.material.icons.outlined.ArrowForwardKt
 androidx.compose.material.icons.outlined.ArrowLeftKt
-androidx.compose.material.icons.outlined.ArrowOutwardKt
 androidx.compose.material.icons.outlined.ArrowRightAltKt
 androidx.compose.material.icons.outlined.ArrowRightKt
 androidx.compose.material.icons.outlined.ArrowUpwardKt
@@ -11448,7 +11444,6 @@ androidx.compose.material.icons.outlined.AudioFileKt
 androidx.compose.material.icons.outlined.AudiotrackKt
 androidx.compose.material.icons.outlined.AutoAwesomeMosaicKt
 androidx.compose.material.icons.outlined.AutoDeleteKt
-androidx.compose.material.icons.outlined.AutoFixHighKt
 androidx.compose.material.icons.outlined.AutoFixNormalKt
 androidx.compose.material.icons.outlined.AutoFixOffKt
 androidx.compose.material.icons.outlined.AutoGraphKt
@@ -11550,7 +11545,6 @@ androidx.compose.material.icons.outlined.BrowseGalleryKt
 androidx.compose.material.icons.outlined.BrowserNotSupportedKt
 androidx.compose.material.icons.outlined.BrowserUpdatedKt
 androidx.compose.material.icons.outlined.BrunchDiningKt
-androidx.compose.material.icons.outlined.BrushKt
 androidx.compose.material.icons.outlined.BubbleChartKt
 androidx.compose.material.icons.outlined.BugReportKt
 androidx.compose.material.icons.outlined.BuildCircleKt
@@ -11723,7 +11717,6 @@ androidx.compose.material.icons.outlined.CropLandscapeKt
 androidx.compose.material.icons.outlined.CropOriginalKt
 androidx.compose.material.icons.outlined.CropPortraitKt
 androidx.compose.material.icons.outlined.CropRotateKt
-androidx.compose.material.icons.outlined.CropSquareKt
 androidx.compose.material.icons.outlined.CrueltyFreeKt
 androidx.compose.material.icons.outlined.CssKt
 androidx.compose.material.icons.outlined.CurrencyBitcoinKt
@@ -11843,7 +11836,6 @@ androidx.compose.material.icons.outlined.DoubleArrowKt
 androidx.compose.material.icons.outlined.DownhillSkiingKt
 androidx.compose.material.icons.outlined.DownloadDoneKt
 androidx.compose.material.icons.outlined.DownloadForOfflineKt
-androidx.compose.material.icons.outlined.DownloadKt
 androidx.compose.material.icons.outlined.DownloadingKt
 androidx.compose.material.icons.outlined.DraftsKt
 androidx.compose.material.icons.outlined.DragHandleKt
@@ -11967,7 +11959,6 @@ androidx.compose.material.icons.outlined.FiberPinKt
 androidx.compose.material.icons.outlined.FiberSmartRecordKt
 androidx.compose.material.icons.outlined.FileCopyKt
 androidx.compose.material.icons.outlined.FileDownloadDoneKt
-androidx.compose.material.icons.outlined.FileDownloadKt
 androidx.compose.material.icons.outlined.FileDownloadOffKt
 androidx.compose.material.icons.outlined.FileOpenKt
 androidx.compose.material.icons.outlined.FilePresentKt
@@ -12019,7 +12010,6 @@ androidx.compose.material.icons.outlined.FlightLandKt
 androidx.compose.material.icons.outlined.FlightTakeoffKt
 androidx.compose.material.icons.outlined.FlipCameraAndroidKt
 androidx.compose.material.icons.outlined.FlipCameraIosKt
-androidx.compose.material.icons.outlined.FlipKt
 androidx.compose.material.icons.outlined.FlipToBackKt
 androidx.compose.material.icons.outlined.FlipToFrontKt
 androidx.compose.material.icons.outlined.FloodKt
@@ -12667,7 +12657,6 @@ androidx.compose.material.icons.outlined.PivotTableChartKt
 androidx.compose.material.icons.outlined.PixKt
 androidx.compose.material.icons.outlined.PlaceKt
 androidx.compose.material.icons.outlined.PlagiarismKt
-androidx.compose.material.icons.outlined.PlayArrowKt
 androidx.compose.material.icons.outlined.PlayCircleFilledKt
 androidx.compose.material.icons.outlined.PlayCircleOutlineKt
 androidx.compose.material.icons.outlined.PlayDisabledKt
@@ -13046,7 +13035,6 @@ androidx.compose.material.icons.outlined.StreamKt
 androidx.compose.material.icons.outlined.StreetviewKt
 androidx.compose.material.icons.outlined.StrikethroughSKt
 androidx.compose.material.icons.outlined.StrollerKt
-androidx.compose.material.icons.outlined.StyleKt
 androidx.compose.material.icons.outlined.SubdirectoryArrowLeftKt
 androidx.compose.material.icons.outlined.SubdirectoryArrowRightKt
 androidx.compose.material.icons.outlined.SubjectKt
@@ -20009,7 +19997,6 @@ androidx.compose.material3.ButtonColors:
     public final long getDisabledContainerColor-0d7_KjU()
     public final long getDisabledContentColor-0d7_KjU()
 androidx.compose.material3.ButtonDefaults:
-    public final androidx.compose.material3.ButtonColors buttonColors-ro_MJ88(long,long,long,long,androidx.compose.runtime.Composer,int,int)
     public final androidx.compose.material3.ButtonColors elevatedButtonColors(androidx.compose.runtime.Composer,int)
     public final androidx.compose.material3.ButtonColors elevatedButtonColors-ro_MJ88(long,long,long,long,androidx.compose.runtime.Composer,int,int)
     public final androidx.compose.material3.ButtonElevation elevatedButtonElevation-R_JCAzs(float,float,float,float,float,androidx.compose.runtime.Composer,int,int)
@@ -20154,7 +20141,6 @@ androidx.compose.material3.ColorScheme:
     private androidx.compose.material3.IconButtonColors defaultOutlinedIconButtonVibrantColorsCached
     private androidx.compose.material3.IconToggleButtonColors defaultOutlinedIconToggleButtonColorsCached
     private androidx.compose.material3.IconToggleButtonColors defaultOutlinedIconToggleButtonVibrantColorsCached
-    private androidx.compose.material3.RadioButtonColors defaultRadioButtonColorsCached
     private androidx.compose.material3.RichTooltipColors defaultRichTooltipColorsCached
     private androidx.compose.material3.NavigationItemColors defaultShortNavigationBarItemColorsCached
     private androidx.compose.material3.ChipColors defaultSuggestionChipColorsCached
@@ -20198,7 +20184,6 @@ androidx.compose.material3.ColorScheme:
     public final androidx.compose.material3.IconButtonColors getDefaultOutlinedIconButtonVibrantColorsCached$material3()
     public final androidx.compose.material3.IconToggleButtonColors getDefaultOutlinedIconToggleButtonColorsCached$material3()
     public final androidx.compose.material3.IconToggleButtonColors getDefaultOutlinedIconToggleButtonVibrantColorsCached$material3()
-    public final androidx.compose.material3.RadioButtonColors getDefaultRadioButtonColorsCached$material3()
     public final androidx.compose.material3.RichTooltipColors getDefaultRichTooltipColorsCached$material3()
     public static synthetic void getDefaultRichTooltipColorsCached$material3$annotations()
     public final androidx.compose.material3.NavigationItemColors getDefaultShortNavigationBarItemColorsCached$material3()
@@ -20234,7 +20219,6 @@ androidx.compose.material3.ColorScheme:
     public final void setDefaultOutlinedIconButtonVibrantColorsCached$material3(androidx.compose.material3.IconButtonColors)
     public final void setDefaultOutlinedIconToggleButtonColorsCached$material3(androidx.compose.material3.IconToggleButtonColors)
     public final void setDefaultOutlinedIconToggleButtonVibrantColorsCached$material3(androidx.compose.material3.IconToggleButtonColors)
-    public final void setDefaultRadioButtonColorsCached$material3(androidx.compose.material3.RadioButtonColors)
     public final void setDefaultRichTooltipColorsCached$material3(androidx.compose.material3.RichTooltipColors)
     public final void setDefaultShortNavigationBarItemColorsCached$material3(androidx.compose.material3.NavigationItemColors)
     public final void setDefaultSuggestionChipColorsCached$material3(androidx.compose.material3.ChipColors)
@@ -21013,9 +20997,17 @@ androidx.compose.material3.R$style:
     public static int EdgeToEdgeFloatingDialogTheme
     private void <init>()
 androidx.compose.material3.R
-androidx.compose.material3.RadioButtonColors
-androidx.compose.material3.RadioButtonDefaults
-androidx.compose.material3.RadioButtonKt
+androidx.compose.material3.RadioButtonColors:
+    public static final int $stable
+    public final androidx.compose.material3.RadioButtonColors copy-jRlVdoo(long,long,long,long)
+    public static synthetic androidx.compose.material3.RadioButtonColors copy-jRlVdoo$default(androidx.compose.material3.RadioButtonColors,long,long,long,long,int,java.lang.Object)
+    public final long getDisabledSelectedColor-0d7_KjU()
+    public final long getDisabledUnselectedColor-0d7_KjU()
+    public final long getSelectedColor-0d7_KjU()
+    public final long getUnselectedColor-0d7_KjU()
+androidx.compose.material3.RadioButtonDefaults:
+    public static final int $stable
+    public final androidx.compose.material3.RadioButtonColors colors-ro_MJ88(long,long,long,long,androidx.compose.runtime.Composer,int,int)
 androidx.compose.material3.RailPredictiveBackState
 androidx.compose.material3.RangeSliderComponents:
     public static kotlin.enums.EnumEntries getEntries()
@@ -22678,7 +22670,16 @@ androidx.compose.material3.tokens.ProgressIndicatorTokens:
     public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getStopColor()
     public final androidx.compose.material3.tokens.ShapeKeyTokens getStopShape()
     public final androidx.compose.material3.tokens.ShapeKeyTokens getTrackShape()
-androidx.compose.material3.tokens.RadioButtonTokens
+androidx.compose.material3.tokens.RadioButtonTokens:
+    public static final int $stable
+    public static final float DisabledSelectedIconOpacity
+    public static final float DisabledUnselectedIconOpacity
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getSelectedFocusIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getSelectedHoverIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getSelectedPressedIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getUnselectedFocusIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getUnselectedHoverIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getUnselectedPressedIconColor()
 androidx.compose.material3.tokens.RichTooltipTokens
 androidx.compose.material3.tokens.ScrimTokens:
     public static final int $stable
@@ -36488,18 +36489,15 @@ androidx.navigation.NavArgs
 androidx.navigation.NavArgsLazy
 androidx.navigation.NavArgsLazy_androidKt
 androidx.navigation.NavArgument$Builder:
-    public final androidx.navigation.NavArgument$Builder setIsNullable(boolean)
     public final androidx.navigation.NavArgument$Builder setUnknownDefaultValuePresent$navigation_common_release(boolean)
 androidx.navigation.NavArgument:
     public final java.lang.Object getDefaultValue()
 androidx.navigation.NavArgumentBuilder:
-    private boolean nullable
     private boolean unknownDefaultValuePresent
     public final java.lang.Object getDefaultValue()
     public final boolean getNullable()
     public final androidx.navigation.NavType getType()
     public final boolean getUnknownDefaultValuePresent$navigation_common_release()
-    public final void setNullable(boolean)
     public final void setUnknownDefaultValuePresent$navigation_common_release(boolean)
 androidx.navigation.NavBackStackEntry:
     public synthetic void <init>(androidx.navigation.NavBackStackEntry,android.os.Bundle,int,kotlin.jvm.internal.DefaultConstructorMarker)
@@ -39307,6 +39305,12 @@ com.readawake.reader.R$mipmap
 com.readawake.reader.R$string
 com.readawake.reader.R$style
 com.readawake.reader.R
+com.readawake.reader.data.export.StudyPdfExporter:
+    public static final int $stable
+    private static final int CONTENT_WIDTH
+    private static final float MARGIN
+    private static final int PAGE_HEIGHT
+    private static final int PAGE_WIDTH
 com.readawake.reader.data.preferences.ReaderSettings:
     public static final int $stable
     public void <init>()
@@ -39399,6 +39403,12 @@ com.readawake.reader.domain.DailyReadingStat:
     public final long getEpochDay()
 com.readawake.reader.domain.HighlightAnchorHelper:
     public static final int $stable
+com.readawake.reader.domain.NormalizedPoint:
+    public static final int $stable
+    public final float component1()
+    public final float component2()
+    public final com.readawake.reader.domain.NormalizedPoint copy(float,float)
+    public static synthetic com.readawake.reader.domain.NormalizedPoint copy$default(com.readawake.reader.domain.NormalizedPoint,float,float,int,java.lang.Object)
 com.readawake.reader.domain.PageJumpHistory:
     public static final int DEFAULT_MAX_ENTRIES
     public void <init>()
@@ -39438,6 +39448,19 @@ com.readawake.reader.domain.ReadingStatisticsSummary:
     public final java.util.List component6()
     public final com.readawake.reader.domain.ReadingStatisticsSummary copy(long,long,int,int,int,java.util.List)
     public static synthetic com.readawake.reader.domain.ReadingStatisticsSummary copy$default(com.readawake.reader.domain.ReadingStatisticsSummary,long,long,int,int,int,java.util.List,int,java.lang.Object)
+com.readawake.reader.domain.Sm2Result:
+    public static final int $stable
+    public final int component1()
+    public final int component2()
+    public final float component3()
+    public final long component4()
+    public final com.readawake.reader.domain.Sm2Result copy(int,int,float,long)
+    public static synthetic com.readawake.reader.domain.Sm2Result copy$default(com.readawake.reader.domain.Sm2Result,int,int,float,long,int,java.lang.Object)
+com.readawake.reader.domain.Sm2Scheduler:
+    public static final int $stable
+    private static final float MIN_EASE_FACTOR
+com.readawake.reader.domain.StudyExportFormatter:
+    public static final int $stable
 com.readawake.reader.domain.StudyHubFilterEngine:
     public static final int $stable
 com.readawake.reader.domain.StudyHubItem$BookmarkItem:
@@ -39647,9 +39670,27 @@ com.readawake.reader.ui.bookshelf.BookshelfUiState:
     public final boolean component6()
     public final com.readawake.reader.ui.bookshelf.BookshelfUiState copy(java.util.List,int,java.lang.String,com.readawake.reader.domain.BookshelfFilter,boolean,boolean)
     public static synthetic com.readawake.reader.ui.bookshelf.BookshelfUiState copy$default(com.readawake.reader.ui.bookshelf.BookshelfUiState,java.util.List,int,java.lang.String,com.readawake.reader.domain.BookshelfFilter,boolean,boolean,int,java.lang.Object)
+com.readawake.reader.ui.flashcards.FlashcardDeckSummary:
+    public final java.lang.String component1()
+    public final int component2()
+    public final int component3()
+    public final java.util.List component4()
+    public final com.readawake.reader.ui.flashcards.FlashcardDeckSummary copy(java.lang.String,int,int,java.util.List)
+    public static synthetic com.readawake.reader.ui.flashcards.FlashcardDeckSummary copy$default(com.readawake.reader.ui.flashcards.FlashcardDeckSummary,java.lang.String,int,int,java.util.List,int,java.lang.Object)
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardEditorDialog$lambda$12$0$1$0$$inlined$items$default$2
+com.readawake.reader.ui.flashcards.FlashcardsUiState:
+    public void <init>()
+    public final java.util.List component1()
+    public final java.util.List component2()
+    public final int component3()
+    public final java.util.List component4()
+    public final com.readawake.reader.ui.flashcards.FlashcardsUiState copy(java.util.List,java.util.List,int,java.util.List)
+    public static synthetic com.readawake.reader.ui.flashcards.FlashcardsUiState copy$default(com.readawake.reader.ui.flashcards.FlashcardsUiState,java.util.List,java.util.List,int,java.util.List,int,java.lang.Object)
 com.readawake.reader.ui.navigation.Routes:
     public static final int $stable
     public static final java.lang.String BOOKSHELF
+    public static final java.lang.String FLASHCARDS
+    public static final java.lang.String FLASHCARD_REVIEW
     public static final java.lang.String READER
     public static final java.lang.String SETTINGS
     public static final java.lang.String STATISTICS
@@ -39680,6 +39721,9 @@ com.readawake.reader.ui.reader.LoadedDocument$Txt:
     public final com.readawake.reader.engine.txt.TxtBook component1()
     public final com.readawake.reader.ui.reader.LoadedDocument$Txt copy(com.readawake.reader.engine.txt.TxtBook)
     public static synthetic com.readawake.reader.ui.reader.LoadedDocument$Txt copy$default(com.readawake.reader.ui.reader.LoadedDocument$Txt,com.readawake.reader.engine.txt.TxtBook,int,java.lang.Object)
+com.readawake.reader.ui.reader.PdfDrawToolOption:
+    public static kotlin.enums.EnumEntries getEntries()
+    public final java.lang.String getLabel()
 com.readawake.reader.ui.reader.PdfThumbnailsSheetKt$PdfThumbnailsSheetContent$lambda$6$3$0$$inlined$items$default$3
 com.readawake.reader.ui.reader.ReaderNoticeEvent$BookmarkAdded:
     public static final int $stable
@@ -39697,6 +39741,8 @@ com.readawake.reader.ui.reader.ReaderScreenKt:
 com.readawake.reader.ui.reader.ReaderUiState:
     public void <init>()
     public final com.readawake.reader.data.local.BookEntity component1()
+    public final boolean component10()
+    public final boolean component11()
     public final com.readawake.reader.ui.reader.LoadedDocument component2()
     public final int component3()
     public final int component4()
@@ -39705,6 +39751,16 @@ com.readawake.reader.ui.reader.ReaderUiState:
     public final int component7()
     public final boolean component8()
     public final boolean component9()
+com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Added:
+    public static final int $stable
+    public final com.readawake.reader.data.local.PdfAnnotationEntity component1()
+    public final com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Added copy(com.readawake.reader.data.local.PdfAnnotationEntity)
+    public static synthetic com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Added copy$default(com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Added,com.readawake.reader.data.local.PdfAnnotationEntity,int,java.lang.Object)
+com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Erased:
+    public static final int $stable
+    public final com.readawake.reader.data.local.PdfAnnotationEntity component1()
+    public final com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Erased copy(com.readawake.reader.data.local.PdfAnnotationEntity)
+    public static synthetic com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Erased copy$default(com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Erased,com.readawake.reader.data.local.PdfAnnotationEntity,int,java.lang.Object)
 com.readawake.reader.ui.settings.PinDialogAction:
     public static kotlin.enums.EnumEntries getEntries()
 com.readawake.reader.ui.stats.ComposableSingletons$StatisticsScreenKt:
@@ -39725,20 +39781,24 @@ com.readawake.reader.ui.stats.StatisticsUiState:
     public final java.util.List component3()
     public final com.readawake.reader.ui.stats.StatisticsUiState copy(com.readawake.reader.domain.ReadingStatisticsSummary,com.readawake.reader.domain.ReadingGoalsSummary,java.util.List)
     public static synthetic com.readawake.reader.ui.stats.StatisticsUiState copy$default(com.readawake.reader.ui.stats.StatisticsUiState,com.readawake.reader.domain.ReadingStatisticsSummary,com.readawake.reader.domain.ReadingGoalsSummary,java.util.List,int,java.lang.Object)
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$2$0$$inlined$items$default$2
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$3$0$$inlined$items$default$2
+com.readawake.reader.ui.study.StudyExportScope:
+    public static kotlin.enums.EnumEntries getEntries()
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$2$0$$inlined$items$default$2
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$3$0$$inlined$items$default$2
 com.readawake.reader.ui.study.StudyHubUiState:
     public void <init>()
     public final java.util.List component1()
+    public final com.readawake.reader.domain.StudySortOrder component10()
     public final java.util.List component2()
-    public final int component3()
-    public final java.lang.String component4()
-    public final com.readawake.reader.domain.StudyHubTypeFilter component5()
-    public final java.lang.Long component6()
-    public final com.readawake.reader.data.local.HighlightColor component7()
-    public final com.readawake.reader.domain.StudySortOrder component8()
-    public final com.readawake.reader.ui.study.StudyHubUiState copy(java.util.List,java.util.List,int,java.lang.String,com.readawake.reader.domain.StudyHubTypeFilter,java.lang.Long,com.readawake.reader.data.local.HighlightColor,com.readawake.reader.domain.StudySortOrder)
-    public static synthetic com.readawake.reader.ui.study.StudyHubUiState copy$default(com.readawake.reader.ui.study.StudyHubUiState,java.util.List,java.util.List,int,java.lang.String,com.readawake.reader.domain.StudyHubTypeFilter,java.lang.Long,com.readawake.reader.data.local.HighlightColor,com.readawake.reader.domain.StudySortOrder,int,java.lang.Object)
+    public final java.util.List component3()
+    public final java.util.List component4()
+    public final int component5()
+    public final java.lang.String component6()
+    public final com.readawake.reader.domain.StudyHubTypeFilter component7()
+    public final java.lang.Long component8()
+    public final com.readawake.reader.data.local.HighlightColor component9()
+    public final com.readawake.reader.ui.study.StudyHubUiState copy(java.util.List,java.util.List,java.util.List,java.util.List,int,java.lang.String,com.readawake.reader.domain.StudyHubTypeFilter,java.lang.Long,com.readawake.reader.data.local.HighlightColor,com.readawake.reader.domain.StudySortOrder)
+    public static synthetic com.readawake.reader.ui.study.StudyHubUiState copy$default(com.readawake.reader.ui.study.StudyHubUiState,java.util.List,java.util.List,java.util.List,java.util.List,int,java.lang.String,com.readawake.reader.domain.StudyHubTypeFilter,java.lang.Long,com.readawake.reader.data.local.HighlightColor,com.readawake.reader.domain.StudySortOrder,int,java.lang.Object)
 com.readawake.reader.ui.study.StudyHubViewModel$FilterCriteria:
     public final java.lang.String component1()
     public final com.readawake.reader.domain.StudyHubTypeFilter component2()
@@ -40406,7 +40466,6 @@ kotlin.collections.ArrayDeque:
     private final java.lang.Object internalGet(int)
     private final int internalIndex(int)
     public final void internalStructure$kotlin_stdlib(kotlin.jvm.functions.Function2)
-    public final java.lang.Object removeLastOrNull()
     public final void testRemoveRange$kotlin_stdlib(int,int)
     public final java.lang.Object[] testToArray$kotlin_stdlib()
     public final java.lang.Object[] testToArray$kotlin_stdlib(java.lang.Object[])
@@ -42375,7 +42434,6 @@ kotlin.collections.CollectionsKt__IterablesKt$Iterable$1
 kotlin.collections.CollectionsKt__IterablesKt:
     public void <init>()
     private static final java.lang.Iterable Iterable(kotlin.jvm.functions.Function0)
-    public static final java.lang.Integer collectionSizeOrNull(java.lang.Iterable)
     public static final java.util.List flatten(java.lang.Iterable)
     public static final kotlin.Pair unzip(java.lang.Iterable)
 kotlin.collections.CollectionsKt__IteratorsJVMKt$iterator$1
@@ -42858,7 +42916,6 @@ kotlin.collections.SetsKt___SetsKt:
     public static final java.util.Set minus(java.util.Set,kotlin.sequences.Sequence)
     public static final java.util.Set minus(java.util.Set,java.lang.Object[])
     private static final java.util.Set minusElement(java.util.Set,java.lang.Object)
-    public static final java.util.Set plus(java.util.Set,java.lang.Iterable)
     public static final java.util.Set plus(java.util.Set,kotlin.sequences.Sequence)
     public static final java.util.Set plus(java.util.Set,java.lang.Object[])
     private static final java.util.Set plusElement(java.util.Set,java.lang.Object)
@@ -45072,7 +45129,6 @@ kotlin.sequences.SequencesKt__SequencesKt:
     private static final java.util.Iterator flatten$lambda$1$SequencesKt__SequencesKt(java.lang.Iterable)
     private static final java.lang.Object flatten$lambda$2$SequencesKt__SequencesKt(java.lang.Object)
     public static final kotlin.sequences.Sequence flattenSequenceOfIterable(kotlin.sequences.Sequence)
-    public static final kotlin.sequences.Sequence generateSequence(kotlin.jvm.functions.Function0,kotlin.jvm.functions.Function1)
     public static final kotlin.sequences.Sequence ifEmpty(kotlin.sequences.Sequence,kotlin.jvm.functions.Function0)
     private static final kotlin.sequences.Sequence orEmpty(kotlin.sequences.Sequence)
     private static final kotlin.sequences.Sequence sequenceOf()
@@ -45198,7 +45254,6 @@ kotlin.sequences.SequencesKt___SequencesKt:
     public static final kotlin.sequences.Sequence mapIndexedNotNull(kotlin.sequences.Sequence,kotlin.jvm.functions.Function2)
     public static final java.util.Collection mapIndexedNotNullTo(kotlin.sequences.Sequence,java.util.Collection,kotlin.jvm.functions.Function2)
     public static final java.util.Collection mapIndexedTo(kotlin.sequences.Sequence,java.util.Collection,kotlin.jvm.functions.Function2)
-    public static final kotlin.sequences.Sequence mapNotNull(kotlin.sequences.Sequence,kotlin.jvm.functions.Function1)
     public static final java.util.Collection mapNotNullTo(kotlin.sequences.Sequence,java.util.Collection,kotlin.jvm.functions.Function1)
     public static final java.util.Collection mapTo(kotlin.sequences.Sequence,java.util.Collection,kotlin.jvm.functions.Function1)
     public static final java.lang.Object maxByOrNull(kotlin.sequences.Sequence,kotlin.jvm.functions.Function1)
@@ -45493,31 +45548,23 @@ kotlin.text.MatchResult$DefaultImpls
 kotlin.text.MatchResult$Destructured
 kotlin.text.MatchResult:
     public abstract kotlin.text.MatchResult$Destructured getDestructured()
-    public abstract java.util.List getGroupValues()
     public abstract java.lang.String getValue()
-kotlin.text.MatcherMatchResult$groupValues$1
 kotlin.text.MatcherMatchResult$groups$1:
     public kotlin.text.MatchGroup get(java.lang.String)
 kotlin.text.MatcherMatchResult:
-    private java.util.List groupValues_
     public bridge kotlin.text.MatchResult$Destructured getDestructured()
-    public java.util.List getGroupValues()
     public java.lang.String getValue()
 kotlin.text.Regex$Companion:
     public final java.lang.String escapeReplacement(java.lang.String)
     public final kotlin.text.Regex fromLiteral(java.lang.String)
 kotlin.text.Regex$Serialized$Companion
 kotlin.text.Regex$Serialized
-kotlin.text.Regex$findAll$2
 kotlin.text.Regex$special$$inlined$fromInt$1
 kotlin.text.Regex$splitToSequence$1
 kotlin.text.Regex:
     private java.util.Set _options
     public void <init>(java.lang.String,java.util.Set)
     public static final synthetic java.util.regex.Pattern access$getNativePattern$p(kotlin.text.Regex)
-    public final kotlin.sequences.Sequence findAll(java.lang.CharSequence,int)
-    public static synthetic kotlin.sequences.Sequence findAll$default(kotlin.text.Regex,java.lang.CharSequence,int,int,java.lang.Object)
-    private static final kotlin.text.MatchResult findAll$lambda$0(kotlin.text.Regex,java.lang.CharSequence,int)
     public final java.util.Set getOptions()
     public final kotlin.text.MatchResult matchAt(java.lang.CharSequence,int)
     public final boolean matchesAt(java.lang.CharSequence,int)
@@ -45625,7 +45672,6 @@ kotlin.text.StringsKt__StringNumberConversionsJVMKt:
     private static final boolean isAsciiDigit$StringsKt__StringNumberConversionsJVMKt(char)
     private static final boolean isHexLetter$StringsKt__StringNumberConversionsJVMKt(char)
     private static final boolean isValidBigDecimal$StringsKt__StringNumberConversionsJVMKt(java.lang.String)
-    private static final boolean isValidFloat$StringsKt__StringNumberConversionsJVMKt(java.lang.String)
     private static final java.lang.Object screenBigDecimalValue$StringsKt__StringNumberConversionsJVMKt(java.lang.String,kotlin.jvm.functions.Function1)
     private static final java.lang.Object screenFloatValue$StringsKt__StringNumberConversionsJVMKt(java.lang.String,kotlin.jvm.functions.Function1)
     private static final java.math.BigDecimal toBigDecimal(java.lang.String)
@@ -45642,7 +45688,6 @@ kotlin.text.StringsKt__StringNumberConversionsJVMKt:
     private static final double toDouble(java.lang.String)
     public static final java.lang.Double toDoubleOrNull(java.lang.String)
     private static final float toFloat(java.lang.String)
-    public static final java.lang.Float toFloatOrNull(java.lang.String)
     private static final int toInt(java.lang.String)
     private static final int toInt(java.lang.String,int)
     private static final long toLong(java.lang.String)
@@ -45837,7 +45882,6 @@ kotlin.text.StringsKt__StringsKt:
     public static final varargs java.lang.CharSequence trim(java.lang.CharSequence,char[])
     private static final java.lang.String trim(java.lang.String)
     public static final java.lang.String trim(java.lang.String,kotlin.jvm.functions.Function1)
-    public static final varargs java.lang.String trim(java.lang.String,char[])
     public static final java.lang.CharSequence trimEnd(java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final varargs java.lang.CharSequence trimEnd(java.lang.CharSequence,char[])
     private static final java.lang.String trimEnd(java.lang.String)
@@ -47185,7 +47229,7 @@ kotlinx.coroutines.flow.FlowKt:
     public static final java.lang.Object collectIndexed(kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3,kotlin.coroutines.Continuation)
     public static final java.lang.Object collectWhile(kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function2,kotlin.coroutines.Continuation)
     public static final synthetic kotlinx.coroutines.flow.Flow combine(java.lang.Iterable,kotlin.jvm.functions.Function2)
-    public static final kotlinx.coroutines.flow.Flow combine(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3)
+    public static final kotlinx.coroutines.flow.Flow combine(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function5)
     public static final synthetic kotlinx.coroutines.flow.Flow combine(kotlinx.coroutines.flow.Flow[],kotlin.jvm.functions.Function2)
     public static final kotlinx.coroutines.flow.Flow combineLatest(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3)
     public static final kotlinx.coroutines.flow.Flow combineLatest(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function4)
@@ -47229,7 +47273,6 @@ kotlinx.coroutines.flow.FlowKt:
     public static final kotlinx.coroutines.flow.Flow flattenConcat(kotlinx.coroutines.flow.Flow)
     public static final kotlinx.coroutines.flow.Flow flattenMerge(kotlinx.coroutines.flow.Flow,int)
     public static synthetic kotlinx.coroutines.flow.Flow flattenMerge$default(kotlinx.coroutines.flow.Flow,int,int,java.lang.Object)
-    public static final kotlinx.coroutines.flow.Flow flowCombine(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3)
     public static final kotlinx.coroutines.flow.Flow flowCombineTransform(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function4)
     public static final varargs kotlinx.coroutines.flow.Flow flowOf(java.lang.Object[])
     public static final java.lang.Object fold(kotlinx.coroutines.flow.Flow,java.lang.Object,kotlin.jvm.functions.Function3,kotlin.coroutines.Continuation)
@@ -47539,12 +47582,12 @@ kotlinx.coroutines.flow.FlowKt__TransformKt:
     public static final kotlinx.coroutines.flow.Flow runningReduce(kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3)
     public static final kotlinx.coroutines.flow.Flow scan(kotlinx.coroutines.flow.Flow,java.lang.Object,kotlin.jvm.functions.Function3)
     public static final kotlinx.coroutines.flow.Flow withIndex(kotlinx.coroutines.flow.Flow)
-kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$unsafeFlow$1
+kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$combineUnsafe$FlowKt__ZipKt$2$2
+kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$combineUnsafe$FlowKt__ZipKt$2
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$unsafeFlow$2$1
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$unsafeFlow$2
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$unsafeFlow$3$1
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$unsafeFlow$3
-kotlinx.coroutines.flow.FlowKt__ZipKt$combine$1$1
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$5$1
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$5$2
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$6$1
@@ -47572,7 +47615,7 @@ kotlinx.coroutines.flow.FlowKt__ZipKt$combineUnsafe$$inlined$unsafeFlow$1
 kotlinx.coroutines.flow.FlowKt__ZipKt$combineUnsafe$1$1
 kotlinx.coroutines.flow.FlowKt__ZipKt:
     public static final synthetic kotlinx.coroutines.flow.Flow combine(java.lang.Iterable,kotlin.jvm.functions.Function2)
-    public static final kotlinx.coroutines.flow.Flow combine(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3)
+    public static final kotlinx.coroutines.flow.Flow combine(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function5)
     public static final synthetic kotlinx.coroutines.flow.Flow combine(kotlinx.coroutines.flow.Flow[],kotlin.jvm.functions.Function2)
     public static final synthetic kotlinx.coroutines.flow.Flow combineTransform(java.lang.Iterable,kotlin.jvm.functions.Function3)
     public static final kotlinx.coroutines.flow.Flow combineTransform(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function4)
@@ -47582,7 +47625,6 @@ kotlinx.coroutines.flow.FlowKt__ZipKt:
     public static final synthetic kotlinx.coroutines.flow.Flow combineTransform(kotlinx.coroutines.flow.Flow[],kotlin.jvm.functions.Function3)
     private static final synthetic kotlinx.coroutines.flow.Flow combineTransformUnsafe$FlowKt__ZipKt(kotlinx.coroutines.flow.Flow[],kotlin.jvm.functions.Function3)
     private static final synthetic kotlinx.coroutines.flow.Flow combineUnsafe$FlowKt__ZipKt(kotlinx.coroutines.flow.Flow[],kotlin.jvm.functions.Function2)
-    public static final kotlinx.coroutines.flow.Flow flowCombine(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3)
     public static final kotlinx.coroutines.flow.Flow flowCombineTransform(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function4)
     public static final kotlinx.coroutines.flow.Flow zip(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3)
 kotlinx.coroutines.flow.LintKt$retry$1
@@ -49475,7 +49517,6 @@ androidx.activity.compose.ActivityResultLauncherHolder:
     static void <clinit>()
     public static void setLauncher()
     public static void unregister()
-androidx.activity.compose.ActivityResultRegistryKt
 androidx.activity.compose.ComposePredictiveBackHandler$currentOnBack$1:
     public int label
     public final java.lang.Object invoke$1()
@@ -49570,22 +49611,26 @@ androidx.activity.result.IntentSenderRequest:
     public static android.content.IntentSender getIntentSender()
 androidx.activity.result.contract.ActivityResultContract$SynchronousResult:
     public static java.lang.Object getValue()
+androidx.activity.result.contract.ActivityResultContracts$CreateDocument:
+    public static android.content.Intent createIntent()
+    public static androidx.activity.result.contract.ActivityResultContract$SynchronousResult getSynchronousResult()
+    public final android.net.Uri parseResult()
 androidx.activity.result.contract.ActivityResultContracts$OpenDocument:
-    public final android.content.Intent createIntent()
-    public final androidx.activity.result.contract.ActivityResultContract$SynchronousResult getSynchronousResult()
-    public static android.net.Uri parseResult()
+    public final android.content.Intent createIntent$1()
+    public final androidx.activity.result.contract.ActivityResultContract$SynchronousResult getSynchronousResult$1()
+    public final android.net.Uri parseResult()
 androidx.activity.result.contract.ActivityResultContracts$RequestMultiplePermissions$Companion
 androidx.activity.result.contract.ActivityResultContracts$RequestMultiplePermissions:
     public static final androidx.activity.result.contract.ActivityResultContracts$RequestMultiplePermissions$Companion Companion
     static void <clinit>()
-    public final android.content.Intent createIntent()
-    public final androidx.activity.result.contract.ActivityResultContract$SynchronousResult getSynchronousResult()
+    public final android.content.Intent createIntent$1()
+    public final androidx.activity.result.contract.ActivityResultContract$SynchronousResult getSynchronousResult$1()
     public static java.util.Map parseResult()
 androidx.activity.result.contract.ActivityResultContracts$StartActivityForResult$Companion
 androidx.activity.result.contract.ActivityResultContracts$StartActivityForResult:
     public static final androidx.activity.result.contract.ActivityResultContracts$StartActivityForResult$Companion Companion
     static void <clinit>()
-    public static android.content.Intent createIntent$1()
+    public static android.content.Intent createIntent$2()
     public final androidx.activity.result.ActivityResult parseResult()
 androidx.appcompat.R$attr
 androidx.appcompat.R$bool
@@ -53364,6 +53409,8 @@ androidx.compose.foundation.layout.SizeKt$height-3ABfNKs$$inlined$debugInspector
 androidx.compose.foundation.layout.SizeKt$height-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$heightIn-VpY3zN4$$inlined$debugInspectorInfo$1$$InternalSyntheticThrowCCEIfNotNull$35$b1c92f97d497987e7a99e16d4c7151372680b48b7adaa5be042d59aa23b882ec$0
 androidx.compose.foundation.layout.SizeKt$heightIn-VpY3zN4$$inlined$debugInspectorInfo$1
+androidx.compose.foundation.layout.SizeKt$requiredSize-3ABfNKs$$inlined$debugInspectorInfo$1$$InternalSyntheticThrowCCEIfNotNull$35$062cf82efc174574e7590c5f38c64873e83ddc1ba76502537cb31d609af88a79$0
+androidx.compose.foundation.layout.SizeKt$requiredSize-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$requiredSize-VpY3zN4$$inlined$debugInspectorInfo$1$$InternalSyntheticThrowCCEIfNotNull$35$5b4a533e39c94f236ac9db165bffc697b20b644ff78e61078f77cfbf055c8fd4$0
 androidx.compose.foundation.layout.SizeKt$requiredSize-VpY3zN4$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$requiredSizeIn-qDBjuR0$$inlined$debugInspectorInfo$1$$InternalSyntheticThrowCCEIfNotNull$35$e90e727fa2c524d2550fd48419c4b54a2db8ce7766d21bef0a7e08c305fa8708$0
@@ -53519,8 +53566,6 @@ androidx.compose.foundation.lazy.DefaultLazyListPrefetchStrategy:
 androidx.compose.foundation.lazy.LazyDslKt$$InternalSyntheticLambda$7$0109d9b1311e971a6e89ed3697d678065897e459119f81b6dc5ac0aa7b3810eb$0:
     public final synthetic boolean f$3
 androidx.compose.foundation.lazy.LazyDslKt$$InternalSyntheticLambda$7$2634c981d32da31f858a77a7c6b5636aee96092c339d29b555cd7791312102d2$0:
-    public final synthetic int f$10
-    public final synthetic int f$11
     public final synthetic boolean f$3
 androidx.compose.foundation.lazy.LazyItemScopeImpl:
     static void <clinit>()
@@ -54276,13 +54321,11 @@ androidx.compose.foundation.relocation.BringIntoViewResponderNode:
     static void <clinit>()
     public static androidx.compose.foundation.relocation.BringIntoViewResponder getResponder()
 androidx.compose.foundation.selection.SelectableElement:
-    public final androidx.compose.ui.semantics.Role role
     public final boolean useLocalIndication
     public static androidx.compose.foundation.selection.SelectableNode create()
     public static void update$40()
 androidx.compose.foundation.selection.SelectableGroupKt
 androidx.compose.foundation.selection.SelectableKt$selectable-O2vRcR0$$inlined$clickableWithIndicationIfNeeded$1:
-    public final synthetic androidx.compose.ui.semantics.Role $role$inlined
     public final androidx.compose.ui.Modifier invoke()
 androidx.compose.foundation.selection.SelectableNode:
     public static void update-O2vRcR0$1()
@@ -55549,6 +55592,8 @@ androidx.compose.material.icons.filled.Brightness6Kt:
     static void <clinit>()
 androidx.compose.material.icons.filled.CheckCircleKt:
     static void <clinit>()
+androidx.compose.material.icons.filled.CheckKt:
+    static void <clinit>()
 androidx.compose.material.icons.filled.ClearKt:
     static void <clinit>()
 androidx.compose.material.icons.filled.CloseKt:
@@ -55567,9 +55612,13 @@ androidx.compose.material.icons.filled.StarKt:
     static void <clinit>()
 androidx.compose.material.icons.filled.StopKt:
     static void <clinit>()
+androidx.compose.material.icons.outlined.ArrowOutwardKt:
+    static void <clinit>()
 androidx.compose.material.icons.outlined.AutoAwesomeKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.AutoAwesomeMotionKt:
+    static void <clinit>()
+androidx.compose.material.icons.outlined.AutoFixHighKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.BarChartKt:
     static void <clinit>()
@@ -55579,17 +55628,27 @@ androidx.compose.material.icons.outlined.BookmarkBorderKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.BookmarksKt:
     static void <clinit>()
+androidx.compose.material.icons.outlined.BrushKt:
+    static void <clinit>()
 androidx.compose.material.icons.outlined.CenterFocusStrongKt:
+    static void <clinit>()
+androidx.compose.material.icons.outlined.CropSquareKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.DeleteOutlineKt:
     static void <clinit>()
+androidx.compose.material.icons.outlined.DownloadKt:
+    static void <clinit>()
 androidx.compose.material.icons.outlined.EditKt:
+    static void <clinit>()
+androidx.compose.material.icons.outlined.FileDownloadKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.FindInPageKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.FingerprintKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.FirstPageKt:
+    static void <clinit>()
+androidx.compose.material.icons.outlined.FlipKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.GridViewKt:
     static void <clinit>()
@@ -55605,6 +55664,8 @@ androidx.compose.material.icons.outlined.MoreVertKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.PaletteKt:
     static void <clinit>()
+androidx.compose.material.icons.outlined.PlayArrowKt:
+    static void <clinit>()
 androidx.compose.material.icons.outlined.PlayCircleKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.RecordVoiceOverKt:
@@ -55616,6 +55677,8 @@ androidx.compose.material.icons.outlined.SettingsKt:
 androidx.compose.material.icons.outlined.ShareKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.StarOutlineKt:
+    static void <clinit>()
+androidx.compose.material.icons.outlined.StyleKt:
     static void <clinit>()
 androidx.compose.material.icons.outlined.SystemUpdateKt:
     static void <clinit>()
@@ -55835,11 +55898,11 @@ androidx.compose.material3.ButtonDefaults:
     public static final androidx.compose.foundation.layout.PaddingValues TextButtonWithIconContentPadding
     public static final float TextButtonWithIconHorizontalEndPadding
     public static androidx.compose.material3.ButtonColors buttonColors()
+    public static androidx.compose.material3.ButtonColors buttonColors-ro_MJ88()
     public static androidx.compose.material3.ButtonElevation buttonElevation-R_JCAzs()
     public static androidx.compose.material3.ButtonColors filledTonalButtonColors()
     public static androidx.compose.material3.ButtonElevation filledTonalButtonElevation-R_JCAzs()
     public static androidx.compose.foundation.layout.PaddingValues getContentPadding()
-    public static androidx.compose.material3.ButtonColors getDefaultButtonColors$material3()
     public static androidx.compose.material3.ButtonColors getDefaultFilledTonalButtonColors$material3()
     public static androidx.compose.ui.graphics.Shape getFilledTonalShape()
     public static float getMinHeight-D9Ej5fM()
@@ -55867,11 +55930,10 @@ androidx.compose.material3.ButtonKt$$InternalSyntheticLambda$4$76d9957ab5e064e79
     public final synthetic androidx.compose.foundation.interaction.MutableInteractionSourceImpl f$8
 androidx.compose.material3.ButtonKt$$InternalSyntheticLambda$5$4bb853e822a1a735944246104613fe60a490d1e8768efaed65395617646b94e6$1:
     public final synthetic androidx.compose.foundation.interaction.MutableInteractionSourceImpl f$8
-androidx.compose.material3.ButtonKt$$InternalSyntheticLambda$8$4840892b4d0014f0d600dec81b05e8083228462b628396ac18b3c28b66e2e956$0:
+androidx.compose.material3.ButtonKt$$InternalSyntheticLambda$7$4840892b4d0014f0d600dec81b05e8083228462b628396ac18b3c28b66e2e956$0:
     public final synthetic androidx.compose.material3.ButtonElevation f$5
     public final synthetic androidx.compose.foundation.interaction.MutableInteractionSourceImpl f$8
 androidx.compose.material3.ButtonKt$$InternalSyntheticLambda$8$fb616160634a2ccd0c28d7cd817e3f5b6ddb2476812a778714d0bb5ef0962152$0:
-    public final synthetic int f$10
     public final synthetic androidx.compose.foundation.BorderStroke f$6
     public final synthetic androidx.compose.foundation.interaction.MutableInteractionSourceImpl f$8
 androidx.compose.material3.ButtonKt$Button$2$1:
@@ -55896,7 +55958,7 @@ androidx.compose.material3.CardElevation:
     public final float draggedElevation
     static void <clinit>()
     public static androidx.compose.runtime.State shadowElevation$material3()
-androidx.compose.material3.CardKt$$InternalSyntheticLambda$8$647322c38cba77200093d98c14f71ef943a63e93ee0211478c4b01e6d9e85df1$0:
+androidx.compose.material3.CardKt$$InternalSyntheticLambda$7$647322c38cba77200093d98c14f71ef943a63e93ee0211478c4b01e6d9e85df1$0:
     public final synthetic androidx.compose.foundation.BorderStroke f$4
 androidx.compose.material3.CardKt$Card$1:
     public final void invoke$2()
@@ -55940,6 +56002,7 @@ androidx.compose.material3.ColorScheme:
     public static androidx.compose.material3.MenuItemColors getDefaultMenuItemColorsCached$material3()
     public static androidx.compose.material3.ButtonColors getDefaultOutlinedButtonColorsCached$material3()
     public static androidx.compose.material3.TextFieldColors getDefaultOutlinedTextFieldColorsCached$material3()
+    public static androidx.compose.material3.RadioButtonColors getDefaultRadioButtonColorsCached$material3()
     public static androidx.compose.material3.SegmentedButtonColors getDefaultSegmentedButtonColorsCached$material3()
     public static androidx.compose.material3.SliderColors getDefaultSliderColorsCached$material3()
     public static androidx.compose.material3.SwitchColors getDefaultSwitchColorsCached$material3()
@@ -56000,6 +56063,7 @@ androidx.compose.material3.ColorScheme:
     public static void setDefaultMenuItemColorsCached$material3()
     public static void setDefaultOutlinedButtonColorsCached$material3()
     public static void setDefaultOutlinedTextFieldColorsCached$material3()
+    public static void setDefaultRadioButtonColorsCached$material3()
     public static void setDefaultSegmentedButtonColorsCached$material3()
     public static void setDefaultSliderColorsCached$material3()
     public static void setDefaultSwitchColorsCached$material3()
@@ -56227,9 +56291,6 @@ androidx.compose.material3.FloatingActionButtonElevationAnimatable:
     public final float calculateTarget-u2uoSUM(androidx.compose.foundation.interaction.Interaction)
     public static java.lang.Object updateElevation-lDy3nrA()
 androidx.compose.material3.FloatingActionButtonKt$$InternalSyntheticLambda$7$21b34b83bc5482cc81175d3c1e910fb423858e06681c93aacbe81030d425eb76$0:
-    public final synthetic androidx.compose.runtime.internal.ComposableLambdaImpl f$0
-    public final synthetic androidx.compose.runtime.internal.ComposableLambdaImpl f$1
-    public final synthetic int f$10
     public final synthetic int f$11
     public final synthetic androidx.compose.foundation.interaction.MutableInteractionSourceImpl f$9
 androidx.compose.material3.FloatingActionButtonKt$$InternalSyntheticLambda$8$b1f05f50f6f8574fa97d05b67933540403c4f46e325dd43326fcc0a431e64a68$0:
@@ -56240,13 +56301,10 @@ androidx.compose.material3.FloatingActionButtonKt$$InternalSyntheticLambda$9$759
     public final synthetic float f$3
     public final synthetic androidx.compose.foundation.interaction.MutableInteractionSourceImpl f$9
 androidx.compose.material3.FloatingActionButtonKt$ExtendedFloatingActionButton$3$1$1:
-    public final synthetic androidx.compose.runtime.internal.ComposableLambdaImpl $text
     public static synthetic kotlin.Unit $r8$lambda$prGCAEV3RFNJoC58T0C7hVY3aJY()
     public final void invoke$1()
     public static final kotlin.Unit invoke$lambda$1$lambda$0()
 androidx.compose.material3.FloatingActionButtonKt$ExtendedFloatingActionButton$3:
-    public final synthetic androidx.compose.runtime.internal.ComposableLambdaImpl $icon
-    public final synthetic androidx.compose.runtime.internal.ComposableLambdaImpl $text
     public final void invoke$2()
 androidx.compose.material3.FloatingActionButtonKt$FloatingActionButton$3$1:
     public final synthetic float $minHeight
@@ -56572,6 +56630,9 @@ androidx.compose.material3.ProgressIndicatorDefaults:
     public static int getLinearStrokeCap-KaPHkGw()
     public static long getLinearTrackColor(androidx.compose.runtime.Composer)
     public static float getLinearTrackStopIndicatorSize-D9Ej5fM()
+androidx.compose.material3.ProgressIndicatorKt$$InternalSyntheticLambda$7$358d4071fe217ff62edbefd564a64420ddfb39a8068c55ce5ff8c4def252f5bd$4:
+    public final synthetic int f$7
+    public final synthetic int f$8
 androidx.compose.material3.ProgressIndicatorKt$$InternalSyntheticLambda$7$4fbb6278a94f1da7d19fc291f5a77bdf5f52002ab94e8a93357a1191d6245acc$1:
     public final synthetic int f$5
     public final synthetic int f$6
@@ -56580,11 +56641,15 @@ androidx.compose.material3.ProgressIndicatorKt$$InternalSyntheticLambda$8$69bc5a
 androidx.compose.material3.ProgressIndicatorKt$$InternalSyntheticLambda$8$96f5e590237893745d81e61f63fd52c3df467c170a4d8ba768fddbf82372df54$0
 androidx.compose.material3.ProgressIndicatorKt$$InternalSyntheticLambda$8$a6d996c08bb9c7f828b6d6fc5e6435554f584c2cb667ca04074bdf60fce789fb$0
 androidx.compose.material3.ProgressIndicatorKt$$InternalSyntheticLambda$8$c4c99727647e17737128c60ba8a6191b2d0106d4833131c53e51fffeaa7c0e98$0
-androidx.compose.material3.ProgressIndicatorKt$$InternalSyntheticLambda$9$358d4071fe217ff62edbefd564a64420ddfb39a8068c55ce5ff8c4def252f5bd$4:
-    public final synthetic int f$7
-    public final synthetic int f$8
 androidx.compose.material3.R$string
 androidx.compose.material3.R$style
+androidx.compose.material3.RadioButtonColors:
+    static void <clinit>()
+    public static androidx.compose.runtime.State radioColor$material3()
+androidx.compose.material3.RadioButtonDefaults
+androidx.compose.material3.RadioButtonKt$$InternalSyntheticLambda$8$82e3a49af3b7f24f545bf222698febfdd95315639cb0b6b640087c10be5bb2bf$1:
+    public final synthetic androidx.compose.foundation.interaction.MutableInteractionSourceImpl f$5
+    public final synthetic int f$6
 androidx.compose.material3.RangeSliderComponents:
     public static final synthetic kotlin.enums.EnumEntries $ENTRIES
 androidx.compose.material3.RangeSliderLogic$captureThumb$1:
@@ -56994,7 +57059,6 @@ androidx.compose.material3.SnackbarHostState$showSnackbar$2:
     public androidx.compose.material3.SnackbarHostState$showSnackbar$2 L$2
 androidx.compose.material3.SnackbarHostState:
     static void <clinit>()
-    public final androidx.compose.material3.SnackbarHostState$SnackbarDataImpl getCurrentSnackbarData()
     public final void setCurrentSnackbarData(androidx.compose.material3.SnackbarHostState$SnackbarDataImpl)
     public static java.lang.Object showSnackbar()
 androidx.compose.material3.SnackbarKt$$InternalSyntheticLambda$7$92a4ba29286f77ecd63adbb8c3328ab9d33abfc24210a5e1b6eca4157fea31a2$0:
@@ -57266,7 +57330,7 @@ androidx.compose.material3.Typography:
     public static androidx.compose.ui.text.TextStyle getLabelLargeEmphasized$material3()
     public static androidx.compose.ui.text.TextStyle getLabelMedium()
     public static androidx.compose.ui.text.TextStyle getLabelMediumEmphasized$material3()
-    public static androidx.compose.ui.text.TextStyle getLabelSmall()
+    public final androidx.compose.ui.text.TextStyle getLabelSmall()
     public static androidx.compose.ui.text.TextStyle getLabelSmallEmphasized$material3()
     public final androidx.compose.ui.text.TextStyle getTitleLarge()
     public static androidx.compose.ui.text.TextStyle getTitleLargeEmphasized$material3()
@@ -58432,6 +58496,20 @@ androidx.compose.material3.tokens.ProgressIndicatorTokens:
     public static final androidx.compose.material3.tokens.ShapeKeyTokens TrackShape
     public static androidx.compose.material3.tokens.ColorSchemeKeyTokens getActiveIndicatorColor()
     public static androidx.compose.material3.tokens.ColorSchemeKeyTokens getTrackColor()
+androidx.compose.material3.tokens.RadioButtonTokens:
+    public static final androidx.compose.material3.tokens.RadioButtonTokens INSTANCE
+    public static final androidx.compose.material3.tokens.ColorSchemeKeyTokens SelectedFocusIconColor
+    public static final androidx.compose.material3.tokens.ColorSchemeKeyTokens SelectedHoverIconColor
+    public static final androidx.compose.material3.tokens.ColorSchemeKeyTokens SelectedPressedIconColor
+    public static final androidx.compose.material3.tokens.ColorSchemeKeyTokens UnselectedFocusIconColor
+    public static final androidx.compose.material3.tokens.ColorSchemeKeyTokens UnselectedHoverIconColor
+    public static final androidx.compose.material3.tokens.ColorSchemeKeyTokens UnselectedPressedIconColor
+    public static androidx.compose.material3.tokens.ColorSchemeKeyTokens getDisabledSelectedIconColor()
+    public static androidx.compose.material3.tokens.ColorSchemeKeyTokens getDisabledUnselectedIconColor()
+    public static float getIconSize-D9Ej5fM()
+    public static androidx.compose.material3.tokens.ColorSchemeKeyTokens getSelectedIconColor()
+    public static float getStateLayerSize-D9Ej5fM()
+    public static androidx.compose.material3.tokens.ColorSchemeKeyTokens getUnselectedIconColor()
 androidx.compose.material3.tokens.ScrimTokens:
     public static final androidx.compose.material3.tokens.ScrimTokens INSTANCE
     public static androidx.compose.material3.tokens.ColorSchemeKeyTokens getContainerColor()
@@ -59655,7 +59733,6 @@ androidx.compose.runtime.SnapshotMutableLongStateImpl$LongStateStateRecord:
     public static void setValue$2()
 androidx.compose.runtime.SnapshotMutableLongStateImpl:
     static void <clinit>()
-    public final long getLongValue()
 androidx.compose.runtime.SnapshotMutableStateImpl$StateStateRecord:
     public final androidx.compose.runtime.SnapshotMutableStateImpl$StateStateRecord create()
     public static java.lang.Object getValue()
@@ -61749,7 +61826,7 @@ androidx.compose.ui.graphics.GraphicsLayerScope:
     public abstract void setCompositingStrategy-aDBOjCE()
     public abstract void setRenderEffect()
     public abstract void setRotationX()
-    public abstract void setRotationY()
+    public abstract void setRotationY(float)
     public abstract void setRotationZ()
     public abstract void setScaleX(float)
     public abstract void setScaleY(float)
@@ -61889,7 +61966,6 @@ androidx.compose.ui.graphics.ReusableGraphicsLayerScope:
     public int compositingStrategy
     public androidx.compose.ui.graphics.RenderEffect renderEffect
     public float rotationX
-    public float rotationY
     public float rotationZ
     public float translationY
     static void <clinit>()
@@ -61918,14 +61994,12 @@ androidx.compose.ui.graphics.ReusableGraphicsLayerScope:
     public final float getTranslationX()
     public final float getTranslationY()
     public final void setBlendMode-s9anfk8(int)
-    public final void setCameraDistance(float)
     public final void setColorFilter()
     public final void setCompositingStrategy-aDBOjCE()
     public static void setGraphicsDensity$ui()
     public static void setLayoutDirection$ui()
     public final void setRenderEffect()
     public final void setRotationX()
-    public final void setRotationY()
     public final void setRotationZ()
     public static void setSize-uvyYCjk()
     public final void setTranslationY()
@@ -61981,7 +62055,7 @@ androidx.compose.ui.graphics.SimpleGraphicsLayerModifier:
     public final void setCompositingStrategy-aDBOjCE()
     public final void setRenderEffect()
     public final void setRotationX()
-    public final void setRotationY()
+    public final void setRotationY(float)
     public final void setRotationZ()
     public final void setScaleX(float)
     public final void setScaleY(float)
@@ -62289,7 +62363,6 @@ androidx.compose.ui.graphics.layer.GraphicsLayerV23:
     public long pivotOffset
     public androidx.compose.ui.graphics.RenderEffect renderEffect
     public float rotationX
-    public float rotationY
     public float rotationZ
     public static boolean testFailCreateRenderNode
     public float translationY
@@ -62307,7 +62380,6 @@ androidx.compose.ui.graphics.layer.GraphicsLayerV29:
     public long pivotOffset
     public androidx.compose.ui.graphics.RenderEffect renderEffect
     public float rotationX
-    public float rotationY
     public float rotationZ
     public float translationY
     static void <clinit>()
@@ -62331,7 +62403,6 @@ androidx.compose.ui.graphics.layer.GraphicsViewLayer:
     public long pivotOffset
     public androidx.compose.ui.graphics.RenderEffect renderEffect
     public float rotationX
-    public float rotationY
     public float rotationZ
     public final boolean supportsSoftwareRendering
     public float translationY
@@ -63954,7 +64025,6 @@ androidx.compose.ui.node.Invalidation:
     public static final synthetic kotlin.enums.EnumEntries $ENTRIES
 androidx.compose.ui.node.LayerPositionalProperties:
     public float rotationX
-    public float rotationY
     public float rotationZ
     public float translationY
     public static void copyFrom()
@@ -68762,7 +68832,7 @@ androidx.fragment.app.FragmentManager$8:
 androidx.fragment.app.FragmentManager$9:
     public final void onActivityResult$1()
 androidx.fragment.app.FragmentManager$FragmentIntentSenderContract:
-    public static android.content.Intent createIntent$2()
+    public static android.content.Intent createIntent$3()
     public final androidx.activity.result.ActivityResult parseResult()
 androidx.fragment.app.FragmentManager$FragmentLifecycleCallbacks
 androidx.fragment.app.FragmentManager$LaunchedFragmentInfo$1:
@@ -69304,14 +69374,13 @@ androidx.navigation.NamedNavArgument:
 androidx.navigation.NamedNavArgumentKt__NamedNavArgumentKt
 androidx.navigation.NavAction
 androidx.navigation.NavArgument$Builder:
-    public boolean isNullable
     public boolean unknownDefaultValuePresent
     public static androidx.navigation.NavArgument build()
     public static androidx.navigation.NavArgument$Builder setDefaultValue()
+    public static androidx.navigation.NavArgument$Builder setIsNullable()
     public static androidx.navigation.NavArgument$Builder setType()
 androidx.navigation.NavArgument:
     public final boolean isDefaultValueUnknown
-    public final boolean isNullable
     public static androidx.navigation.NavType getType()
     public static boolean isDefaultValuePresent()
     public static boolean isDefaultValueUnknown$navigation_common_release()
@@ -69321,8 +69390,10 @@ androidx.navigation.NavArgument:
 androidx.navigation.NavArgumentBuilder:
     public androidx.navigation.NavType _type
     public java.lang.Object defaultValue
+    public boolean nullable
     public static androidx.navigation.NavArgument build()
-    public static void setDefaultValue()
+    public final void setDefaultValue(java.lang.Object)
+    public static void setNullable()
     public final void setType(androidx.navigation.NavType)
 androidx.navigation.NavBackStackEntry$Companion:
     public static java.lang.String randomUUID$navigation_common_release()
@@ -69592,7 +69663,6 @@ androidx.navigation.NavType:
     public static final androidx.navigation.NavType LongListType
     public static final androidx.navigation.NavType ReferenceType
     public static final androidx.navigation.NavType StringListType
-    public final boolean isNullableAllowed
     public final java.lang.String name
     public abstract boolean isNullableAllowed()
     public abstract java.lang.Object parseAndPut()
@@ -71054,6 +71124,10 @@ com.readawake.reader.MainActivity:
     static void <clinit>()
 com.readawake.reader.ReadAwakeApp:
     static void <clinit>()
+com.readawake.reader.data.export.StudyPdfExporter$exportStudySheetPdf$2:
+    public int label
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.data.export.StudyPdfExporter
 com.readawake.reader.data.local.BookConverters:
     static void <clinit>()
 com.readawake.reader.data.local.BookDao_Impl$$InternalSyntheticLambda$1$05b609822635674c7143860f0560ad2b2db62590bfaf7e0786b734fcc8fedc62$0:
@@ -71086,6 +71160,18 @@ com.readawake.reader.data.local.BookmarkDao_Impl$$InternalSyntheticLambda$1$a295
     public final synthetic java.lang.String f$0
 com.readawake.reader.data.local.BookmarkEntity:
     static void <clinit>()
+com.readawake.reader.data.local.FlashcardDao_Impl$$InternalSyntheticLambda$1$8daf8569dc0ad4753701b918f7956e1d926e76fd848a6cf440ed450f6f0c14da$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.FlashcardDao_Impl$$InternalSyntheticLambda$1$a28d0543a54612d5ecf0f226eb87d8a0e9b94fb148f6a4f43db8ff09780884a1$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.FlashcardDao_Impl$$InternalSyntheticLambda$1$a2a067347c32ea4a3ff670df27754fc2e2e710f8fa30b97f87fd55b94c55b7cb$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.FlashcardDao_Impl$$InternalSyntheticLambda$1$c8bab895ebda6661859b0ea72d7fb13d65adcdcd31d2bfe32f965b9ac3855b9a$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.FlashcardDao_Impl$$InternalSyntheticLambda$1$e7b02c49f191633e074fd4fcf165971d7b96110b8eb29613a6a499206c098903$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.FlashcardEntity:
+    static void <clinit>()
 com.readawake.reader.data.local.HighlightDao_Impl$$InternalSyntheticLambda$1$10beaa5f38897fc1b9a811a59213258f882ab2d00a2da96b8eaed6eac2c5c157$0:
     public final synthetic java.lang.String f$0
 com.readawake.reader.data.local.HighlightDao_Impl$$InternalSyntheticLambda$1$1fe92e12dc192f6c7f6aba05dfbe45079b58491378e27bfc50c5f30ffacc5dc1$0:
@@ -71099,6 +71185,16 @@ com.readawake.reader.data.local.HighlightDao_Impl$$InternalSyntheticLambda$1$c8b
 com.readawake.reader.data.local.HighlightDao_Impl$$InternalSyntheticLambda$1$db611d0254775d6e87e39542824fb83661cc88cd1ae6259320a65754349c3b0b$0:
     public final synthetic java.lang.String f$0
 com.readawake.reader.data.local.HighlightEntity:
+    static void <clinit>()
+com.readawake.reader.data.local.PdfAnnotationDao_Impl$$InternalSyntheticLambda$1$2e9cba378a6c63d780830b2f1acac365a9645a8fbf04cdaf23d1f3c578faed1b$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.PdfAnnotationDao_Impl$$InternalSyntheticLambda$1$3ff343d2ee8b5c5f861092d91e47921b9f26802963246bcda2a2b7c0d83d854e$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.PdfAnnotationDao_Impl$$InternalSyntheticLambda$1$a55ad9b1694f22dadfa40957dae74d0979f3b3877e99089086105c4e480cbf78$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.PdfAnnotationDao_Impl$$InternalSyntheticLambda$1$bd14f2cd3cb35b72bd0e32b8fe93bbaf55a2e2b455bc43d9865a3f73970c9a0c$0:
+    public final synthetic java.lang.String f$0
+com.readawake.reader.data.local.PdfAnnotationEntity:
     static void <clinit>()
 com.readawake.reader.data.local.ReadAwakeDatabase_Impl:
     static void <clinit>()
@@ -71119,11 +71215,11 @@ com.readawake.reader.data.preferences.ReaderSettings:
     public final float getAutoScrollSpeed()
     public static boolean getBiometricUnlockEnabled()
     public static int getDailyGoalMinutes()
-    public static com.readawake.reader.data.preferences.ReadingTheme getDefaultReadingTheme()
+    public final com.readawake.reader.data.preferences.ReadingTheme getDefaultReadingTheme()
     public static float getFontSizeSp()
     public static float getHorizontalMarginDp()
     public static boolean getJustifiedAlignment()
-    public static boolean getKeepScreenOn()
+    public final boolean getKeepScreenOn()
     public static float getLineSpacingMultiplier()
     public static float getParagraphIndentDp()
     public static java.lang.String getPinHash()
@@ -71314,16 +71410,33 @@ com.readawake.reader.data.repository.StudyRepository$addHighlight$2:
     public int I$0
     public int I$1
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.data.repository.StudyRepository$addPdfAnnotation$2:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.data.repository.StudyRepository$createFlashcard$2:
+    public java.lang.Object L$0
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.data.repository.StudyRepository$deleteBookmark$2:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.data.repository.StudyRepository$deleteFlashcard$2:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.data.repository.StudyRepository$deleteHighlight$2:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.data.repository.StudyRepository$deletePdfAnnotation$2:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.data.repository.StudyRepository$recordReadingSession$2:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.data.repository.StudyRepository$restorePdfAnnotation$2:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.data.repository.StudyRepository$reviewFlashcard$2:
+    public java.lang.Object L$0
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.data.repository.StudyRepository$toggleBookmark$2:
     public java.lang.Object L$0
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.data.repository.StudyRepository$updateBookmarkNote$2:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.data.repository.StudyRepository$updateFlashcardContent$2:
+    public java.lang.Object L$0
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.data.repository.StudyRepository$updateHighlightDetails$2:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
@@ -71335,16 +71448,24 @@ com.readawake.reader.data.repository.StudyRepository$upsertBookmarkWithNote$2:
 com.readawake.reader.data.repository.StudyRepository:
     static void <clinit>()
     public static java.lang.Object addHighlight()
+    public static java.lang.Object addPdfAnnotation()
+    public static java.lang.Object createFlashcard()
     public final java.lang.Object deleteBookmark(long,kotlin.coroutines.jvm.internal.SuspendLambda)
+    public static java.lang.Object deleteFlashcard()
     public final java.lang.Object deleteHighlight(long,kotlin.coroutines.jvm.internal.SuspendLambda)
     public static kotlinx.coroutines.flow.Flow observeAllBookmarks()
+    public static kotlinx.coroutines.flow.Flow observeAllFlashcards()
     public static kotlinx.coroutines.flow.Flow observeAllHighlights()
     public static kotlinx.coroutines.flow.Flow observeAllSessions()
+    public static kotlinx.coroutines.flow.Flow observeAnnotationsForBook()
     public static kotlinx.coroutines.flow.Flow observeBookmarksForBook()
     public static kotlinx.coroutines.flow.Flow observeHighlightsForBook()
     public static java.lang.Object recordReadingSession()
+    public final java.lang.Object restorePdfAnnotation(com.readawake.reader.data.local.PdfAnnotationEntity,kotlin.coroutines.jvm.internal.SuspendLambda)
+    public static java.lang.Object reviewFlashcard()
     public static java.lang.Object toggleBookmark()
     public final java.lang.Object updateBookmarkNote(long,java.lang.String,kotlin.coroutines.jvm.internal.SuspendLambda)
+    public static java.lang.Object updateFlashcardContent()
     public static java.lang.Object updateHighlightDetails()
     public static java.lang.Object updateHighlightNote()
     public static java.lang.Object upsertBookmarkWithNote()
@@ -71392,6 +71513,10 @@ com.readawake.reader.domain.HighlightAnchorHelper:
     public static java.util.List computeWordRanges()
     public static com.readawake.reader.data.local.HighlightEntity findHighlightAtOffset()
     public static kotlin.Pair toChapterOffsets()
+com.readawake.reader.domain.NormalizedPoint:
+    static void <clinit>()
+    public static float getX()
+    public static float getY()
 com.readawake.reader.domain.PageJumpHistory$Companion
 com.readawake.reader.domain.PageJumpHistory:
     public static final int $stable
@@ -71403,6 +71528,12 @@ com.readawake.reader.domain.PageJumpHistory:
     public static java.lang.Integer goBack()
     public static java.lang.Integer goForward()
     public static void recordJump()
+com.readawake.reader.domain.PdfAnnotationCodec:
+    public static final int $stable
+    public static final com.readawake.reader.domain.PdfAnnotationCodec INSTANCE
+    public static java.util.List decodePoints()
+    public static java.lang.String encodePoints()
+    public static boolean isPointNearStroke()
 com.readawake.reader.domain.PinSecurityManager:
     public static final int $stable
     public static final com.readawake.reader.domain.PinSecurityManager INSTANCE
@@ -71432,8 +71563,28 @@ com.readawake.reader.domain.ReadingStatisticsSummary:
     public static java.util.List getLast7Days()
     public static long getTodaySeconds()
     public static long getTotalSeconds()
+com.readawake.reader.domain.RecallRating:
+    public static final enum com.readawake.reader.domain.RecallRating EASY
+    public static final enum com.readawake.reader.domain.RecallRating MEDIUM
+    public static java.lang.String getLabel()
+    public static int getQuality()
+com.readawake.reader.domain.Sm2Result:
+    static void <clinit>()
+    public static float getEaseFactor()
+    public static int getIntervalDays()
+    public static long getNextReviewEpochDay()
+    public static int getRepetitions()
+com.readawake.reader.domain.Sm2Scheduler:
+    public static final com.readawake.reader.domain.Sm2Scheduler INSTANCE
+    static void <clinit>()
+    public static java.lang.String formatIntervalPreview()
+com.readawake.reader.domain.StudyExportFormatter:
+    public static final com.readawake.reader.domain.StudyExportFormatter INSTANCE
+    static void <clinit>()
 com.readawake.reader.domain.StudyHubFilterEngine$WhenMappings
-com.readawake.reader.domain.StudyHubFilterEngine
+com.readawake.reader.domain.StudyHubFilterEngine:
+    public static final com.readawake.reader.domain.StudyHubFilterEngine INSTANCE
+    static void <clinit>()
 com.readawake.reader.domain.StudyHubItem$BookmarkItem:
     static void <clinit>()
     public static com.readawake.reader.data.local.BookmarkEntity getBookmark()
@@ -71640,8 +71791,8 @@ com.readawake.reader.ui.bookshelf.BookshelfScreenKt$$InternalSyntheticLambda$10$
     public final synthetic int f$3
 com.readawake.reader.ui.bookshelf.BookshelfScreenKt$$InternalSyntheticLambda$10$e005f5fa76244a90e938cd3ead3b7863cd108bc04db312cf20b427ee86e7ac5d$0:
     public final synthetic int f$1
-com.readawake.reader.ui.bookshelf.BookshelfScreenKt$$InternalSyntheticLambda$5$5c713fda8d4f12607a3f696ab1a57c3a54f7717855b566162bf28c7bb3d85df1$9:
-    public final synthetic int f$5
+com.readawake.reader.ui.bookshelf.BookshelfScreenKt$$InternalSyntheticLambda$5$dc515182c484ddc6f7125334071afcfd77b06633b86bf131cefe3dc0740004a3$9:
+    public final synthetic int f$6
 com.readawake.reader.ui.bookshelf.BookshelfScreenKt$$InternalSyntheticLambda$7$c0293d8d897072b92b20d0d35e8fa3670d3f36f3280f0e15703e927ad00afd9d$0:
     public final synthetic int f$3
 com.readawake.reader.ui.bookshelf.BookshelfScreenKt$$InternalSyntheticLambda$8$40813eb524dfab1af1001f2ace74c6c09305912fa5bfa8c87a7b03fe66580042$2:
@@ -71722,7 +71873,7 @@ com.readawake.reader.ui.bookshelf.BookshelfViewModel:
     public static final int $stable
     static void <clinit>()
     public static void deleteBook()
-    public static kotlinx.coroutines.flow.SharedFlow getEvents()
+    public final kotlinx.coroutines.flow.SharedFlow getEvents()
     public final kotlinx.coroutines.flow.StateFlow getUiState()
     public static void importBook()
     public static void onFilterSelected()
@@ -71731,21 +71882,149 @@ com.readawake.reader.ui.bookshelf.BookshelfViewModel:
     public static void toggleLayoutMode()
 com.readawake.reader.ui.bookshelf.ComposableSingletons$BookshelfScreenKt:
     public static final com.readawake.reader.ui.bookshelf.ComposableSingletons$BookshelfScreenKt INSTANCE
-    public static kotlin.jvm.functions.Function2 getLambda$-1485717677$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$-1541537620$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda$-1552573754$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$-1578895878$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$-1764571756$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-2045638939$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-238696226$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-1843730938$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-220331007$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-299525421$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$-469524112$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-66393646$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda$-721920120$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$100936365$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$1573214958$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$160810204$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-64788523$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-817912798$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-983486127$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-987164383$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$100240967$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$1192308796$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$1782126449$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$752956813$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$897946209$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$1956317017$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$822017168$app_release()
+com.readawake.reader.ui.flashcards.ComposableSingletons$FlashcardRevisionScreenKt:
+    public static final com.readawake.reader.ui.flashcards.ComposableSingletons$FlashcardRevisionScreenKt INSTANCE
+    public static kotlin.jvm.functions.Function2 getLambda$-1152810330$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$-1647859940$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$644857620$app_release()
+com.readawake.reader.ui.flashcards.ComposableSingletons$FlashcardsScreenKt:
+    public static final com.readawake.reader.ui.flashcards.ComposableSingletons$FlashcardsScreenKt INSTANCE
+    public static kotlin.jvm.functions.Function3 getLambda$-1743204933$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-1891521586$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-2081965584$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$-208262358$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-282702761$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-425729419$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-506851840$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-851241514$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$1130842404$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$1142590047$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$116719415$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$1733378606$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$1852542001$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$394444611$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$622063590$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$947032655$app_release()
+com.readawake.reader.ui.flashcards.FlashcardDeckSummary:
+    public static final int $stable
+    static void <clinit>()
+    public static java.util.List getCards()
+    public static java.lang.String getDeckName()
+    public static int getDueCount()
+    public static int getTotalCount()
+com.readawake.reader.ui.flashcards.FlashcardRevisionScreenKt$$InternalSyntheticLambda$5$1e3d2e59cf5aa4fad49437da094e253867730426c814ee4864419ab1f96679ba$2:
+    public final synthetic int f$4
+com.readawake.reader.ui.flashcards.FlashcardRevisionScreenKt$FlashcardRevisionScreen$1$1:
+    public int label
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.flashcards.FlashcardRevisionScreenKt$WhenMappings
+com.readawake.reader.ui.flashcards.FlashcardRevisionScreenKt:
+    public static final void FlashcardRevisionScreen$lambda$10(androidx.compose.runtime.MutableState,boolean)
+    public static final float FlashcardRevisionScreen$lambda$12(androidx.compose.runtime.State)
+    public static final void FlashcardRevisionScreen$lambda$7(androidx.compose.runtime.MutableIntState,int)
+    public static final boolean FlashcardRevisionScreen$lambda$9(androidx.compose.runtime.MutableState)
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$$InternalSyntheticLambda$5$c4bc5d1ac13e749fee495febe4ffca316c824f811567ccb4a0b455def4b71232$9:
+    public final synthetic int f$3
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$$InternalSyntheticLambda$8$5f0461711f414c2f62a20e054d9a33159272c4547429346d6457bff8f5f8d58e$1:
+    public final synthetic int f$4
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$$InternalSyntheticLambda$8$782cb2ad3700a39201b96d2677e63f222d4c545ede211166c984f9a2241f2aee$1:
+    public final synthetic int f$4
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardEditorDialog$4$1$2$1$1$1$1:
+    public final void invoke$7()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardEditorDialog$4$1$2$1$1$2:
+    public final void invoke$2()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardEditorDialog$lambda$12$0$1$0$$inlined$items$default$1
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardEditorDialog$lambda$12$0$1$0$$inlined$items$default$3:
+    public final synthetic com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardEditorDialog$lambda$12$0$1$0$$inlined$items$default$1 $contentType
+    public final java.lang.Object invoke$30()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardEditorDialog$lambda$12$0$1$0$$inlined$items$default$4:
+    public final void invoke$65()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$1$1$1:
+    public final java.lang.Object emit$3()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$1$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$5$2$1$3$1$1:
+    public final void invoke$7()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$5$2$1$3$2$1:
+    public final void invoke$7()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$5$2$1$3$3$1:
+    public final void invoke$7()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$5$3$1$3$1$1:
+    public final void invoke$7()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$5$3$1$3$2$1:
+    public final void invoke$7()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$1$0$$inlined$items$default$1
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$1$0$$inlined$items$default$2:
+    public final java.lang.Object invoke$30()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$1$0$$inlined$items$default$3:
+    public final synthetic com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$1$0$$inlined$items$default$1 $contentType
+    public final java.lang.Object invoke$30()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$1$0$$inlined$items$default$4:
+    public final void invoke$65()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$2$0$$inlined$items$default$1
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$2$0$$inlined$items$default$2:
+    public final java.lang.Object invoke$30()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$2$0$$inlined$items$default$3:
+    public final synthetic com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$2$0$$inlined$items$default$1 $contentType
+    public final java.lang.Object invoke$30()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt$FlashcardsScreen$lambda$20$2$0$$inlined$items$default$4:
+    public final void invoke$65()
+com.readawake.reader.ui.flashcards.FlashcardsScreenKt:
+    public static final void FlashcardsScreen$lambda$7(androidx.compose.runtime.MutableState,boolean)
+com.readawake.reader.ui.flashcards.FlashcardsUiState:
+    public static final int $stable
+    static void <clinit>()
+    public static java.util.List getAllCards()
+    public static java.util.List getDecks()
+    public static java.util.List getSuggestedDecks()
+    public static int getTotalDueCount()
+com.readawake.reader.ui.flashcards.FlashcardsViewModel$Factory:
+    public static final int $stable
+    static void <clinit>()
+com.readawake.reader.ui.flashcards.FlashcardsViewModel$createCard$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.flashcards.FlashcardsViewModel$deleteCard$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.flashcards.FlashcardsViewModel$exportCsvToUri$1$1$1:
+    public int label
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.flashcards.FlashcardsViewModel$exportCsvToUri$1:
+    public int I$0
+    public java.lang.Object L$2
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.flashcards.FlashcardsViewModel$reviewCard$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.flashcards.FlashcardsViewModel$uiState$1:
+    public int label
+    public static java.lang.Object invoke$32()
+com.readawake.reader.ui.flashcards.FlashcardsViewModel$updateCard$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.flashcards.FlashcardsViewModel:
+    public static final int $stable
+    static void <clinit>()
+    public static void createCard()
+    public static void deleteCard()
+    public static void exportCsvToUri()
+    public static kotlinx.coroutines.flow.SharedFlow getMessages()
+    public final kotlinx.coroutines.flow.StateFlow getUiState()
+    public final void reviewCard(com.readawake.reader.data.local.FlashcardEntity,com.readawake.reader.domain.RecallRating)
+    public static void updateCard()
 com.readawake.reader.ui.lock.AppLockScreenKt$$InternalSyntheticLambda$2$e57a16bd25a4c4e0cc5aa3436d7e37a27e11093d288f318f205e2bc8446a6f38$1:
     public final synthetic int f$4
 com.readawake.reader.ui.lock.AppLockScreenKt$AppLockScreen$1$1:
@@ -71764,10 +72043,11 @@ com.readawake.reader.ui.navigation.AppNavGraphKt$AppNavGraph$1$1:
     public int label
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.navigation.Routes
-com.readawake.reader.ui.reader.BookmarksSheetKt$$InternalSyntheticLambda$7$6b6b6066561c21d5304de2d58c0ad9d302fba568cf50e5c5448ed62826d6d74b$6:
-    public final synthetic int f$10
-com.readawake.reader.ui.reader.BookmarksSheetKt$$InternalSyntheticLambda$9$be360285e85eaa4b1f9480c74f7fd442a375bbe620609e7443bf42c9ac1d20ee$1:
-    public final synthetic int f$7
+com.readawake.reader.ui.reader.BookmarksSheetKt$$InternalSyntheticLambda$7$e350bb7ae9ebb0abf6d02075c4904bfd77e42763d05427a248280b288e958146$6:
+    public final synthetic int f$11
+    public final synthetic int f$12
+com.readawake.reader.ui.reader.BookmarksSheetKt$$InternalSyntheticLambda$9$75bbf5fa55875395bc2a7cc31a00be8ce14550c3631abe98cfab47077bd277da$1:
+    public final synthetic int f$8
 com.readawake.reader.ui.reader.BookmarksSheetKt$BookmarksSheetContent$1$3$1$2$1$1:
     public final void invoke$7()
 com.readawake.reader.ui.reader.BookmarksSheetKt$BookmarksSheetContent$1$3$1$2$2$1:
@@ -71775,6 +72055,8 @@ com.readawake.reader.ui.reader.BookmarksSheetKt$BookmarksSheetContent$1$3$1$2$2$
 com.readawake.reader.ui.reader.BookmarksSheetKt$BookmarksSheetContent$1$3$1$2$3$1:
     public final void invoke$7()
 com.readawake.reader.ui.reader.BookmarksSheetKt$BookmarksSheetContent$1$3$1$2$4$1:
+    public final void invoke$7()
+com.readawake.reader.ui.reader.BookmarksSheetKt$BookmarksSheetContent$1$3$1$2$5$1:
     public final void invoke$7()
 com.readawake.reader.ui.reader.BookmarksSheetKt$BookmarksSheetContent$lambda$6$2$0$$inlined$items$default$1
 com.readawake.reader.ui.reader.BookmarksSheetKt$BookmarksSheetContent$lambda$6$2$0$$inlined$items$default$2:
@@ -71790,8 +72072,8 @@ com.readawake.reader.ui.reader.ComposableSingletons$BookmarksSheetKt:
     public static final com.readawake.reader.ui.reader.ComposableSingletons$BookmarksSheetKt INSTANCE
     public static kotlin.jvm.functions.Function3 getLambda$-2123950672$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$-83025127$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$-903078397$app_release()
     public static kotlin.jvm.functions.Function3 getLambda$1630587118$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda$2127593904$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$918030744$app_release()
 com.readawake.reader.ui.reader.ComposableSingletons$EpubReaderContentKt:
     public static final com.readawake.reader.ui.reader.ComposableSingletons$EpubReaderContentKt INSTANCE
@@ -71800,15 +72082,19 @@ com.readawake.reader.ui.reader.ComposableSingletons$EpubReaderContentKt:
 com.readawake.reader.ui.reader.ComposableSingletons$HighlightEditorSheetKt:
     public static final com.readawake.reader.ui.reader.ComposableSingletons$HighlightEditorSheetKt INSTANCE
     public static kotlin.jvm.functions.Function3 getLambda$-1003959344$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda$-1444980551$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-1826020856$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$-1099842802$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-1294995014$app_release()
     public static kotlin.jvm.functions.Function3 getLambda$-1849292961$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-1943657625$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda$-790026865$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-327034085$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$-947115892$app_release()
     public static kotlin.jvm.functions.Function3 getLambda$1053193313$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda$1457505723$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$1946997261$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$2064634030$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$754213346$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$964323923$app_release()
+com.readawake.reader.ui.reader.ComposableSingletons$PdfAnnotationOverlayKt:
+    public static final com.readawake.reader.ui.reader.ComposableSingletons$PdfAnnotationOverlayKt INSTANCE
+    public static kotlin.jvm.functions.Function3 getLambda$-539081902$app_release()
 com.readawake.reader.ui.reader.ComposableSingletons$PdfThumbnailsSheetKt:
     public static final com.readawake.reader.ui.reader.ComposableSingletons$PdfThumbnailsSheetKt INSTANCE
     public static kotlin.jvm.functions.Function2 getLambda$-2130409291$app_release()
@@ -71834,7 +72120,7 @@ com.readawake.reader.ui.reader.EpubReaderContentKt$$InternalSyntheticLambda$7$38
 com.readawake.reader.ui.reader.EpubReaderContentKt$$InternalSyntheticLambda$9$2d6fc10c967f124e117e0d497f9f7b439c9c32373c7b3f3bed10110647e4469f$1:
     public final synthetic int f$8
 com.readawake.reader.ui.reader.EpubReaderContentKt$EpubReaderContent$1$1$2:
-    public static java.lang.Object emit$3()
+    public static java.lang.Object emit$4()
 com.readawake.reader.ui.reader.EpubReaderContentKt$EpubReaderContent$1$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.reader.EpubReaderContentKt$EpubReaderContent$3$2$1$3$1$1:
@@ -71857,8 +72143,8 @@ com.readawake.reader.ui.reader.HighlightCreationTarget:
     public static kotlin.ranges.IntRange getBlockRange()
     public static java.lang.String getBlockText()
     public static int getChapterOrPageIndex()
-com.readawake.reader.ui.reader.HighlightEditorSheetKt$$InternalSyntheticLambda$7$00b50eee315d86af8cac29ba05c5711527bcf96d74068cdcc200aefc81d4b049$5:
-    public final synthetic int f$5
+com.readawake.reader.ui.reader.HighlightEditorSheetKt$$InternalSyntheticLambda$7$890ecd560da8a1a27a1a0f2f4960a547dbb661f1d271b2edf0840b26e9f84b21$6:
+    public final synthetic int f$6
 com.readawake.reader.ui.reader.HighlightEditorSheetKt$$InternalSyntheticLambda$7$b9343123bf0b58bae9469c21c9bd822b324e54d994a37156c7c89cb9174f9e41$6:
     public final synthetic int f$4
 com.readawake.reader.ui.reader.LoadedDocument$Epub:
@@ -71877,9 +72163,27 @@ com.readawake.reader.ui.reader.LoadedDocument$Txt:
     public static final int $stable
     static void <clinit>()
     public final com.readawake.reader.engine.txt.TxtBook getBook()
-com.readawake.reader.ui.reader.PdfReaderContentKt$$InternalSyntheticLambda$7$5f0c7409f6041bd1997d5e29f25045c2dec965f972f99e4a0a99cc82193b07db$5:
-    public final synthetic int f$7
-    public final synthetic int f$8
+com.readawake.reader.ui.reader.PdfAnnotationOverlayKt$$InternalSyntheticLambda$10$9f17e63f4977d5dc2ede5710178b4a595810f63e8ac750c931f1732067f028ab$1:
+    public final synthetic int f$5
+com.readawake.reader.ui.reader.PdfAnnotationOverlayKt$$InternalSyntheticLambda$11$bd791f29869727eb10db65825a05b580e352e038d2b1f700ad34acf68b1e65ef$1:
+    public final synthetic int f$9
+com.readawake.reader.ui.reader.PdfAnnotationOverlayKt$$InternalSyntheticLambda$8$f1613e23418ee4a762f7df05cb3452c9a684153c49eabf37a8b2f85e3dfb7e0b$1:
+    public final synthetic int f$13
+    public final synthetic int f$14
+    public final synthetic int f$15
+com.readawake.reader.ui.reader.PdfAnnotationOverlayKt$PdfAnnotationCanvasOverlay$gestureModifier$1$1$1$WhenMappings
+com.readawake.reader.ui.reader.PdfAnnotationOverlayKt$PdfAnnotationCanvasOverlay$gestureModifier$1$1$1:
+    public final java.lang.Object invoke$5()
+com.readawake.reader.ui.reader.PdfDrawToolOption:
+    public static final synthetic kotlin.enums.EnumEntries $ENTRIES
+    public final java.lang.String label
+    public static com.readawake.reader.data.local.PdfAnnotationTool getAnnotationTool()
+com.readawake.reader.ui.reader.PdfReaderContentKt$$InternalSyntheticLambda$10$16638fdca185d532dcda35ef19ea4f8198b96c9b07c46cef831ce0f4ac095535$0:
+    public final synthetic int f$13
+com.readawake.reader.ui.reader.PdfReaderContentKt$$InternalSyntheticLambda$7$b19b447967f41ee091d933aa41a4ed4505b867b45f2b2bc43992b8e1c04f3098$5:
+    public final synthetic int f$14
+    public final synthetic int f$15
+    public final synthetic int f$16
 com.readawake.reader.ui.reader.PdfReaderContentKt$PdfPageCard$aspectRatio$2$1:
     public final java.lang.Object invoke$3()
 com.readawake.reader.ui.reader.PdfReaderContentKt$PdfPageCard$bitmap$2$1:
@@ -71919,7 +72223,7 @@ com.readawake.reader.ui.reader.ReaderNoticeEvent$BookmarkAdded:
 com.readawake.reader.ui.reader.ReaderNoticeEvent$Message:
     static void <clinit>()
     public static java.lang.String getText()
-com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$5$1a7acc7ca5c18910134c8203f8e3c591e64463735a65d21d217f76e831751ff0$25:
+com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$5$1a7acc7ca5c18910134c8203f8e3c591e64463735a65d21d217f76e831751ff0$27:
     public final synthetic int f$4
 com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$6$43476b13b4b4a94d7ac4ebe9f92f052891347aceb1114da8d20d50795fbfde56$4:
     public final synthetic int f$5
@@ -71936,11 +72240,11 @@ com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$8$2173fe4
     public final synthetic int f$5
 com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$8$21f61e49f187261c5fddf7aefb5f4e7caa2a0f2e60801dd232d985f89c810744$1:
     public final synthetic int f$5
-com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$8$4dda14a520b216c81464cd72f2fb08219b209ef866a95dd8b2811ec385ad5ba4$1:
-    public final synthetic int f$17
-    public final synthetic int f$18
 com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$8$6b011dc821bdb461e307943509db48e1d2b27fec8d25fb1ded7765f7ab717393$1:
     public final synthetic int f$6
+com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$8$7b8a87965593e908551a29273da41ecce70f230be5337bd71045661a51272251$1:
+    public final synthetic int f$19
+    public final synthetic int f$20
 com.readawake.reader.ui.reader.ReaderScreenKt$$InternalSyntheticLambda$8$a4e41d0acf986dc1ca29c6e17c01bd21e0c9a6320fcfa876eff7debd825bf128$1:
     public final synthetic int f$9
 com.readawake.reader.ui.reader.ReaderScreenKt$EpubTocDrawerSheet$1$1$2$1$1$1:
@@ -71955,59 +72259,65 @@ com.readawake.reader.ui.reader.ReaderScreenKt$EpubTocDrawerSheet$lambda$0$0$1$0$
     public final void invoke$65()
 com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$1$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$15$1:
-    public final void invoke$67()
 com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$17$1:
-    public static void invoke$68()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$18$1:
     public final void invoke$67()
 com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$19$1:
+    public static void invoke$68()
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$20$1:
     public final void invoke$67()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$21$1$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$21$1:
+    public final void invoke$67()
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$23$1$1:
     public final java.lang.Object invoke$5()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$25$2$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$27$2$1:
     public final void invoke$7()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$25$4$1$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$27$4$1$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$29$1$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$31$1$1:
     public final void invoke$69()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$32$2$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$34$2$1:
     public final void invoke$7()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$32$3$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$34$3$1:
     public final void invoke$67()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$35$2$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$37$2$1:
     public final void invoke$67()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$38$5$1:
-    public final void invoke$7()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$6$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$4$1:
     public static void invoke$70()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$18$2$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$40$4$1:
+    public final void invoke$7()
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$40$5$1:
+    public final void invoke$7()
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$43$6$1:
+    public final void invoke$7()
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$10$2$8$1:
     public static void invoke$71()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$18$3$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$18$2$1:
     public static void invoke$72()
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$18$3$1:
+    public static void invoke$73()
 com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$18$4$1:
     public final void invoke$53()
 com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$2$1$1$emit$1:
     public java.lang.Object L$0
 com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$2$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$1$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$1$1:
     public final void invoke$69()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$2$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$2$1:
     public final void invoke$67()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$3$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$3$1:
     public final void invoke$67()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$4$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$4$1:
     public final void invoke$67()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$5$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$5$1:
     public final void invoke$67()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$6$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$6$1:
     public final void invoke$4()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$7$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$7$1:
     public final void invoke$4()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$8$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$8$1:
     public final void invoke$4()
-com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$27$9$1:
+com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$29$9$1:
     public final void invoke$4()
 com.readawake.reader.ui.reader.ReaderScreenKt$ReaderScreen$7$1$handler$1$1:
     public float F$0
@@ -72026,29 +72336,34 @@ com.readawake.reader.ui.reader.ReaderScreenKt:
     public static final void ReaderBottomBar$lambda$2(androidx.compose.runtime.MutableState,boolean)
     public static final com.readawake.reader.ui.reader.ReaderUiState ReaderScreen$lambda$0(androidx.compose.runtime.MutableState)
     public static final com.readawake.reader.data.preferences.ReaderSettings ReaderScreen$lambda$1(androidx.compose.runtime.MutableState)
-    public static final void ReaderScreen$lambda$11(androidx.compose.runtime.MutableState,boolean)
-    public static final void ReaderScreen$lambda$14(androidx.compose.runtime.MutableState,boolean)
-    public static final void ReaderScreen$lambda$17(androidx.compose.runtime.MutableState,boolean)
-    public static final boolean ReaderScreen$lambda$19(androidx.compose.runtime.MutableState)
-    public static final void ReaderScreen$lambda$20(androidx.compose.runtime.MutableState)
-    public static final boolean ReaderScreen$lambda$22(androidx.compose.runtime.MutableState)
-    public static final void ReaderScreen$lambda$26(androidx.compose.runtime.MutableState,boolean)
+    public static final void ReaderScreen$lambda$12(androidx.compose.runtime.MutableState,boolean)
+    public static final void ReaderScreen$lambda$15(androidx.compose.runtime.MutableState,boolean)
+    public static final void ReaderScreen$lambda$18(androidx.compose.runtime.MutableState,boolean)
+    public static final java.util.List ReaderScreen$lambda$2(androidx.compose.runtime.MutableState)
+    public static final boolean ReaderScreen$lambda$20(androidx.compose.runtime.MutableState)
+    public static final void ReaderScreen$lambda$21(androidx.compose.runtime.MutableState)
+    public static final boolean ReaderScreen$lambda$23(androidx.compose.runtime.MutableState)
+    public static final void ReaderScreen$lambda$27(androidx.compose.runtime.MutableState,boolean)
     public static final java.util.List ReaderScreen$lambda$3(androidx.compose.runtime.State)
-    public static final void ReaderScreen$lambda$38(androidx.compose.runtime.MutableState,boolean)
-    public static final boolean ReaderScreen$lambda$48(androidx.compose.runtime.MutableState)
-    public static final boolean ReaderScreen$lambda$51(androidx.compose.runtime.MutableState)
-    public static final void access$ReaderScreen$lambda$46(androidx.compose.runtime.MutableFloatState,float)
-    public static final void access$ReaderScreen$lambda$49(androidx.compose.runtime.MutableState,boolean)
-    public static final void access$ReaderScreen$lambda$52(androidx.compose.runtime.MutableState,boolean)
-    public static final int access$ReaderScreen$lambda$64(androidx.compose.runtime.MutableState)
-    public static final int access$ReaderScreen$lambda$65(androidx.compose.runtime.MutableState)
+    public static final boolean ReaderScreen$lambda$38(androidx.compose.runtime.MutableState)
+    public static final void ReaderScreen$lambda$51(androidx.compose.runtime.MutableState)
+    public static final void ReaderScreen$lambda$54(androidx.compose.runtime.MutableState,boolean)
+    public static final boolean ReaderScreen$lambda$64(androidx.compose.runtime.MutableState)
+    public static final boolean ReaderScreen$lambda$67(androidx.compose.runtime.MutableState)
+    public static final void access$ReaderScreen$lambda$62(androidx.compose.runtime.MutableFloatState,float)
+    public static final void access$ReaderScreen$lambda$65(androidx.compose.runtime.MutableState,boolean)
+    public static final void access$ReaderScreen$lambda$68(androidx.compose.runtime.MutableState,boolean)
+    public static final int access$ReaderScreen$lambda$80(androidx.compose.runtime.MutableState)
+    public static final int access$ReaderScreen$lambda$81(androidx.compose.runtime.MutableState)
 com.readawake.reader.ui.reader.ReaderUiState:
     public static final int $stable
     static void <clinit>()
     public static com.readawake.reader.ui.reader.ReaderUiState copy()
-    public static com.readawake.reader.data.local.BookEntity getBook()
+    public final com.readawake.reader.data.local.BookEntity getBook()
     public final boolean getCanJumpBack()
     public final boolean getCanJumpForward()
+    public static boolean getCanRedoAnnotation()
+    public static boolean getCanUndoAnnotation()
     public final int getCurrentPage()
     public final com.readawake.reader.ui.reader.LoadedDocument getDocument()
     public final int getInitialScrollIndex()
@@ -72065,12 +72380,24 @@ com.readawake.reader.ui.reader.ReaderViewModel$2:
 com.readawake.reader.ui.reader.ReaderViewModel$Factory:
     public static final int $stable
     static void <clinit>()
+com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Added:
+    static void <clinit>()
+    public final com.readawake.reader.data.local.PdfAnnotationEntity getEntity()
+com.readawake.reader.ui.reader.ReaderViewModel$PdfAnnotationCommand$Erased:
+    static void <clinit>()
+    public final com.readawake.reader.data.local.PdfAnnotationEntity getEntity()
 com.readawake.reader.ui.reader.ReaderViewModel$WhenMappings
 com.readawake.reader.ui.reader.ReaderViewModel$addHighlight$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.reader.ReaderViewModel$commitPdfAnnotation$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.reader.ReaderViewModel$createFlashcardFromReader$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.reader.ReaderViewModel$deleteBookmark$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.reader.ReaderViewModel$deleteHighlight$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.reader.ReaderViewModel$erasePdfAnnotation$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.reader.ReaderViewModel$loadBook$1:
     public int I$0
@@ -72079,6 +72406,8 @@ com.readawake.reader.ui.reader.ReaderViewModel$loadBook$1:
 com.readawake.reader.ui.reader.ReaderViewModel$onPageOrScrollChanged$2:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.reader.ReaderViewModel$onReaderPausedAndFlush$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.reader.ReaderViewModel$redoPdfAnnotation$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.reader.ReaderViewModel$saveNoteForPage$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
@@ -72119,6 +72448,8 @@ com.readawake.reader.ui.reader.ReaderViewModel$setVolumeKeyPaging$1:
 com.readawake.reader.ui.reader.ReaderViewModel$toggleBookmarkAtCurrentPage$1:
     public boolean Z$0
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.reader.ReaderViewModel$undoPdfAnnotation$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.reader.ReaderViewModel$updateBookmarkNote$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.reader.ReaderViewModel$updateHighlight$1:
@@ -72127,13 +72458,17 @@ com.readawake.reader.ui.reader.ReaderViewModel:
     public static final int $stable
     static void <clinit>()
     public static void addHighlight()
+    public static void commitPdfAnnotation()
+    public static void createFlashcardFromReader()
     public static void deleteBookmark()
     public static void deleteHighlight()
-    public static kotlinx.coroutines.flow.StateFlow getBookmarks()
-    public static kotlinx.coroutines.flow.StateFlow getHighlights()
+    public static void erasePdfAnnotation()
+    public final kotlinx.coroutines.flow.ReadonlyStateFlow getBookmarks()
+    public final kotlinx.coroutines.flow.ReadonlyStateFlow getHighlights()
     public static kotlinx.coroutines.flow.SharedFlow getNotices()
+    public final kotlinx.coroutines.flow.ReadonlyStateFlow getPdfAnnotations()
     public final kotlinx.coroutines.flow.StateFlow getSettings()
-    public static kotlinx.coroutines.flow.StateFlow getTtsState()
+    public final kotlinx.coroutines.flow.ReadonlyStateFlow getTtsState()
     public final kotlinx.coroutines.flow.StateFlow getUiState()
     public static synthetic void onPageOrScrollChanged$default(com.readawake.reader.ui.reader.ReaderViewModel,int,int,int)
     public final void onReaderResumed()
@@ -72141,6 +72476,7 @@ com.readawake.reader.ui.reader.ReaderViewModel:
     public static java.lang.Integer popJumpBackTarget()
     public static java.lang.Integer popJumpForwardTarget()
     public static void recordExplicitJump()
+    public static void redoPdfAnnotation()
     public static void resumeTts()
     public static void saveNoteForPage()
     public static void setAutoScrollSpeed()
@@ -72162,6 +72498,7 @@ com.readawake.reader.ui.reader.ReaderViewModel:
     public static void stopTts()
     public static void toggleBookmarkAtCurrentPage()
     public static void toggleTtsFromShake()
+    public static void undoPdfAnnotation()
     public static void updateBookmarkNote()
     public static void updateHighlight()
 com.readawake.reader.ui.reader.ReadingRulerOverlayKt$$InternalSyntheticLambda$7$cae70aef09ee086736160c669eb7bed48d0ad502c611540f4b3e1a0dc6cfa072$5:
@@ -72211,7 +72548,7 @@ com.readawake.reader.ui.settings.SettingsScreenKt$$InternalSyntheticLambda$6$a73
 com.readawake.reader.ui.settings.SettingsScreenKt$$InternalSyntheticLambda$9$e3c9fb243a36706cd7bac0d361f47da10da8a9fa02bbdce50d7a2aedf09e3492$1:
     public final synthetic int f$2
 com.readawake.reader.ui.settings.SettingsScreenKt$SettingsScreen$1$1$1:
-    public static java.lang.Object emit$4()
+    public final java.lang.Object emit$3()
 com.readawake.reader.ui.settings.SettingsScreenKt$SettingsScreen$1$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.settings.SettingsScreenKt$SettingsScreen$12$1:
@@ -72323,7 +72660,7 @@ com.readawake.reader.ui.stats.StatisticsViewModel$Factory:
     static void <clinit>()
 com.readawake.reader.ui.stats.StatisticsViewModel$uiState$1:
     public int label
-    public static java.lang.Object invoke$32()
+    public static java.lang.Object invoke$33()
 com.readawake.reader.ui.stats.StatisticsViewModel$updateGoals$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.stats.StatisticsViewModel:
@@ -72333,75 +72670,101 @@ com.readawake.reader.ui.stats.StatisticsViewModel:
     public static void updateGoals()
 com.readawake.reader.ui.study.ComposableSingletons$StudyHubScreenKt:
     public static final com.readawake.reader.ui.study.ComposableSingletons$StudyHubScreenKt INSTANCE
-    public static kotlin.jvm.functions.Function2 getLambda$-1264561366$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-1344451263$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-1712676951$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-1101868531$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-1248826309$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-1251121481$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-1622292203$app_release()
     public static kotlin.jvm.functions.Function3 getLambda$-210143371$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-2117493214$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-238555575$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$-454409401$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-367898034$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-419805002$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-743813385$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$-95796619$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$1358175178$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$1434482835$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$1665487429$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda$1673486403$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$1847344558$app_release()
     public static kotlin.jvm.functions.Function2 getLambda$186008979$app_release()
     public static kotlin.jvm.functions.Function3 getLambda$1948940723$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$1976761026$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$366988907$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda$691674930$app_release()
-com.readawake.reader.ui.study.StudyHubScreenKt$$InternalSyntheticLambda$5$b6680b2f86d671ebf197cf5c33cc847424192866d27242fc0b475675fbbbe03c$4:
-    public final synthetic int f$3
+    public static kotlin.jvm.functions.Function2 getLambda$290391396$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda$367700670$app_release()
+com.readawake.reader.ui.study.StudyExportFormat:
+    public final java.lang.String mimeType
+    public static java.lang.String getDescription()
+    public static java.lang.String getExtension()
+    public static java.lang.String getLabel()
+    public static java.lang.String getMimeType()
+com.readawake.reader.ui.study.StudyExportScope:
+    public static final synthetic kotlin.enums.EnumEntries $ENTRIES
+com.readawake.reader.ui.study.StudyHubScreenKt$$InternalSyntheticLambda$5$912eb2b74b3e2246bb2f31b61d3babb90247805fbf97096fb26b7315f517f49f$14:
+    public final synthetic int f$4
 com.readawake.reader.ui.study.StudyHubScreenKt$$InternalSyntheticLambda$6$7fa9376d1bb7cc4828c53e7a236098d1b99b4eaea178476e8baef29bb12e6d47$2:
     public final synthetic java.lang.String f$0
 com.readawake.reader.ui.study.StudyHubScreenKt$$InternalSyntheticLambda$6$7fa9376d1bb7cc4828c53e7a236098d1b99b4eaea178476e8baef29bb12e6d47$4:
     public final synthetic java.lang.String f$1
     public final synthetic int f$4
-com.readawake.reader.ui.study.StudyHubScreenKt$$InternalSyntheticLambda$8$eb3367c23e85eddcbf0ce6b3ee373bc7dca19b11733a38117190066ea1258417$1:
-    public final synthetic int f$6
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$1$3$1$1:
+com.readawake.reader.ui.study.StudyHubScreenKt$$InternalSyntheticLambda$6$ad156a52d8a073c08ab26231f8aa3b8628221b44dca41c74da2771f643e473c3$3:
+    public final synthetic int f$8
+com.readawake.reader.ui.study.StudyHubScreenKt$$InternalSyntheticLambda$8$43e1c18c316479ccc82a70d070455797738f008c2e29eedab58634ee3e294505$1:
+    public final synthetic int f$7
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$1$1$1:
+    public final java.lang.Object emit$3()
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$1$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$3$2$1:
     public final void invoke$7()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$1$1:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$1$1:
     public final void invoke$64()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$3$1$1$1$1:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$3$1$1$1$1:
     public final void invoke$7()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$3$1$1$2:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$3$1$1$2:
     public final void invoke$2()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$4$1$1$1$1:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$4$1$1$1$1:
     public final void invoke$7()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$4$1$1$2:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$4$1$1$2:
     public final void invoke$2()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$4$1$1$3:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$4$1$1$3:
     public final void invoke$2()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$6$1$2$1$1:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$6$1$2$1$1:
     public final void invoke$7()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$6$1$2$2$1:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$6$1$2$2$1:
     public final void invoke$7()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$6$1$2$3$1:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$6$1$2$3$1:
     public final void invoke$7()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$2$1$6$1$2$4$1:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$6$1$2$4$1:
     public final void invoke$7()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$2$0$$inlined$items$default$1
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$2$0$$inlined$items$default$3:
-    public final synthetic com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$2$0$$inlined$items$default$1 $contentType
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$4$1$6$1$2$5$1:
+    public final void invoke$7()
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$2$0$$inlined$items$default$1
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$2$0$$inlined$items$default$3:
+    public final synthetic com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$2$0$$inlined$items$default$1 $contentType
     public final java.lang.Object invoke$30()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$2$0$$inlined$items$default$4:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$2$0$$inlined$items$default$4:
     public final void invoke$65()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$3$0$$inlined$items$default$1
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$3$0$$inlined$items$default$3:
-    public final synthetic com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$3$0$$inlined$items$default$1 $contentType
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$3$0$$inlined$items$default$1
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$3$0$$inlined$items$default$3:
+    public final synthetic com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$3$0$$inlined$items$default$1 $contentType
     public final java.lang.Object invoke$30()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$3$0$$inlined$items$default$4:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$3$0$$inlined$items$default$4:
     public final void invoke$65()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$5$0$$inlined$items$default$1
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$5$0$$inlined$items$default$2:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$5$0$$inlined$items$default$1
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$5$0$$inlined$items$default$2:
     public final java.lang.Object invoke$30()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$5$0$$inlined$items$default$3:
-    public final synthetic com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$5$0$$inlined$items$default$1 $contentType
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$5$0$$inlined$items$default$3:
+    public final synthetic com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$5$0$$inlined$items$default$1 $contentType
     public final java.lang.Object invoke$30()
-com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$9$0$5$0$$inlined$items$default$4:
+com.readawake.reader.ui.study.StudyHubScreenKt$StudyHubScreen$lambda$27$0$5$0$$inlined$items$default$4:
     public final void invoke$65()
+com.readawake.reader.ui.study.StudyHubScreenKt$WhenMappings
 com.readawake.reader.ui.study.StudyHubScreenKt:
-    public static final void StudyHubScreen$lambda$3(androidx.compose.runtime.MutableState,boolean)
+    public static final void StudyHubScreen$lambda$13(androidx.compose.runtime.MutableState,boolean)
+    public static final void StudyHubScreen$lambda$4(androidx.compose.runtime.MutableState,boolean)
 com.readawake.reader.ui.study.StudyHubUiState:
     public static final int $stable
     static void <clinit>()
+    public static java.util.List getAllItems()
     public static java.util.List getAvailableBooks()
+    public static java.util.List getAvailableDecks()
     public static java.util.List getItems()
     public static java.lang.String getSearchQuery()
     public static java.lang.Long getSelectedBookId()
@@ -72420,12 +72783,28 @@ com.readawake.reader.ui.study.StudyHubViewModel$FilterCriteria:
     public static com.readawake.reader.domain.StudyHubTypeFilter getType()
 com.readawake.reader.ui.study.StudyHubViewModel$criteriaFlow$1:
     public int label
-    public static java.lang.Object invoke$33()
+    public static java.lang.Object invoke$34()
 com.readawake.reader.ui.study.StudyHubViewModel$deleteItem$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.study.StudyHubViewModel$exportStudySheetToUri$1$WhenMappings
+com.readawake.reader.ui.study.StudyHubViewModel$exportStudySheetToUri$1$result$1$1$WhenMappings
+com.readawake.reader.ui.study.StudyHubViewModel$exportStudySheetToUri$1$result$1$1:
+    public int I$0
+    public java.lang.Object L$0
+    public java.lang.Object L$2
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.study.StudyHubViewModel$exportStudySheetToUri$1:
+    public int I$0
+    public java.lang.Object L$1
+    public java.lang.Object L$3
+    public java.lang.Object L$4
+    public java.lang.Object L$5
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.readawake.reader.ui.study.StudyHubViewModel$turnIntoFlashcard$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.study.StudyHubViewModel$uiState$1:
     public int label
-    public static java.lang.Object invoke$34()
+    public static java.lang.Object invoke$35()
 com.readawake.reader.ui.study.StudyHubViewModel$updateNote$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.readawake.reader.ui.study.StudyHubViewModel:
@@ -72433,12 +72812,14 @@ com.readawake.reader.ui.study.StudyHubViewModel:
     public final kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$combineUnsafe$FlowKt__ZipKt$3 criteriaFlow
     static void <clinit>()
     public static void deleteItem()
+    public final kotlinx.coroutines.flow.SharedFlow getEvents()
     public final kotlinx.coroutines.flow.StateFlow getUiState()
     public final void onBookSelected(java.lang.Long)
     public static void onColorSelected()
     public final void onSearchQueryChange(java.lang.String)
     public static void onTypeFilterSelected()
     public static void toggleSortOrder()
+    public static void turnIntoFlashcard()
     public static void updateNote()
 com.readawake.reader.ui.theme.ColorKt$WhenMappings:
     public static final synthetic int[] $EnumSwitchMapping$0
@@ -72473,8 +72854,8 @@ kotlin.NotImplementedError:
 kotlin.Pair:
     public static java.lang.Object component1()
     public static java.lang.Object component2()
-    public static java.lang.Object getFirst()
-    public static java.lang.Object getSecond()
+    public final java.lang.Object getFirst()
+    public final java.lang.Object getSecond()
 kotlin.Result$Companion
 kotlin.Result:
     public static final kotlin.Result$Companion Companion
@@ -72541,7 +72922,9 @@ kotlin.collections.ArrayDeque:
     public static final kotlin.collections.ArrayDeque$Companion Companion
     public final int decremented(int)
     public final java.lang.Object removeFirstOrNull()
+    public final java.lang.Object removeLastOrNull()
 kotlin.collections.ArraysKt:
+    public static boolean contains(char[],char)
     public static java.lang.Object first(java.lang.Object[])
     public static java.lang.Object firstOrNull(java.lang.Object[])
     public static int getLastIndex(java.lang.Object[])
@@ -72878,6 +73261,7 @@ kotlin.sequences.SequenceBuilderIterator:
     public static void setNextStep()
 kotlin.sequences.SequenceScope
 kotlin.sequences.SequencesKt:
+    public static kotlin.sequences.FilteringSequence filterNotNull(kotlin.sequences.TransformingSequence)
     public static kotlin.sequences.TransformingSequence map(kotlin.sequences.Sequence,kotlin.jvm.functions.Function1)
     public static kotlin.sequences.TakeWhileSequence takeWhile(kotlin.sequences.Sequence,kotlin.jvm.functions.Function1)
 kotlin.sequences.SequencesKt__SequenceBuilderKt$sequence$$inlined$Sequence$1
@@ -72909,25 +73293,40 @@ kotlin.text.LinesIterator:
 kotlin.text.MatchGroup:
     public static java.lang.String getValue()
 kotlin.text.MatchGroupCollection
-kotlin.text.MatchResult
-kotlin.text.MatcherMatchResult$groups$1:
+kotlin.text.MatchResult:
+    public abstract java.util.List getGroupValues()
+    public abstract kotlin.text.MatcherMatchResult$groups$1 getGroups()
+    public abstract kotlin.ranges.IntRange getRange()
+    public abstract kotlin.text.MatcherMatchResult next()
+kotlin.text.MatcherMatchResult$groupValues$1:
     public static bridge boolean contains$9()
+    public static java.lang.String get()
+    public static bridge int indexOf$3()
+    public static bridge int lastIndexOf$4()
+kotlin.text.MatcherMatchResult$groups$1:
+    public static bridge boolean contains$10()
 kotlin.text.MatcherMatchResult:
+    public final java.util.List getGroupValues()
     public final kotlin.text.MatcherMatchResult$groups$1 getGroups()
     public static java.util.regex.MatchResult getMatchResult()
+kotlin.text.Regex$$InternalSyntheticLambda$13$1a88607e43e2a605dd25ef4eff409978dd7b4128ad2709345fcb2de7faea0079$0:
+    public final synthetic int f$2
 kotlin.text.Regex$Companion
+kotlin.text.Regex$findAll$2:
+    public static kotlin.text.MatchResult invoke()
 kotlin.text.Regex:
     public static final kotlin.text.Regex$Companion Companion
     static void <clinit>()
     public void <init>(java.util.regex.Pattern)
     public final boolean containsMatchIn(java.lang.CharSequence)
-    public static kotlin.text.MatchResult find()
+    public final kotlin.text.MatcherMatchResult find(java.lang.CharSequence)
+    public static kotlin.text.MatcherMatchResult find$default(kotlin.text.Regex,java.lang.String)
+    public static kotlin.sequences.Sequence findAll()
     public final java.lang.String getPattern()
     public final boolean matches(java.lang.CharSequence)
     public static java.lang.String replace()
     public static java.lang.String replace$1()
     public final java.util.List split(java.lang.String)
-kotlin.text.RegexKt
 kotlin.text.RegexOption:
     public static final synthetic kotlin.enums.EnumEntries $ENTRIES
     public static final enum kotlin.text.RegexOption CANON_EQ
@@ -72949,6 +73348,8 @@ kotlin.text.StringsKt__IndentKt:
     public static final kotlin.jvm.functions.Function1 getIndentFunction$StringsKt__IndentKt()
 kotlin.text.StringsKt__StringBuilderJVMKt:
     public static void clear(java.lang.StringBuilder)
+kotlin.text.StringsKt__StringNumberConversionsJVMKt:
+    public static java.lang.Float toFloatOrNull(java.lang.String)
 kotlin.text.StringsKt__StringNumberConversionsKt
 kotlin.text.StringsKt__StringsJVMKt:
     public static synthetic boolean endsWith$default(java.lang.String,java.lang.String)
@@ -73392,7 +73793,7 @@ kotlinx.coroutines.flow.DistinctFlowImpl:
 kotlinx.coroutines.flow.FlowKt:
     public static final kotlinx.coroutines.flow.ReadonlySharedFlow asSharedFlow(kotlinx.coroutines.flow.SharedFlowImpl)
     public static final kotlinx.coroutines.flow.ReadonlyStateFlow asStateFlow(kotlinx.coroutines.flow.StateFlowImpl)
-    public static final kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$combineUnsafe$FlowKt__ZipKt$3 combine(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.StateFlowImpl,kotlinx.coroutines.flow.StateFlowImpl,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.StateFlowImpl,kotlin.jvm.functions.Function6)
+    public static final kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$combineUnsafe$FlowKt__ZipKt$3 combine(kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function6)
     public static final kotlinx.coroutines.flow.Flow conflate(kotlinx.coroutines.flow.Flow)
     public static final void ensureActive(kotlinx.coroutines.flow.FlowCollector)
     public static final kotlinx.coroutines.flow.internal.ChannelFlowTransformLatest transformLatest(kotlinx.coroutines.flow.Flow,kotlin.jvm.functions.Function3)
@@ -73405,26 +73806,26 @@ kotlinx.coroutines.flow.FlowKt__DistinctKt$$InternalSyntheticLambda$1$02bc68759a
 kotlinx.coroutines.flow.FlowKt__DistinctKt
 kotlinx.coroutines.flow.FlowKt__LimitKt
 kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1:
-    public final java.lang.Object invoke$35()
+    public final java.lang.Object invoke$36()
 kotlinx.coroutines.flow.FlowKt__MergeKt:
     public static final int DEFAULT_CONCURRENCY
 kotlinx.coroutines.flow.FlowKt__ReduceKt
 kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$1:
     public int label
-    public static java.lang.Object invoke$36()
+    public static java.lang.Object invoke$37()
 kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2$WhenMappings
 kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2:
-    public final java.lang.Object invoke$37()
+    public final java.lang.Object invoke$38()
 kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 kotlinx.coroutines.flow.FlowKt__ShareKt
 kotlinx.coroutines.flow.FlowKt__TransformKt
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$combineUnsafe$FlowKt__ZipKt$1$2:
-    public final java.lang.Object invoke$38()
-kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$combineUnsafe$FlowKt__ZipKt$2$2:
-    public final java.lang.Object invoke$38()
+    public final java.lang.Object invoke$39()
 kotlinx.coroutines.flow.FlowKt__ZipKt$combine$$inlined$combineUnsafe$FlowKt__ZipKt$3$2:
-    public final java.lang.Object invoke$38()
+    public final java.lang.Object invoke$39()
+kotlinx.coroutines.flow.FlowKt__ZipKt$combine$1$1:
+    public final java.lang.Object invoke$39()
 kotlinx.coroutines.flow.FlowKt__ZipKt$nullArrayFactory$1
 kotlinx.coroutines.flow.FlowKt__ZipKt
 kotlinx.coroutines.flow.MutableSharedFlow:
@@ -73474,10 +73875,10 @@ kotlinx.coroutines.flow.StartedLazily$command$1
 kotlinx.coroutines.flow.StartedLazily:
     public final kotlinx.coroutines.flow.Flow command(kotlinx.coroutines.flow.internal.SubscriptionCountStateFlow)
 kotlinx.coroutines.flow.StartedWhileSubscribed$command$1:
-    public static java.lang.Object invoke$39()
+    public static java.lang.Object invoke$40()
 kotlinx.coroutines.flow.StartedWhileSubscribed$command$2:
     public int label
-    public final java.lang.Object invoke$37()
+    public final java.lang.Object invoke$38()
 kotlinx.coroutines.flow.StartedWhileSubscribed:
     public final long replayExpiration
     public final kotlinx.coroutines.flow.Flow command(kotlinx.coroutines.flow.internal.SubscriptionCountStateFlow)
@@ -73532,7 +73933,7 @@ kotlinx.coroutines.flow.internal.NoOpContinuation:
 kotlinx.coroutines.flow.internal.NullSurrogateKt:
     public static final kotlinx.coroutines.internal.Symbol DONE
 kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1:
-    public final java.lang.Object invoke$35()
+    public final java.lang.Object invoke$36()
 kotlinx.coroutines.flow.internal.SafeCollector_commonKt
 kotlinx.coroutines.flow.internal.StackFrameContinuation:
     public final java.lang.StackTraceElement getStackTraceElement()

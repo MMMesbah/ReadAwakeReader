@@ -13,9 +13,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BookEntity::class,
         ReadingSessionEntity::class,
         BookmarkEntity::class,
-        HighlightEntity::class
+        HighlightEntity::class,
+        PdfAnnotationEntity::class,
+        FlashcardEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(BookConverters::class)
@@ -24,6 +26,8 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
     abstract fun readingSessionDao(): ReadingSessionDao
     abstract fun bookmarkDao(): BookmarkDao
     abstract fun highlightDao(): HighlightDao
+    abstract fun pdfAnnotationDao(): PdfAnnotationDao
+    abstract fun flashcardDao(): FlashcardDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -97,6 +101,59 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `pdf_annotations` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `bookId` INTEGER NOT NULL,
+                        `pageIndex` INTEGER NOT NULL,
+                        `toolType` TEXT NOT NULL,
+                        `colorArgb` INTEGER NOT NULL,
+                        `strokeWidthNormalized` REAL NOT NULL,
+                        `pointsJson` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_pdf_annotations_bookId` ON `pdf_annotations` (`bookId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_pdf_annotations_bookId_pageIndex` ON `pdf_annotations` (`bookId`, `pageIndex`)"
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `flashcards` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `bookId` INTEGER,
+                        `deckName` TEXT NOT NULL,
+                        `front` TEXT NOT NULL,
+                        `back` TEXT NOT NULL,
+                        `repetitions` INTEGER NOT NULL,
+                        `intervalDays` INTEGER NOT NULL,
+                        `easeFactor` REAL NOT NULL,
+                        `nextReviewEpochDay` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_flashcards_bookId` ON `flashcards` (`bookId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_flashcards_deckName` ON `flashcards` (`deckName`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_flashcards_nextReviewEpochDay` ON `flashcards` (`nextReviewEpochDay`)"
+                )
+            }
+        }
+
         @Volatile
         private var instance: ReadAwakeDatabase? = null
 
@@ -107,7 +164,7 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
                     ReadAwakeDatabase::class.java,
                     "readawake_reader.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

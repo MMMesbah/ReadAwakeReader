@@ -2,11 +2,17 @@ package com.readawake.reader.data.repository
 
 import com.readawake.reader.data.local.BookmarkDao
 import com.readawake.reader.data.local.BookmarkEntity
+import com.readawake.reader.data.local.FlashcardDao
+import com.readawake.reader.data.local.FlashcardEntity
 import com.readawake.reader.data.local.HighlightColor
 import com.readawake.reader.data.local.HighlightDao
 import com.readawake.reader.data.local.HighlightEntity
+import com.readawake.reader.data.local.PdfAnnotationDao
+import com.readawake.reader.data.local.PdfAnnotationEntity
+import com.readawake.reader.data.local.PdfAnnotationTool
 import com.readawake.reader.data.local.ReadingSessionDao
 import com.readawake.reader.data.local.ReadingSessionEntity
+import com.readawake.reader.domain.RecallRating
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -103,9 +109,72 @@ class StudyRepositoryTest {
         }
     }
 
+    private class FakePdfAnnotationDao : PdfAnnotationDao {
+        private var nextId = 1L
+        private val items = MutableStateFlow<List<PdfAnnotationEntity>>(emptyList())
+
+        override fun observeAnnotationsForBook(bookId: Long): Flow<List<PdfAnnotationEntity>> =
+            items.map { list -> list.filter { it.bookId == bookId } }
+
+        override fun observeAnnotationsForPage(bookId: Long, pageIndex: Int): Flow<List<PdfAnnotationEntity>> =
+            items.map { list -> list.filter { it.bookId == bookId && it.pageIndex == pageIndex } }
+
+        override suspend fun insert(annotation: PdfAnnotationEntity): Long {
+            val id = nextId++
+            items.value = items.value + annotation.copy(id = id)
+            return id
+        }
+
+        override suspend fun deleteById(id: Long) {
+            items.value = items.value.filterNot { it.id == id }
+        }
+
+        override suspend fun deleteAllForPage(bookId: Long, pageIndex: Int) {
+            items.value = items.value.filterNot { it.bookId == bookId && it.pageIndex == pageIndex }
+        }
+    }
+
+    private class FakeFlashcardDao : FlashcardDao {
+        private var nextId = 1L
+        private val items = MutableStateFlow<List<FlashcardEntity>>(emptyList())
+
+        override fun observeAllFlashcards(): Flow<List<FlashcardEntity>> = items
+
+        override fun observeFlashcardsForDeck(deckName: String): Flow<List<FlashcardEntity>> =
+            items.map { list -> list.filter { it.deckName == deckName } }
+
+        override fun observeDueFlashcards(todayEpochDay: Long): Flow<List<FlashcardEntity>> =
+            items.map { list -> list.filter { it.nextReviewEpochDay <= todayEpochDay } }
+
+        override suspend fun getById(id: Long): FlashcardEntity? =
+            items.value.firstOrNull { it.id == id }
+
+        override suspend fun insert(flashcard: FlashcardEntity): Long {
+            val id = nextId++
+            items.value = items.value + flashcard.copy(id = id)
+            return id
+        }
+
+        override suspend fun update(flashcard: FlashcardEntity) {
+            items.value = items.value.map { if (it.id == flashcard.id) flashcard else it }
+        }
+
+        override suspend fun deleteById(id: Long) {
+            items.value = items.value.filterNot { it.id == id }
+        }
+    }
+
+    private fun createRepo() = StudyRepository(
+        FakeBookmarkDao(),
+        FakeSessionDao(),
+        FakeHighlightDao(),
+        FakePdfAnnotationDao(),
+        FakeFlashcardDao()
+    )
+
     @Test
     fun bookmarkToggleUpsertNoteEditAndDeleteWorkCorrectly() = runTest {
-        val repo = StudyRepository(FakeBookmarkDao(), FakeSessionDao(), FakeHighlightDao())
+        val repo = createRepo()
 
         assertTrue(repo.toggleBookmark(bookId = 7L, pageIndex = 3, chapterTitle = "Chapter 4"))
         var list = repo.observeBookmarksForBook(7L).first()
@@ -127,7 +196,7 @@ class StudyRepositoryTest {
 
     @Test
     fun highlightAddUpdateAndDeleteWorkCorrectly() = runTest {
-        val repo = StudyRepository(FakeBookmarkDao(), FakeSessionDao(), FakeHighlightDao())
+        val repo = createRepo()
 
         val id = repo.addHighlight(
             bookId = 5L,
@@ -155,7 +224,7 @@ class StudyRepositoryTest {
 
     @Test
     fun recordReadingSessionSkipsZeroDurationAndStoresPositiveSessions() = runTest {
-        val repo = StudyRepository(FakeBookmarkDao(), FakeSessionDao(), FakeHighlightDao())
+        val repo = createRepo()
 
         repo.recordReadingSession(bookId = 1L, durationSeconds = 0L, pagesRead = 0, epochDay = 20500L)
         assertEquals(0, repo.observeAllSessions().first().size)
@@ -165,5 +234,60 @@ class StudyRepositoryTest {
         assertEquals(1, sessions.size)
         assertEquals(180L, sessions[0].durationSeconds)
         assertEquals(4, sessions[0].pagesRead)
+    }
+
+    @Test
+    fun pdfAnnotationAddDeleteAndRestoreWorkCorrectly() = runTest {
+        val repo = createRepo()
+
+        val saved = repo.addPdfAnnotation(
+            bookId = 3L,
+            pageIndex = 2,
+            toolType = PdfAnnotationTool.ARROW,
+            colorArgb = 0xFFE53935L,
+            strokeWidthNormalized = 0.008f,
+            pointsJson = "[[0.1000,0.2000],[0.5000,0.6000]]"
+        )
+        assertEquals(1, repo.observeAnnotationsForBook(3L).first().size)
+
+        repo.deletePdfAnnotation(saved.id)
+        assertEquals(0, repo.observeAnnotationsForBook(3L).first().size)
+
+        val restored = repo.restorePdfAnnotation(saved)
+        assertTrue(restored.id != saved.id)
+        assertEquals(1, repo.observeAnnotationsForBook(3L).first().size)
+    }
+
+    @Test
+    fun flashcardCreateUpdateSm2ReviewAndDeleteWorkCorrectly() = runTest {
+        val repo = createRepo()
+        val today = 20_000L
+
+        val cardId = repo.createFlashcard(
+            deckName = "  Anatomy  ",
+            front = "  Cranial nerve X?  ",
+            back = "  Vagus nerve  ",
+            bookId = null,
+            todayEpochDay = today
+        )
+
+        var cards = repo.observeAllFlashcards().first()
+        assertEquals(1, cards.size)
+        assertEquals("Anatomy", cards[0].deckName)
+        assertEquals("Cranial nerve X?", cards[0].front)
+        assertEquals("Vagus nerve", cards[0].back)
+
+        val reviewed = repo.reviewFlashcard(cards[0], RecallRating.MEDIUM, todayEpochDay = today)
+        assertEquals(1, reviewed.repetitions)
+        assertEquals(1, reviewed.intervalDays)
+        assertEquals(today + 1L, reviewed.nextReviewEpochDay)
+
+        repo.updateFlashcardContent(reviewed, "Biology", "CN X?", "Vagus")
+        cards = repo.observeAllFlashcards().first()
+        assertEquals("Biology", cards[0].deckName)
+        assertEquals("CN X?", cards[0].front)
+
+        repo.deleteFlashcard(cardId)
+        assertEquals(0, repo.observeAllFlashcards().first().size)
     }
 }

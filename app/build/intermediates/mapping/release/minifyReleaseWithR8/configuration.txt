@@ -162,6 +162,8 @@
 -keepclassmembers class * implements com.readawake.reader.data.local.ReadingSessionDao { *; }
 -keepclassmembers class * implements com.readawake.reader.data.local.BookmarkDao { *; }
 -keepclassmembers class * implements com.readawake.reader.data.local.HighlightDao { *; }
+-keepclassmembers class * implements com.readawake.reader.data.local.PdfAnnotationDao { *; }
+-keepclassmembers class * implements com.readawake.reader.data.local.FlashcardDao { *; }
 
 # DataStore Preferences
 -keep class androidx.datastore.** { *; }

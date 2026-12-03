@@ -11,13 +11,17 @@ import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.BookmarkEntity
 import com.readawake.reader.data.local.HighlightColor
 import com.readawake.reader.data.local.HighlightEntity
+import com.readawake.reader.data.local.PdfAnnotationEntity
+import com.readawake.reader.data.local.PdfAnnotationTool
 import com.readawake.reader.data.preferences.ReaderSettings
 import com.readawake.reader.data.preferences.ReadingRulerStyle
 import com.readawake.reader.data.preferences.ReadingTheme
 import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.StudyRepository
+import com.readawake.reader.domain.NormalizedPoint
 import com.readawake.reader.domain.PageJumpHistory
+import com.readawake.reader.domain.PdfAnnotationCodec
 import com.readawake.reader.domain.ReadingProgressCalculator
 import com.readawake.reader.engine.epub.EpubBook
 import com.readawake.reader.engine.pdf.PdfDocumentController
@@ -59,7 +63,9 @@ data class ReaderUiState(
     val initialScrollIndex: Int = 0,
     val initialScrollOffset: Int = 0,
     val canJumpBack: Boolean = false,
-    val canJumpForward: Boolean = false
+    val canJumpForward: Boolean = false,
+    val canUndoAnnotation: Boolean = false,
+    val canRedoAnnotation: Boolean = false
 )
 
 sealed interface ReaderNoticeEvent {
@@ -102,6 +108,22 @@ class ReaderViewModel(
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = emptyList()
         )
+
+    val pdfAnnotations: StateFlow<List<PdfAnnotationEntity>> = studyRepository
+        .observeAnnotationsForBook(bookId)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = emptyList()
+        )
+
+    private sealed interface PdfAnnotationCommand {
+        data class Added(val entity: PdfAnnotationEntity) : PdfAnnotationCommand
+        data class Erased(val entity: PdfAnnotationEntity) : PdfAnnotationCommand
+    }
+
+    private val annotationUndoStack = ArrayDeque<PdfAnnotationCommand>()
+    private val annotationRedoStack = ArrayDeque<PdfAnnotationCommand>()
 
     private val ttsController = ReaderTtsController(application)
     val ttsState: StateFlow<TtsUiState> = ttsController.uiState
@@ -480,6 +502,104 @@ class ReaderViewModel(
         viewModelScope.launch {
             studyRepository.deleteHighlight(highlightId)
             _notices.emit(ReaderNoticeEvent.Message("Highlight deleted"))
+        }
+    }
+
+    // --- PDF Annotations & Flashcards ---
+
+    fun commitPdfAnnotation(
+        pageIndex: Int,
+        toolType: PdfAnnotationTool,
+        colorArgb: Long,
+        strokeWidthNormalized: Float,
+        points: List<NormalizedPoint>
+    ) {
+        if (points.isEmpty()) return
+        val pointsJson = PdfAnnotationCodec.encodePoints(points)
+        viewModelScope.launch {
+            val saved = studyRepository.addPdfAnnotation(
+                bookId = bookId,
+                pageIndex = pageIndex,
+                toolType = toolType,
+                colorArgb = colorArgb,
+                strokeWidthNormalized = strokeWidthNormalized,
+                pointsJson = pointsJson
+            )
+            annotationUndoStack.addLast(PdfAnnotationCommand.Added(saved))
+            annotationRedoStack.clear()
+            syncAnnotationHistoryFlags()
+        }
+    }
+
+    fun erasePdfAnnotation(annotation: PdfAnnotationEntity) {
+        viewModelScope.launch {
+            studyRepository.deletePdfAnnotation(annotation.id)
+            annotationUndoStack.addLast(PdfAnnotationCommand.Erased(annotation))
+            annotationRedoStack.clear()
+            syncAnnotationHistoryFlags()
+        }
+    }
+
+    fun undoPdfAnnotation() {
+        val command = annotationUndoStack.removeLastOrNull() ?: return
+        viewModelScope.launch {
+            when (command) {
+                is PdfAnnotationCommand.Added -> {
+                    studyRepository.deletePdfAnnotation(command.entity.id)
+                    annotationRedoStack.addLast(command)
+                }
+                is PdfAnnotationCommand.Erased -> {
+                    val restored = studyRepository.restorePdfAnnotation(command.entity)
+                    annotationRedoStack.addLast(PdfAnnotationCommand.Erased(restored))
+                }
+            }
+            syncAnnotationHistoryFlags()
+        }
+    }
+
+    fun redoPdfAnnotation() {
+        val command = annotationRedoStack.removeLastOrNull() ?: return
+        viewModelScope.launch {
+            when (command) {
+                is PdfAnnotationCommand.Added -> {
+                    val restored = studyRepository.restorePdfAnnotation(command.entity)
+                    annotationUndoStack.addLast(PdfAnnotationCommand.Added(restored))
+                }
+                is PdfAnnotationCommand.Erased -> {
+                    studyRepository.deletePdfAnnotation(command.entity.id)
+                    annotationUndoStack.addLast(command)
+                }
+            }
+            syncAnnotationHistoryFlags()
+        }
+    }
+
+    private fun syncAnnotationHistoryFlags() {
+        _uiState.update {
+            it.copy(
+                canUndoAnnotation = annotationUndoStack.isNotEmpty(),
+                canRedoAnnotation = annotationRedoStack.isNotEmpty()
+            )
+        }
+    }
+
+    fun createFlashcardFromReader(
+        deckName: String,
+        front: String,
+        back: String
+    ) {
+        if (front.isBlank() || back.isBlank()) return
+        viewModelScope.launch {
+            val targetDeck = deckName.trim().ifEmpty {
+                _uiState.value.book?.title ?: "General Study"
+            }
+            studyRepository.createFlashcard(
+                deckName = targetDeck,
+                front = front,
+                back = back,
+                bookId = bookId
+            )
+            _notices.emit(ReaderNoticeEvent.Message("Flashcard added to \"$targetDeck\""))
         }
     }
 

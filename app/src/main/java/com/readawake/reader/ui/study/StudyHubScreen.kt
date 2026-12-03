@@ -2,6 +2,8 @@ package com.readawake.reader.ui.study
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -31,8 +33,10 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AutoAwesomeMotion
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,12 +48,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +74,7 @@ import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.HighlightColor
 import com.readawake.reader.domain.StudyHubItem
 import com.readawake.reader.domain.StudyHubTypeFilter
+import com.readawake.reader.ui.flashcards.FlashcardEditorDialog
 import com.readawake.reader.ui.theme.toBackgroundColor
 import com.readawake.reader.ui.theme.toSwatchColor
 import java.text.DateFormat
@@ -76,20 +85,71 @@ import java.util.Date
 fun StudyHubScreen(
     viewModel: StudyHubViewModel,
     onNavigateBack: () -> Unit,
-    onOpenBookAtLocation: (bookId: Long, pageOrChapterIndex: Int) -> Unit
+    onOpenBookAtLocation: (bookId: Long, pageOrChapterIndex: Int) -> Unit,
+    onOpenFlashcards: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val isSystemDark = isSystemInDarkTheme()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     var bookMenuExpanded by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<StudyHubItem?>(null) }
+    var flashcardSourceItem by remember { mutableStateOf<StudyHubItem?>(null) }
+    var showExportDialog by remember { mutableStateOf(false) }
+    var pendingExportFormat by remember { mutableStateOf(StudyExportFormat.MARKDOWN) }
+    var pendingExportScope by remember { mutableStateOf(StudyExportScope.CURRENT_VIEW) }
+
+    val markdownExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(StudyExportFormat.MARKDOWN.mimeType)
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportStudySheetToUri(
+                contentResolver = context.contentResolver,
+                uri = uri,
+                format = StudyExportFormat.MARKDOWN,
+                scope = pendingExportScope
+            )
+        }
+    }
+    val plainTextExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(StudyExportFormat.PLAIN_TEXT.mimeType)
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportStudySheetToUri(
+                contentResolver = context.contentResolver,
+                uri = uri,
+                format = StudyExportFormat.PLAIN_TEXT,
+                scope = pendingExportScope
+            )
+        }
+    }
+    val pdfExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(StudyExportFormat.PDF.mimeType)
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportStudySheetToUri(
+                contentResolver = context.contentResolver,
+                uri = uri,
+                format = StudyExportFormat.PDF,
+                scope = pendingExportScope
+            )
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { message ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
 
     val selectedBookLabel = remember(uiState.selectedBookId, uiState.availableBooks) {
         uiState.availableBooks.firstOrNull { it.id == uiState.selectedBookId }?.title ?: "All Books"
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -111,6 +171,28 @@ fun StudyHubScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenFlashcards) {
+                        Icon(
+                            imageVector = Icons.Outlined.Style,
+                            contentDescription = "Flashcards"
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            pendingExportScope = if (uiState.items.isNotEmpty()) {
+                                StudyExportScope.CURRENT_VIEW
+                            } else {
+                                StudyExportScope.ALL_BOOKS
+                            }
+                            showExportDialog = true
+                        },
+                        enabled = uiState.totalCount > 0
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Download,
+                            contentDescription = "Export Study Sheet"
+                        )
+                    }
                     TextButton(onClick = viewModel::toggleSortOrder) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.Sort,
@@ -286,6 +368,7 @@ fun StudyHubScreen(
                             onClick = {
                                 onOpenBookAtLocation(item.bookId, item.pageOrChapterIndex)
                             },
+                            onTurnIntoFlashcard = { flashcardSourceItem = item },
                             onEditNote = { editingItem = item },
                             onShare = { shareStudyItem(context, item) },
                             onDelete = { viewModel.deleteItem(item) }
@@ -308,6 +391,73 @@ fun StudyHubScreen(
             }
         )
     }
+
+    val pendingCardSource = flashcardSourceItem
+    if (pendingCardSource != null) {
+        val unitLabel = if (pendingCardSource.bookFormat == BookFormat.EPUB) "Chapter" else "Page"
+        val locLabel = "$unitLabel ${pendingCardSource.pageOrChapterIndex + 1}"
+        val initialFront = when (pendingCardSource) {
+            is StudyHubItem.HighlightItem -> pendingCardSource.highlight.selectedText.trim()
+            is StudyHubItem.BookmarkItem -> {
+                val heading = pendingCardSource.bookmark.chapterTitle.ifBlank { pendingCardSource.bookTitle }
+                if (pendingCardSource.note.isNotBlank()) {
+                    "$heading ($locLabel)"
+                } else {
+                    "Key concept: $heading ($locLabel)"
+                }
+            }
+        }
+        val initialBack = pendingCardSource.note.trim()
+        val decks = (listOf(pendingCardSource.bookTitle) + uiState.availableDecks).distinct()
+
+        FlashcardEditorDialog(
+            title = "Turn into Flashcard",
+            initialDeck = pendingCardSource.bookTitle,
+            initialFront = initialFront,
+            initialBack = initialBack,
+            suggestedDecks = decks,
+            onDismiss = { flashcardSourceItem = null },
+            onSave = { deckName, front, back ->
+                viewModel.turnIntoFlashcard(
+                    bookId = pendingCardSource.bookId,
+                    deckName = deckName,
+                    front = front,
+                    back = back
+                )
+                flashcardSourceItem = null
+            }
+        )
+    }
+
+    if (showExportDialog) {
+        StudyExportDialog(
+            filteredCount = uiState.items.size,
+            allCount = uiState.allItems.size,
+            selectedFormat = pendingExportFormat,
+            selectedScope = pendingExportScope,
+            onSelectFormat = { pendingExportFormat = it },
+            onSelectScope = { pendingExportScope = it },
+            onDismiss = { showExportDialog = false },
+            onConfirmExport = {
+                showExportDialog = false
+                val baseName = if (pendingExportScope == StudyExportScope.CURRENT_VIEW && uiState.selectedBookId != null) {
+                    selectedBookLabel
+                } else {
+                    "ReadAwake_Study_Notes"
+                }
+                val safeName = baseName
+                    .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+                    .trim('_')
+                    .ifEmpty { "ReadAwake_Study_Notes" }
+                val fileName = "${safeName}.${pendingExportFormat.extension}"
+                when (pendingExportFormat) {
+                    StudyExportFormat.MARKDOWN -> markdownExportLauncher.launch(fileName)
+                    StudyExportFormat.PLAIN_TEXT -> plainTextExportLauncher.launch(fileName)
+                    StudyExportFormat.PDF -> pdfExportLauncher.launch(fileName)
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -315,6 +465,7 @@ private fun StudyHubItemCard(
     item: StudyHubItem,
     isDark: Boolean,
     onClick: () -> Unit,
+    onTurnIntoFlashcard: () -> Unit,
     onEditNote: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit
@@ -392,6 +543,13 @@ private fun StudyHubItemCard(
 
                 Spacer(modifier = Modifier.weight(1f))
 
+                IconButton(onClick = onTurnIntoFlashcard, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.Style,
+                        contentDescription = "Turn into Flashcard",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
                 IconButton(onClick = onEditNote, modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
@@ -498,6 +656,127 @@ private fun EditStudyNoteDialog(
         confirmButton = {
             TextButton(onClick = { onSave(noteText) }) {
                 Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun StudyExportDialog(
+    filteredCount: Int,
+    allCount: Int,
+    selectedFormat: StudyExportFormat,
+    selectedScope: StudyExportScope,
+    onSelectFormat: (StudyExportFormat) -> Unit,
+    onSelectScope: (StudyExportScope) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirmExport: () -> Unit
+) {
+    val activeCount = if (selectedScope == StudyExportScope.CURRENT_VIEW) filteredCount else allCount
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Export Study Sheet") },
+        text = {
+            Column {
+                Text(
+                    text = "Scope",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = filteredCount > 0) {
+                            onSelectScope(StudyExportScope.CURRENT_VIEW)
+                        }
+                        .padding(vertical = 2.dp)
+                ) {
+                    RadioButton(
+                        selected = selectedScope == StudyExportScope.CURRENT_VIEW,
+                        enabled = filteredCount > 0,
+                        onClick = { onSelectScope(StudyExportScope.CURRENT_VIEW) }
+                    )
+                    Text(
+                        text = "Current view ($filteredCount items)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (filteredCount > 0) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        }
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onSelectScope(StudyExportScope.ALL_BOOKS) }
+                        .padding(vertical = 2.dp)
+                ) {
+                    RadioButton(
+                        selected = selectedScope == StudyExportScope.ALL_BOOKS,
+                        onClick = { onSelectScope(StudyExportScope.ALL_BOOKS) }
+                    )
+                    Text(
+                        text = "All books & notes ($allCount items)",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Format",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+
+                StudyExportFormat.entries.forEach { format ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onSelectFormat(format) }
+                            .padding(vertical = 2.dp)
+                    ) {
+                        RadioButton(
+                            selected = selectedFormat == format,
+                            onClick = { onSelectFormat(format) }
+                        )
+                        Column {
+                            Text(
+                                text = format.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = format.description,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirmExport,
+                enabled = activeCount > 0
+            ) {
+                Text("Save File")
             }
         },
         dismissButton = {

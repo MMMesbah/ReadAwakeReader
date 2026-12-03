@@ -42,6 +42,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.readawake.reader.data.local.PdfAnnotationEntity
+import com.readawake.reader.data.local.PdfAnnotationTool
+import com.readawake.reader.domain.NormalizedPoint
 import com.readawake.reader.engine.pdf.PdfDocumentController
 import com.readawake.reader.ui.theme.ReadingPalette
 import com.readawake.reader.ui.theme.pdfColorFilterFor
@@ -54,6 +57,13 @@ fun PdfReaderContent(
     pageCount: Int,
     listState: LazyListState,
     palette: ReadingPalette,
+    annotations: List<PdfAnnotationEntity>,
+    isAnnotating: Boolean,
+    selectedTool: PdfDrawToolOption,
+    selectedColorArgb: Long,
+    strokeWidthNormalized: Float,
+    onCommitStroke: (pageIndex: Int, tool: PdfAnnotationTool, points: List<NormalizedPoint>) -> Unit,
+    onEraseAnnotation: (PdfAnnotationEntity) -> Unit,
     onToggleControls: () -> Unit,
     onPositionChanged: (pageIndex: Int, scrollIndex: Int, scrollOffset: Int) -> Unit,
     modifier: Modifier = Modifier
@@ -66,6 +76,10 @@ fun PdfReaderContent(
 
     val targetRenderWidth = remember(viewportWidthPx) {
         (viewportWidthPx * 1.5f).roundToInt().coerceIn(720, 2048)
+    }
+
+    val annotationsByPage = remember(annotations) {
+        annotations.groupBy { it.pageIndex }
     }
 
     LaunchedEffect(listState, pageCount, targetRenderWidth) {
@@ -104,19 +118,21 @@ fun PdfReaderContent(
                 viewportHeightPx = size.height.coerceAtLeast(1)
                 panOffsetX = clampPanX(panOffsetX, zoomScale)
             }
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = { onToggleControls() },
-                    onDoubleTap = {
-                        if (zoomScale > 1.2f) {
-                            zoomScale = 1f
-                            panOffsetX = 0f
-                        } else {
-                            zoomScale = 2.2f
-                            panOffsetX = clampPanX(panOffsetX, zoomScale)
+            .pointerInput(isAnnotating) {
+                if (!isAnnotating) {
+                    detectTapGestures(
+                        onTap = { onToggleControls() },
+                        onDoubleTap = {
+                            if (zoomScale > 1.2f) {
+                                zoomScale = 1f
+                                panOffsetX = 0f
+                            } else {
+                                zoomScale = 2.2f
+                                panOffsetX = clampPanX(panOffsetX, zoomScale)
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
             .pointerInput(listState) {
                 awaitPointerEventScope {
@@ -141,8 +157,8 @@ fun PdfReaderContent(
                     }
                 }
             }
-            .pointerInput(zoomScale) {
-                if (zoomScale > 1.02f) {
+            .pointerInput(zoomScale, isAnnotating) {
+                if (!isAnnotating && zoomScale > 1.02f) {
                     detectHorizontalDragGestures { change, dragAmount ->
                         change.consume()
                         panOffsetX = clampPanX(panOffsetX + dragAmount, zoomScale)
@@ -152,6 +168,7 @@ fun PdfReaderContent(
     ) {
         LazyColumn(
             state = listState,
+            userScrollEnabled = !isAnnotating,
             contentPadding = PaddingValues(
                 top = zoomPaddingDp,
                 bottom = zoomPaddingDp,
@@ -177,7 +194,14 @@ fun PdfReaderContent(
                     pageIndex = pageIndex,
                     targetWidthPx = targetRenderWidth,
                     colorFilter = colorFilter,
-                    palette = palette
+                    palette = palette,
+                    pageAnnotations = annotationsByPage[pageIndex].orEmpty(),
+                    isAnnotating = isAnnotating,
+                    selectedTool = selectedTool,
+                    selectedColorArgb = selectedColorArgb,
+                    strokeWidthNormalized = strokeWidthNormalized,
+                    onCommitStroke = { tool, pts -> onCommitStroke(pageIndex, tool, pts) },
+                    onEraseAnnotation = onEraseAnnotation
                 )
             }
         }
@@ -211,7 +235,14 @@ private fun PdfPageCard(
     pageIndex: Int,
     targetWidthPx: Int,
     colorFilter: androidx.compose.ui.graphics.ColorFilter?,
-    palette: ReadingPalette
+    palette: ReadingPalette,
+    pageAnnotations: List<PdfAnnotationEntity>,
+    isAnnotating: Boolean,
+    selectedTool: PdfDrawToolOption,
+    selectedColorArgb: Long,
+    strokeWidthNormalized: Float,
+    onCommitStroke: (PdfAnnotationTool, List<NormalizedPoint>) -> Unit,
+    onEraseAnnotation: (PdfAnnotationEntity) -> Unit
 ) {
     val aspectRatio by produceState(initialValue = 0.707f, pageIndex) {
         value = controller.getPageDimension(pageIndex).aspectRatio.coerceIn(0.35f, 2.5f)
@@ -242,6 +273,16 @@ private fun PdfPageCard(
                 contentDescription = "Page ${pageIndex + 1}",
                 contentScale = ContentScale.FillWidth,
                 colorFilter = colorFilter,
+                modifier = Modifier.fillMaxSize()
+            )
+            PdfAnnotationCanvasOverlay(
+                annotations = pageAnnotations,
+                isAnnotating = isAnnotating,
+                selectedTool = selectedTool,
+                selectedColorArgb = selectedColorArgb,
+                strokeWidthNormalized = strokeWidthNormalized,
+                onCommitStroke = onCommitStroke,
+                onEraseAnnotation = onEraseAnnotation,
                 modifier = Modifier.fillMaxSize()
             )
         } else {

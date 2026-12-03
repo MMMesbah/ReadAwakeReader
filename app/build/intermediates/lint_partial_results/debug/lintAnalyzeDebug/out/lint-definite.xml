@@ -268,4 +268,204 @@
             endOffset="255"/>
     </incident>
 
+    <incident
+        id="UseKtx"
+        severity="warning"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?">
+        <fix-composite
+            description="Replace with the withTranslation extension function"
+            family="Replace with the withTranslation extension function"
+            robot="true"
+            independent="true">
+            <fix-replace
+                description="Replace with withTranslation(MARGIN + indent, y"
+                robot="true"
+                independent="true"
+                oldString="save("
+                replacement="withTranslation(MARGIN + indent, y"
+                reformat="value"
+                imports="androidx.core.graphics.withTranslation"
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="3555"
+                    endOffset="3560"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with ) {"
+                robot="true"
+                independent="true"
+                oldString=")"
+                replacement=") {"
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="3560"
+                    endOffset="3561"/>
+            </fix-replace>
+            <fix-replace
+                description="Delete &quot;                canvas.translate(MARGIN + indent, y)&#xA;&quot;"
+                robot="true"
+                independent="true"
+                oldString="                canvas.translate(MARGIN + indent, y)&#xA;"
+                replacement=""
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="3562"
+                    endOffset="3615"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with this"
+                robot="true"
+                independent="true"
+                oldString="canvas"
+                replacement="this"
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="3643"
+                    endOffset="3649"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with }"
+                robot="true"
+                independent="true"
+                oldString="canvas.restore()"
+                replacement="}"
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="3667"
+                    endOffset="3683"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with     "
+                robot="true"
+                independent="true"
+                oldString=""
+                replacement="    "
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="3615"
+                    endOffset="3615"/>
+            </fix-replace>
+        </fix-composite>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+            line="91"
+            column="17"
+            startOffset="3548"
+            endLine="91"
+            endColumn="30"
+            endOffset="3561"/>
+    </incident>
+
+    <incident
+        id="UseKtx"
+        severity="warning"
+        message="Use the KTX extension function `Canvas.withSave` instead?">
+        <fix-composite
+            description="Replace with the withSave extension function"
+            family="Replace with the withSave extension function"
+            robot="true"
+            independent="true">
+            <fix-replace
+                description="Replace with withSave"
+                robot="true"
+                independent="true"
+                oldString="save("
+                replacement="withSave"
+                reformat="value"
+                imports="androidx.core.graphics.withSave"
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="6854"
+                    endOffset="6859"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with  {"
+                robot="true"
+                independent="true"
+                oldString=")"
+                replacement=" {"
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="6859"
+                    endOffset="6860"/>
+            </fix-replace>
+            <fix-replace
+                description="Delete &quot;canvas.&quot;"
+                robot="true"
+                independent="true"
+                oldString="canvas."
+                replacement=""
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="6893"
+                    endOffset="6900"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with this"
+                robot="true"
+                independent="true"
+                oldString="canvas"
+                replacement="this"
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="6971"
+                    endOffset="6977"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with }"
+                robot="true"
+                independent="true"
+                oldString="canvas.restore()"
+                replacement="}"
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="7011"
+                    endOffset="7027"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with     "
+                robot="true"
+                independent="true"
+                oldString=""
+                replacement="    "
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="6861"
+                    endOffset="6861"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with     "
+                robot="true"
+                independent="true"
+                oldString=""
+                replacement="    "
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+                    startOffset="6927"
+                    endOffset="6927"/>
+            </fix-replace>
+        </fix-composite>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/readawake/reader/data/export/StudyPdfExporter.kt"
+            line="148"
+            column="33"
+            startOffset="6847"
+            endLine="148"
+            endColumn="46"
+            endOffset="6860"/>
+    </incident>
+
 </incidents>

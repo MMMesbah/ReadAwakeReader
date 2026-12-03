@@ -82,4 +82,67 @@ coroutines = "1.9.0"
    MavenCentral dependency, and connects to the library every time, which
    makes it more flexible but also much slower.
 
-0 errors, 13 warnings
+D:\Light apps\ReadAwakeReader\app\src\main\java\com\readawake\reader\data\export\StudyPdfExporter.kt:91: Warning: Use the KTX extension function Canvas.withTranslation instead? [UseKtx]
+                canvas.save()
+                ~~~~~~~~~~~~~
+D:\Light apps\ReadAwakeReader\app\src\main\java\com\readawake\reader\data\export\StudyPdfExporter.kt:148: Warning: Use the KTX extension function Canvas.withSave instead? [UseKtx]
+                                canvas.save()
+                                ~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling
+
+   ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+0 errors, 15 warnings

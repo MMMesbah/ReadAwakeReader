@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,7 +65,8 @@ fun BookmarksSheetContent(
     onJumpToBookmark: (BookmarkEntity) -> Unit,
     onSaveNoteForPage: (pageIndex: Int, chapterTitle: String, note: String) -> Unit,
     onUpdateBookmarkNote: (bookmarkId: Long, note: String) -> Unit,
-    onDeleteBookmark: (Long) -> Unit
+    onDeleteBookmark: (Long) -> Unit,
+    onTurnIntoFlashcard: (BookmarkEntity) -> Unit
 ) {
     val context = LocalContext.current
     var editingBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
@@ -160,6 +162,7 @@ fun BookmarksSheetContent(
                                 bookmark = bookmark
                             )
                         },
+                        onTurnIntoFlashcard = { onTurnIntoFlashcard(bookmark) },
                         onDelete = { onDeleteBookmark(bookmark.id) }
                     )
                 }
@@ -203,6 +206,7 @@ private fun BookmarkItemCard(
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onShare: () -> Unit,
+    onTurnIntoFlashcard: () -> Unit,
     onDelete: () -> Unit
 ) {
     val unit = if (isEpub) "Ch." else "Page"
@@ -265,6 +269,14 @@ private fun BookmarkItemCard(
                     Icon(
                         imageVector = Icons.Outlined.Share,
                         contentDescription = "Share bookmark",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = onTurnIntoFlashcard, modifier = Modifier.size(34.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.Style,
+                        contentDescription = "Turn into flashcard",
                         tint = palette.textSecondary,
                         modifier = Modifier.size(18.dp)
                     )

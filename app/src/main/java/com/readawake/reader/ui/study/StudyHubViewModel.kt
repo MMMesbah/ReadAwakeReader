@@ -1,27 +1,56 @@
 package com.readawake.reader.ui.study
 
+import android.content.ContentResolver
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.readawake.reader.data.export.StudyPdfExporter
 import com.readawake.reader.data.local.BookEntity
 import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.HighlightColor
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.StudyRepository
+import com.readawake.reader.domain.StudyExportFormatter
 import com.readawake.reader.domain.StudyHubFilterEngine
 import com.readawake.reader.domain.StudyHubItem
 import com.readawake.reader.domain.StudyHubTypeFilter
 import com.readawake.reader.domain.StudySortOrder
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class StudyExportFormat(
+    val label: String,
+    val description: String,
+    val mimeType: String,
+    val extension: String
+) {
+    MARKDOWN("Markdown (.md)", "Headings, quotes & notes for PKM apps", "text/markdown", "md"),
+    PLAIN_TEXT("Plain Text (.txt)", "Clean offline text study sheet", "text/plain", "txt"),
+    PDF("Printable PDF (.pdf)", "Formatted A4 study sheet ready to print", "application/pdf", "pdf")
+}
+
+enum class StudyExportScope {
+    CURRENT_VIEW,
+    ALL_BOOKS
+}
 
 data class StudyHubUiState(
     val items: List<StudyHubItem> = emptyList(),
+    val allItems: List<StudyHubItem> = emptyList(),
     val availableBooks: List<BookEntity> = emptyList(),
+    val availableDecks: List<String> = emptyList(),
     val totalCount: Int = 0,
     val searchQuery: String = "",
     val typeFilter: StudyHubTypeFilter = StudyHubTypeFilter.ALL,
@@ -59,12 +88,16 @@ class StudyHubViewModel(
         FilterCriteria(query, type, bookId, color, sort)
     }
 
+    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val events: SharedFlow<String> = _events.asSharedFlow()
+
     val uiState: StateFlow<StudyHubUiState> = combine(
         bookRepository.observeAllBooks(),
         studyRepository.observeAllBookmarks(),
         studyRepository.observeAllHighlights(),
+        studyRepository.observeAllFlashcards(),
         criteriaFlow
-    ) { books, bookmarks, highlights, criteria ->
+    ) { books, bookmarks, highlights, flashcards, criteria ->
         val bookMap = books.associateBy { it.id }
 
         val unified = buildList {
@@ -90,6 +123,15 @@ class StudyHubViewModel(
             }
         }
 
+        val sortedAll = StudyHubFilterEngine.filterAndSort(
+            items = unified,
+            query = "",
+            typeFilter = StudyHubTypeFilter.ALL,
+            selectedBookId = null,
+            selectedColor = null,
+            sortOrder = criteria.sort
+        )
+
         val filtered = StudyHubFilterEngine.filterAndSort(
             items = unified,
             query = criteria.query,
@@ -101,7 +143,9 @@ class StudyHubViewModel(
 
         StudyHubUiState(
             items = filtered,
+            allItems = sortedAll,
             availableBooks = books,
+            availableDecks = flashcards.map { it.deckName }.distinct().sorted(),
             totalCount = unified.size,
             searchQuery = criteria.query,
             typeFilter = criteria.type,
@@ -161,6 +205,101 @@ class StudyHubViewModel(
                 is StudyHubItem.HighlightItem ->
                     studyRepository.deleteHighlight(item.highlight.id)
             }
+        }
+    }
+
+    fun turnIntoFlashcard(
+        bookId: Long?,
+        deckName: String,
+        front: String,
+        back: String
+    ) {
+        viewModelScope.launch {
+            val cleanedDeck = deckName.trim().ifEmpty { "General Study" }
+            studyRepository.createFlashcard(
+                deckName = cleanedDeck,
+                front = front,
+                back = back,
+                bookId = bookId
+            )
+            _events.tryEmit("Flashcard added to \"$cleanedDeck\"")
+        }
+    }
+
+    fun exportStudySheetToUri(
+        contentResolver: ContentResolver,
+        uri: Uri,
+        format: StudyExportFormat,
+        scope: StudyExportScope
+    ) {
+        viewModelScope.launch {
+            val state = uiState.value
+            val exportItems = when (scope) {
+                StudyExportScope.CURRENT_VIEW -> state.items
+                StudyExportScope.ALL_BOOKS -> state.allItems
+            }
+            if (exportItems.isEmpty()) {
+                _events.tryEmit("Nothing to export for the selected scope.")
+                return@launch
+            }
+            val sheetTitle = when {
+                scope == StudyExportScope.ALL_BOOKS -> "ReadAwake Complete Study Notes"
+                state.selectedBookId != null -> {
+                    val bookTitle = state.availableBooks
+                        .firstOrNull { it.id == state.selectedBookId }
+                        ?.title ?: "Book"
+                    "$bookTitle — Study Notes"
+                }
+                else -> "ReadAwake Filtered Study Notes"
+            }
+            val exportedAtLabel = DateFormat.getDateTimeInstance(
+                DateFormat.MEDIUM,
+                DateFormat.SHORT
+            ).format(Date())
+
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val stream = contentResolver.openOutputStream(uri)
+                        ?: error("Unable to open destination file.")
+                    stream.use { output ->
+                        when (format) {
+                            StudyExportFormat.MARKDOWN -> {
+                                val md = StudyExportFormatter.formatStudySheetMarkdown(
+                                    title = sheetTitle,
+                                    items = exportItems,
+                                    exportedAtLabel = exportedAtLabel
+                                )
+                                output.write(md.toByteArray(Charsets.UTF_8))
+                            }
+                            StudyExportFormat.PLAIN_TEXT -> {
+                                val txt = StudyExportFormatter.formatStudySheetPlainText(
+                                    title = sheetTitle,
+                                    items = exportItems,
+                                    exportedAtLabel = exportedAtLabel
+                                )
+                                output.write(txt.toByteArray(Charsets.UTF_8))
+                            }
+                            StudyExportFormat.PDF -> {
+                                StudyPdfExporter.exportStudySheetPdf(
+                                    outputStream = output,
+                                    title = sheetTitle,
+                                    items = exportItems,
+                                    exportedAtLabel = exportedAtLabel
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            result.fold(
+                onSuccess = {
+                    _events.tryEmit("Exported ${exportItems.size} items as ${format.label}")
+                },
+                onFailure = { error ->
+                    _events.tryEmit("Export failed: ${error.localizedMessage ?: "Unknown error"}")
+                }
+            )
         }
     }
 

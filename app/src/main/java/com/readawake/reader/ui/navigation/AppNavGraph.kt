@@ -1,6 +1,7 @@
 package com.readawake.reader.ui.navigation
 
 import android.app.Application
+import android.net.Uri
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +14,9 @@ import androidx.navigation.navArgument
 import com.readawake.reader.AppContainer
 import com.readawake.reader.ui.bookshelf.BookshelfScreen
 import com.readawake.reader.ui.bookshelf.BookshelfViewModel
+import com.readawake.reader.ui.flashcards.FlashcardRevisionScreen
+import com.readawake.reader.ui.flashcards.FlashcardsScreen
+import com.readawake.reader.ui.flashcards.FlashcardsViewModel
 import com.readawake.reader.ui.reader.ReaderScreen
 import com.readawake.reader.ui.reader.ReaderViewModel
 import com.readawake.reader.ui.settings.SettingsScreen
@@ -27,9 +31,19 @@ object Routes {
     const val SETTINGS = "settings"
     const val STATISTICS = "statistics"
     const val STUDY_HUB = "study_hub"
+    const val FLASHCARDS = "flashcards"
+    const val FLASHCARD_REVIEW = "flashcards/review?deck={deck}&dueOnly={dueOnly}"
     const val READER = "reader/{bookId}?page={page}"
 
     fun readerRoute(bookId: Long, page: Int = -1): String = "reader/$bookId?page=$page"
+
+    fun flashcardReviewRoute(deckName: String?, dueOnly: Boolean): String {
+        return if (deckName.isNullOrBlank()) {
+            "flashcards/review?dueOnly=$dueOnly"
+        } else {
+            "flashcards/review?deck=${Uri.encode(deckName)}&dueOnly=$dueOnly"
+        }
+    }
 }
 
 @Composable
@@ -70,6 +84,9 @@ fun AppNavGraph(
                 onOpenStudyHub = {
                     navController.navigate(Routes.STUDY_HUB)
                 },
+                onOpenFlashcards = {
+                    navController.navigate(Routes.FLASHCARDS)
+                },
                 onOpenStatistics = {
                     navController.navigate(Routes.STATISTICS)
                 },
@@ -91,7 +108,56 @@ fun AppNavGraph(
                 onNavigateBack = { navController.popBackStack() },
                 onOpenBookAtLocation = { bookId, page ->
                     navController.navigate(Routes.readerRoute(bookId, page))
+                },
+                onOpenFlashcards = {
+                    navController.navigate(Routes.FLASHCARDS)
                 }
+            )
+        }
+
+        composable(Routes.FLASHCARDS) {
+            val vm: FlashcardsViewModel = viewModel(
+                factory = FlashcardsViewModel.Factory(
+                    bookRepository = container.bookRepository,
+                    studyRepository = container.studyRepository
+                )
+            )
+            FlashcardsScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onStartReview = { deckName, dueOnly ->
+                    navController.navigate(Routes.flashcardReviewRoute(deckName, dueOnly))
+                }
+            )
+        }
+
+        composable(
+            route = Routes.FLASHCARD_REVIEW,
+            arguments = listOf(
+                navArgument("deck") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("dueOnly") {
+                    type = NavType.BoolType
+                    defaultValue = true
+                }
+            )
+        ) { backStackEntry ->
+            val deckName = backStackEntry.arguments?.getString("deck")
+            val dueOnly = backStackEntry.arguments?.getBoolean("dueOnly") ?: true
+            val vm: FlashcardsViewModel = viewModel(
+                factory = FlashcardsViewModel.Factory(
+                    bookRepository = container.bookRepository,
+                    studyRepository = container.studyRepository
+                )
+            )
+            FlashcardRevisionScreen(
+                viewModel = vm,
+                deckName = deckName,
+                dueOnly = dueOnly,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

@@ -21,7 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -182,7 +184,7 @@ fun CreateHighlightSheetContent(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth()
@@ -218,7 +220,8 @@ fun EditHighlightSheetContent(
     palette: ReadingPalette,
     onDismiss: () -> Unit,
     onUpdate: (highlightId: Long, color: HighlightColor, note: String) -> Unit,
-    onDelete: (highlightId: Long) -> Unit
+    onDelete: (highlightId: Long) -> Unit,
+    onTurnIntoFlashcard: (HighlightEntity) -> Unit
 ) {
     var selectedColor by remember(highlight.id) { mutableStateOf(highlight.colorKey) }
     var noteText by remember(highlight.id) { mutableStateOf(highlight.note) }
@@ -293,7 +296,21 @@ fun EditHighlightSheetContent(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+        FilledTonalButton(
+            onClick = { onTurnIntoFlashcard(highlight.copy(colorKey = selectedColor, note = noteText)) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Style,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Turn into Flashcard")
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth()
