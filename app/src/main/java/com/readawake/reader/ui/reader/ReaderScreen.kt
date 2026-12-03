@@ -4,7 +4,6 @@ import android.app.Activity
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.WindowManager
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -15,8 +14,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +36,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +50,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.Close
@@ -56,12 +61,15 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FindInPage
+import androidx.compose.material.icons.outlined.FitScreen
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -99,6 +107,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -118,9 +127,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readawake.reader.data.local.BookFormat
+import com.readawake.reader.data.local.BookmarkEntity
 import com.readawake.reader.data.local.HighlightEntity
 import com.readawake.reader.data.preferences.ReaderSettings
 import com.readawake.reader.data.preferences.ReadingTheme
+import com.readawake.reader.domain.PdfFitMode
+import com.readawake.reader.domain.PdfRotation
+import com.readawake.reader.domain.PdfScrollMode
 import com.readawake.reader.domain.ReadingProgressCalculator
 import com.readawake.reader.engine.tts.AccelerometerShakeMonitor
 import com.readawake.reader.engine.tts.TtsPlaybackState
@@ -171,6 +184,9 @@ fun ReaderScreen(
     var selectedDrawTool by remember { mutableStateOf(PdfDrawToolOption.PEN) }
     var selectedDrawColorArgb by remember { mutableLongStateOf(PdfAnnotationSwatches.first()) }
     var strokeWidthNormalized by remember { mutableFloatStateOf(0.006f) }
+    var isStudyWorkspaceOpen by rememberSaveable { mutableStateOf(false) }
+    var workspaceSplitFraction by rememberSaveable { mutableFloatStateOf(0.62f) }
+    var portraitWorkspaceExpanded by rememberSaveable { mutableStateOf(false) }
     var isAutoScrollBarVisible by remember { mutableStateOf(false) }
     var isAutoScrolling by remember { mutableStateOf(false) }
     var viewportHeightPx by remember { mutableIntStateOf(1600) }
@@ -320,6 +336,15 @@ fun ReaderScreen(
         }
         else -> null
     }
+    val pdfPagerState: PagerState? = when (doc) {
+        is LoadedDocument.Pdf -> key(bookId, doc.pageCount) {
+            rememberPagerState(
+                initialPage = uiState.initialScrollIndex.coerceIn(0, (doc.pageCount - 1).coerceAtLeast(0)),
+                pageCount = { doc.pageCount }
+            )
+        }
+        else -> null
+    }
 
     fun jumpToPageOrChapter(targetIndex: Int, recordInHistory: Boolean = true) {
         val clamped = ReadingProgressCalculator.clampPageIndex(targetIndex, uiState.totalPages)
@@ -329,7 +354,11 @@ fun ReaderScreen(
         when (doc) {
             is LoadedDocument.Pdf -> {
                 coroutineScope.launch {
-                    activeListState?.scrollToItem(clamped)
+                    if (settings.pdfScrollMode == PdfScrollMode.SINGLE_PAGE) {
+                        pdfPagerState?.scrollToPage(clamped)
+                    } else {
+                        activeListState?.scrollToItem(clamped)
+                    }
                 }
             }
             is LoadedDocument.Epub -> {
@@ -349,6 +378,8 @@ fun ReaderScreen(
     val latestVolumePagingEnabled by rememberUpdatedState(settings.volumeKeyPaging)
     val latestDoc by rememberUpdatedState(doc)
     val latestActiveListState by rememberUpdatedState(activeListState)
+    val latestPdfPagerState by rememberUpdatedState(pdfPagerState)
+    val latestPdfScrollMode by rememberUpdatedState(settings.pdfScrollMode)
     val latestCurrentPage by rememberUpdatedState(uiState.currentPage)
     val latestTotalPages by rememberUpdatedState(uiState.totalPages)
     val latestViewportHeight by rememberUpdatedState(viewportHeightPx)
@@ -375,7 +406,11 @@ fun ReaderScreen(
                                         } else {
                                             (latestCurrentPage - 1).coerceAtLeast(0)
                                         }
-                                        listState.animateScrollToItem(next)
+                                        if (latestPdfScrollMode == PdfScrollMode.SINGLE_PAGE) {
+                                            latestPdfPagerState?.animateScrollToPage(next)
+                                        } else {
+                                            listState.animateScrollToItem(next)
+                                        }
                                     }
                                     is LoadedDocument.Epub -> {
                                         val step = latestViewportHeight * 0.85f
@@ -472,12 +507,24 @@ fun ReaderScreen(
             }
         }
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .background(palette.background)
-                .onSizeChanged { viewportHeightPx = it.height.coerceAtLeast(1) }
         ) {
+            val isWideWorkspace = maxWidth >= 600.dp
+            val totalContainerWidthPx = with(density) { maxWidth.toPx().coerceAtLeast(1f) }
+            val showSideSplitPane = isWideWorkspace && isStudyWorkspaceOpen
+            val showPortraitNotesOverlay = !isWideWorkspace && isStudyWorkspaceOpen
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .weight(if (showSideSplitPane) workspaceSplitFraction else 1f)
+                        .fillMaxHeight()
+                        .background(palette.background)
+                        .onSizeChanged { viewportHeightPx = it.height.coerceAtLeast(1) }
+                ) {
             when (doc) {
                 LoadedDocument.Loading -> {
                     Column(
@@ -519,11 +566,17 @@ fun ReaderScreen(
                     }
                 }
                 is LoadedDocument.Pdf -> {
-                    if (activeListState != null) {
+                    if (activeListState != null && pdfPagerState != null) {
                         PdfReaderContent(
                             controller = doc.controller,
                             pageCount = doc.pageCount,
                             listState = activeListState,
+                            pagerState = pdfPagerState,
+                            fitMode = settings.pdfFitMode,
+                            scrollMode = settings.pdfScrollMode,
+                            rotation = uiState.pdfRotation,
+                            initialZoomScale = uiState.initialPdfZoom,
+                            controlsVisible = controlsVisible,
                             palette = palette,
                             annotations = pdfAnnotations,
                             isAnnotating = isPdfAnnotating,
@@ -540,6 +593,7 @@ fun ReaderScreen(
                                 )
                             },
                             onEraseAnnotation = viewModel::erasePdfAnnotation,
+                            onZoomScaleCommitted = viewModel::onPdfZoomChanged,
                             onToggleControls = {
                                 controlsVisible = !controlsVisible
                                 if (!controlsVisible) {
@@ -690,7 +744,7 @@ fun ReaderScreen(
             }
 
             // Sleek On-Screen Brightness HUD Indicator
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = showBrightnessHud,
                 enter = fadeIn(),
                 exit = fadeOut(),
@@ -703,7 +757,7 @@ fun ReaderScreen(
             }
 
             // Top Reader Bar
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = controlsVisible,
                 enter = slideInVertically { -it } + fadeIn(),
                 exit = slideOutVertically { -it } + fadeOut(),
@@ -713,12 +767,14 @@ fun ReaderScreen(
                     title = uiState.book?.title ?: "Reader",
                     isEpub = isEpub,
                     isBookmarked = isCurrentBookmarked,
+                    isWorkspaceOpen = isStudyWorkspaceOpen,
                     palette = palette,
                     onBack = {
                         viewModel.onReaderPausedAndFlush()
                         onNavigateBack()
                     },
                     onToggleBookmark = viewModel::toggleBookmarkAtCurrentPage,
+                    onToggleStudyWorkspace = { isStudyWorkspaceOpen = !isStudyWorkspaceOpen },
                     onOpenBookmarksSheet = { showBookmarksSheet = true },
                     onOpenToc = {
                         coroutineScope.launch { drawerState.open() }
@@ -727,9 +783,45 @@ fun ReaderScreen(
                 )
             }
 
+            // Quick PDF View Controls Pill (Fit / Scroll / Rotate 90° CW)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isPdf && controlsVisible && !showThemeQuickBar,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 64.dp, end = 14.dp)
+            ) {
+                PdfQuickControlsPill(
+                    fitMode = settings.pdfFitMode,
+                    scrollMode = settings.pdfScrollMode,
+                    rotation = uiState.pdfRotation,
+                    palette = palette,
+                    onToggleFitMode = {
+                        val next = if (settings.pdfFitMode == PdfFitMode.FIT_WIDTH) {
+                            PdfFitMode.FIT_PAGE
+                        } else {
+                            PdfFitMode.FIT_WIDTH
+                        }
+                        viewModel.setPdfFitMode(next)
+                    },
+                    onToggleScrollMode = {
+                        val next = if (settings.pdfScrollMode == PdfScrollMode.CONTINUOUS) {
+                            PdfScrollMode.SINGLE_PAGE
+                        } else {
+                            PdfScrollMode.CONTINUOUS
+                        }
+                        viewModel.setPdfScrollMode(next)
+                    },
+                    onRotateClockwise = viewModel::rotatePdfClockwise
+                )
+            }
+
             // Compact PDF Back / Forward Jump History buttons
-            AnimatedVisibility(
-                visible = isPdf && controlsVisible && (uiState.canJumpBack || uiState.canJumpForward),
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isPdf && controlsVisible && !showThemeQuickBar &&
+                    (uiState.canJumpBack || uiState.canJumpForward),
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier
@@ -755,7 +847,7 @@ fun ReaderScreen(
             }
 
             // Instant 4-Theme Quick Switcher Bar
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = controlsVisible && showThemeQuickBar,
                 enter = fadeIn() + slideInVertically { -it / 2 },
                 exit = fadeOut() + slideOutVertically { -it / 2 },
@@ -778,7 +870,7 @@ fun ReaderScreen(
             }
 
             // Floating TTS Mini-Player
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = isTtsBarVisible,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
@@ -810,7 +902,7 @@ fun ReaderScreen(
             }
 
             // Floating Auto-Scroll Play/Pause & Speed Control
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = isAutoScrollBarVisible,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
@@ -837,8 +929,8 @@ fun ReaderScreen(
             }
 
             // Floating PDF Annotation Drawing Toolbar
-            AnimatedVisibility(
-                visible = isPdf && isPdfAnnotating && doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isPdf && isPdfAnnotating && !showPortraitNotesOverlay,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
                 modifier = Modifier
@@ -867,8 +959,9 @@ fun ReaderScreen(
             }
 
             // Bottom Scrub Bar & Controls
-            AnimatedVisibility(
-                visible = controlsVisible && doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
+            androidx.compose.animation.AnimatedVisibility(
+                visible = controlsVisible && !showPortraitNotesOverlay &&
+                    doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter)
@@ -917,6 +1010,55 @@ fun ReaderScreen(
                 )
             }
 
+            // Quick-Toggle Study Notes Panel (Portrait / Narrow Phone Overlay)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showPortraitNotesOverlay && doc !is LoadedDocument.Loading && doc !is LoadedDocument.Error,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .fillMaxHeight(if (portraitWorkspaceExpanded) 0.78f else 0.46f)
+                    .navigationBarsPadding()
+                    .imePadding()
+            ) {
+                StudyWorkspacePanel(
+                    isSidePane = false,
+                    isExpandedPortrait = portraitWorkspaceExpanded,
+                    onToggleExpandPortrait = { portraitWorkspaceExpanded = !portraitWorkspaceExpanded },
+                    onClose = { isStudyWorkspaceOpen = false },
+                    isEpub = isEpub,
+                    currentPage = uiState.currentPage,
+                    currentLocationLabel = viewModel.currentChapterOrPageLabel(),
+                    bookmarks = bookmarks,
+                    highlights = highlights,
+                    palette = palette,
+                    onSaveNoteForCurrentPage = { note ->
+                        viewModel.saveNoteForPage(
+                            pageIndex = uiState.currentPage,
+                            chapterTitle = viewModel.currentChapterOrPageLabel(),
+                            note = note
+                        )
+                    },
+                    onUpdateBookmarkNote = viewModel::updateBookmarkNote,
+                    onDeleteBookmark = viewModel::deleteBookmark,
+                    onJumpToLocation = { target -> jumpToPageOrChapter(target, recordInHistory = true) },
+                    onEditHighlight = { editingHighlight = it },
+                    onDeleteHighlight = viewModel::deleteHighlight,
+                    onTurnBookmarkToFlashcard = { bm ->
+                        pendingFlashcardDraft = buildBookmarkFlashcardDraft(
+                            bookmark = bm,
+                            isEpub = isEpub,
+                            fallbackBookTitle = uiState.book?.title ?: "Reading Note"
+                        )
+                    },
+                    onTurnHighlightToFlashcard = { hl ->
+                        pendingFlashcardDraft = hl.selectedText.trim() to hl.note.trim()
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
@@ -924,6 +1066,76 @@ fun ReaderScreen(
                     .navigationBarsPadding()
                     .padding(bottom = bottomOverlayOffset.coerceAtLeast(16.dp))
             )
+        }
+
+        // Side-by-Side Split-Screen Study Workspace (Tablet / Landscape >= 600.dp)
+        if (showSideSplitPane) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(12.dp)
+                    .fillMaxHeight()
+                    .background(palette.surface)
+                    .pointerInput(totalContainerWidthPx) {
+                        detectHorizontalDragGestures { change, dragAmount ->
+                            change.consume()
+                            val delta = dragAmount / totalContainerWidthPx
+                            workspaceSplitFraction = (workspaceSplitFraction + delta).coerceIn(0.40f, 0.78f)
+                        }
+                    }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(palette.divider)
+                )
+            }
+
+            StudyWorkspacePanel(
+                isSidePane = true,
+                isExpandedPortrait = false,
+                onToggleExpandPortrait = {},
+                onClose = { isStudyWorkspaceOpen = false },
+                isEpub = isEpub,
+                currentPage = uiState.currentPage,
+                currentLocationLabel = viewModel.currentChapterOrPageLabel(),
+                bookmarks = bookmarks,
+                highlights = highlights,
+                palette = palette,
+                onSaveNoteForCurrentPage = { note ->
+                    viewModel.saveNoteForPage(
+                        pageIndex = uiState.currentPage,
+                        chapterTitle = viewModel.currentChapterOrPageLabel(),
+                        note = note
+                    )
+                },
+                onUpdateBookmarkNote = viewModel::updateBookmarkNote,
+                onDeleteBookmark = viewModel::deleteBookmark,
+                onJumpToLocation = { target -> jumpToPageOrChapter(target, recordInHistory = true) },
+                onEditHighlight = { editingHighlight = it },
+                onDeleteHighlight = viewModel::deleteHighlight,
+                onTurnBookmarkToFlashcard = { bm ->
+                    pendingFlashcardDraft = buildBookmarkFlashcardDraft(
+                        bookmark = bm,
+                        isEpub = isEpub,
+                        fallbackBookTitle = uiState.book?.title ?: "Reading Note"
+                    )
+                },
+                onTurnHighlightToFlashcard = { hl ->
+                    pendingFlashcardDraft = hl.selectedText.trim() to hl.note.trim()
+                },
+                modifier = Modifier
+                    .weight(1f - workspaceSplitFraction)
+                    .fillMaxHeight()
+                    .background(palette.surface)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+            )
+        }
+            }
         }
     }
 
@@ -988,15 +1200,11 @@ fun ReaderScreen(
                 onDeleteBookmark = viewModel::deleteBookmark,
                 onTurnIntoFlashcard = { bm ->
                     showBookmarksSheet = false
-                    val unitLabel = if (isEpub) "Chapter ${bm.pageIndex + 1}" else "Page ${bm.pageIndex + 1}"
-                    val titlePrefix = bm.chapterTitle.ifBlank { uiState.book?.title ?: "Reading Note" }
-                    val front = if (bm.note.isNotBlank()) {
-                        "$titlePrefix ($unitLabel)"
-                    } else {
-                        "Key concept: $titlePrefix ($unitLabel)"
-                    }
-                    val back = bm.note.trim()
-                    pendingFlashcardDraft = front to back
+                    pendingFlashcardDraft = buildBookmarkFlashcardDraft(
+                        bookmark = bm,
+                        isEpub = isEpub,
+                        fallbackBookTitle = uiState.book?.title ?: "Reading Note"
+                    )
                 }
             )
         }
@@ -1090,6 +1298,7 @@ fun ReaderScreen(
             ReaderSettingsSheetContent(
                 bookFormat = uiState.book?.format ?: BookFormat.PDF,
                 settings = settings,
+                pdfRotation = uiState.pdfRotation,
                 palette = palette,
                 onThemeSelected = viewModel::setReadingTheme,
                 onFontSizeChange = viewModel::setFontSizeSp,
@@ -1097,6 +1306,11 @@ fun ReaderScreen(
                 onParagraphIndentChange = viewModel::setParagraphIndentDp,
                 onMarginChange = viewModel::setHorizontalMarginDp,
                 onJustifiedChange = viewModel::setJustifiedAlignment,
+                onPdfFitModeChange = viewModel::setPdfFitMode,
+                onPdfScrollModeChange = viewModel::setPdfScrollMode,
+                onSetPdfRotation = viewModel::setPdfRotation,
+                onRotatePdfClockwise = viewModel::rotatePdfClockwise,
+                onRememberPdfZoomChange = viewModel::setRememberPdfZoom,
                 onKeepScreenOnChange = viewModel::setKeepScreenOn,
                 onVolumeKeyPagingChange = viewModel::setVolumeKeyPaging,
                 onShakeToSpeakChange = viewModel::setShakeToSpeakEnabled,
@@ -1156,13 +1370,105 @@ private fun PdfJumpHistoryPill(
 }
 
 @Composable
+private fun PdfQuickControlsPill(
+    fitMode: PdfFitMode,
+    scrollMode: PdfScrollMode,
+    rotation: PdfRotation,
+    palette: ReadingPalette,
+    onToggleFitMode: () -> Unit,
+    onToggleScrollMode: () -> Unit,
+    onRotateClockwise: () -> Unit
+) {
+    Surface(
+        color = palette.surface.copy(alpha = 0.94f),
+        contentColor = palette.textPrimary,
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 4.dp
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onToggleFitMode)
+                    .padding(horizontal = 7.dp, vertical = 5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.FitScreen,
+                    contentDescription = "Fit Mode",
+                    tint = palette.accent,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Text(
+                    text = fitMode.shortLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onToggleScrollMode)
+                    .padding(horizontal = 7.dp, vertical = 5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ViewStream,
+                    contentDescription = "Scroll Mode",
+                    tint = palette.accent,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Text(
+                    text = scrollMode.shortLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onRotateClockwise)
+                    .padding(horizontal = 7.dp, vertical = 5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.RotateRight,
+                    contentDescription = "Rotate 90° clockwise",
+                    tint = if (rotation != PdfRotation.DEG_0) palette.accent else palette.textPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+                if (rotation != PdfRotation.DEG_0) {
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Text(
+                        text = rotation.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.accent
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ReaderTopBar(
     title: String,
     isEpub: Boolean,
     isBookmarked: Boolean,
+    isWorkspaceOpen: Boolean,
     palette: ReadingPalette,
     onBack: () -> Unit,
     onToggleBookmark: () -> Unit,
+    onToggleStudyWorkspace: () -> Unit,
     onOpenBookmarksSheet: () -> Unit,
     onOpenToc: () -> Unit,
     onOpenSettings: () -> Unit
@@ -1180,7 +1486,7 @@ private fun ReaderTopBar(
                 .statusBarsPadding()
                 .padding(horizontal = 4.dp, vertical = 6.dp)
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back"
@@ -1193,28 +1499,35 @@ private fun ReaderTopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onToggleBookmark) {
+            IconButton(onClick = onToggleStudyWorkspace, modifier = Modifier.size(38.dp)) {
+                Icon(
+                    imageVector = Icons.Outlined.EditNote,
+                    contentDescription = "Study Notes",
+                    tint = if (isWorkspaceOpen) palette.accent else palette.textPrimary
+                )
+            }
+            IconButton(onClick = onToggleBookmark, modifier = Modifier.size(38.dp)) {
                 Icon(
                     imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                     contentDescription = if (isBookmarked) "Remove bookmark" else "Add bookmark",
                     tint = if (isBookmarked) palette.accent else palette.textPrimary
                 )
             }
-            IconButton(onClick = onOpenBookmarksSheet) {
+            IconButton(onClick = onOpenBookmarksSheet, modifier = Modifier.size(38.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Bookmarks,
                     contentDescription = "Bookmarks & Notes"
                 )
             }
             if (isEpub) {
-                IconButton(onClick = onOpenToc) {
+                IconButton(onClick = onOpenToc, modifier = Modifier.size(38.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.List,
                         contentDescription = "Table of Contents"
                     )
                 }
             }
-            IconButton(onClick = onOpenSettings) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.size(38.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Tune,
                     contentDescription = "Reader Settings"
@@ -1729,6 +2042,7 @@ private fun GoToPageDialog(
 private fun ReaderSettingsSheetContent(
     bookFormat: BookFormat,
     settings: ReaderSettings,
+    pdfRotation: PdfRotation,
     palette: ReadingPalette,
     onThemeSelected: (ReadingTheme) -> Unit,
     onFontSizeChange: (Float) -> Unit,
@@ -1736,6 +2050,11 @@ private fun ReaderSettingsSheetContent(
     onParagraphIndentChange: (Float) -> Unit,
     onMarginChange: (Float) -> Unit,
     onJustifiedChange: (Boolean) -> Unit,
+    onPdfFitModeChange: (PdfFitMode) -> Unit,
+    onPdfScrollModeChange: (PdfScrollMode) -> Unit,
+    onSetPdfRotation: (PdfRotation) -> Unit,
+    onRotatePdfClockwise: () -> Unit,
+    onRememberPdfZoomChange: (Boolean) -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onVolumeKeyPagingChange: (Boolean) -> Unit,
     onShakeToSpeakChange: (Boolean) -> Unit,
@@ -1880,10 +2199,163 @@ private fun ReaderSettingsSheetContent(
                 color = palette.textSecondary
             )
         } else {
+            Spacer(modifier = Modifier.height(18.dp))
+            HorizontalDivider(color = palette.divider)
             Spacer(modifier = Modifier.height(14.dp))
+
             Text(
-                text = "Tip: Pinch or double-tap to zoom (1x–4x). Use Thumbnails in the bottom bar for quick page jumping.",
-                style = MaterialTheme.typography.bodyMedium,
+                text = "PDF View & Navigation",
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.textPrimary
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "Fit Mode",
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.textSecondary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                PdfFitMode.entries.forEach { mode ->
+                    val selected = settings.pdfFitMode == mode
+                    Surface(
+                        onClick = { onPdfFitModeChange(mode) },
+                        color = if (selected) palette.accent.copy(alpha = 0.16f) else palette.background,
+                        contentColor = if (selected) palette.accent else palette.textPrimary,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) palette.accent else palette.divider,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Scroll Mode",
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.textSecondary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                PdfScrollMode.entries.forEach { mode ->
+                    val selected = settings.pdfScrollMode == mode
+                    Surface(
+                        onClick = { onPdfScrollModeChange(mode) },
+                        color = if (selected) palette.accent.copy(alpha = 0.16f) else palette.background,
+                        contentColor = if (selected) palette.accent else palette.textPrimary,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) palette.accent else palette.divider,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = if (mode == PdfScrollMode.CONTINUOUS) "Continuous Scroll" else "Single Page",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Rotate Page",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.textSecondary
+                )
+                TextButton(onClick = onRotatePdfClockwise) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.RotateRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Rotate 90° CW")
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                PdfRotation.entries.forEach { rot ->
+                    val selected = pdfRotation == rot
+                    Surface(
+                        onClick = { onSetPdfRotation(rot) },
+                        color = if (selected) palette.accent.copy(alpha = 0.16f) else palette.background,
+                        contentColor = if (selected) palette.accent else palette.textPrimary,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) palette.accent else palette.divider,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = rot.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            ReaderSheetSwitchRow(
+                title = "Remember Zoom",
+                subtitle = "Restore last pinch-to-zoom scale per book",
+                checked = settings.rememberPdfZoom,
+                palette = palette,
+                onCheckedChange = onRememberPdfZoomChange
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Tip: Pinch or double-tap to zoom (1x–4x). Annotations automatically align with rotated pages.",
+                style = MaterialTheme.typography.bodySmall,
                 color = palette.textSecondary
             )
         }
@@ -2017,4 +2489,19 @@ private fun readCurrentScreenBrightness(activity: Activity?): Float {
         )
         (sys / 255f).coerceIn(0.05f, 1.0f)
     }.getOrDefault(0.5f)
+}
+
+private fun buildBookmarkFlashcardDraft(
+    bookmark: BookmarkEntity,
+    isEpub: Boolean,
+    fallbackBookTitle: String
+): Pair<String, String> {
+    val unitLabel = if (isEpub) "Chapter ${bookmark.pageIndex + 1}" else "Page ${bookmark.pageIndex + 1}"
+    val titlePrefix = bookmark.chapterTitle.ifBlank { fallbackBookTitle }
+    val front = if (bookmark.note.isNotBlank()) {
+        "$titlePrefix ($unitLabel)"
+    } else {
+        "Key concept: $titlePrefix ($unitLabel)"
+    }
+    return front to bookmark.note.trim()
 }

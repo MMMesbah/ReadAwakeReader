@@ -12,6 +12,9 @@ interface BookDao {
     @Query("SELECT * FROM books ORDER BY COALESCE(lastOpenedAt, addedAt) DESC, id DESC")
     fun observeAllBooks(): Flow<List<BookEntity>>
 
+    @Query("SELECT * FROM books ORDER BY addedAt ASC, id ASC")
+    suspend fun getAllBooks(): List<BookEntity>
+
     @Query("SELECT * FROM books WHERE id = :id")
     fun observeById(id: Long): Flow<BookEntity?>
 
@@ -32,6 +35,9 @@ interface BookDao {
 
     @Query("UPDATE books SET isFavorite = :isFavorite WHERE id = :id")
     suspend fun setFavorite(id: Long, isFavorite: Boolean)
+
+    @Query("UPDATE books SET lastZoomScale = :lastZoomScale WHERE id = :id")
+    suspend fun updateZoomScale(id: Long, lastZoomScale: Float)
 
     @Query(
         """

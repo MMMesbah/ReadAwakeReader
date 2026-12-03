@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PdfAnnotationDao {
+    @Query("SELECT * FROM pdf_annotations ORDER BY bookId ASC, pageIndex ASC, createdAt ASC")
+    suspend fun getAllAnnotations(): List<PdfAnnotationEntity>
+
     @Query("SELECT * FROM pdf_annotations WHERE bookId = :bookId ORDER BY pageIndex ASC, createdAt ASC")
     fun observeAnnotationsForBook(bookId: Long): Flow<List<PdfAnnotationEntity>>
 

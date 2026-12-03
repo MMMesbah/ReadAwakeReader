@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.readawake.reader.domain.PdfFitMode
+import com.readawake.reader.domain.PdfScrollMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -47,6 +49,11 @@ class UserPreferencesRepository(private val context: Context) {
         // Phase 3.1 keys
         val DAILY_GOAL_MINUTES = intPreferencesKey("daily_goal_minutes")
         val WEEKLY_GOAL_DAYS = intPreferencesKey("weekly_goal_days")
+
+        // Phase 3.3 PDF keys
+        val PDF_FIT_MODE = stringPreferencesKey("pdf_fit_mode")
+        val PDF_SCROLL_MODE = stringPreferencesKey("pdf_scroll_mode")
+        val REMEMBER_PDF_ZOOM = booleanPreferencesKey("remember_pdf_zoom")
     }
 
     val settingsFlow: Flow<ReaderSettings> = context.readerDataStore.data.map { prefs ->
@@ -80,7 +87,14 @@ class UserPreferencesRepository(private val context: Context) {
             pinSalt = prefs[Keys.PIN_SALT].orEmpty(),
             biometricUnlockEnabled = prefs[Keys.BIOMETRIC_UNLOCK] ?: false,
             dailyGoalMinutes = (prefs[Keys.DAILY_GOAL_MINUTES] ?: 30).coerceIn(5, 600),
-            weeklyGoalDays = (prefs[Keys.WEEKLY_GOAL_DAYS] ?: 5).coerceIn(1, 7)
+            weeklyGoalDays = (prefs[Keys.WEEKLY_GOAL_DAYS] ?: 5).coerceIn(1, 7),
+            pdfFitMode = prefs[Keys.PDF_FIT_MODE]?.let { name ->
+                PdfFitMode.entries.firstOrNull { it.name == name }
+            } ?: PdfFitMode.FIT_WIDTH,
+            pdfScrollMode = prefs[Keys.PDF_SCROLL_MODE]?.let { name ->
+                PdfScrollMode.entries.firstOrNull { it.name == name }
+            } ?: PdfScrollMode.CONTINUOUS,
+            rememberPdfZoom = prefs[Keys.REMEMBER_PDF_ZOOM] ?: true
         )
     }
 
@@ -183,5 +197,17 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setWeeklyGoalDays(days: Int) {
         context.readerDataStore.edit { it[Keys.WEEKLY_GOAL_DAYS] = days.coerceIn(1, 7) }
+    }
+
+    suspend fun setPdfFitMode(mode: PdfFitMode) {
+        context.readerDataStore.edit { it[Keys.PDF_FIT_MODE] = mode.name }
+    }
+
+    suspend fun setPdfScrollMode(mode: PdfScrollMode) {
+        context.readerDataStore.edit { it[Keys.PDF_SCROLL_MODE] = mode.name }
+    }
+
+    suspend fun setRememberPdfZoom(enabled: Boolean) {
+        context.readerDataStore.edit { it[Keys.REMEMBER_PDF_ZOOM] = enabled }
     }
 }

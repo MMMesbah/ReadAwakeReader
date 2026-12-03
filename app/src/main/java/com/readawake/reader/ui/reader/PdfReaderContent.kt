@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +15,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,10 +51,15 @@ import androidx.compose.ui.unit.dp
 import com.readawake.reader.data.local.PdfAnnotationEntity
 import com.readawake.reader.data.local.PdfAnnotationTool
 import com.readawake.reader.domain.NormalizedPoint
+import com.readawake.reader.domain.PdfFitMode
+import com.readawake.reader.domain.PdfRotation
+import com.readawake.reader.domain.PdfScrollMode
+import com.readawake.reader.domain.PdfViewingMath
 import com.readawake.reader.engine.pdf.PdfDocumentController
 import com.readawake.reader.ui.theme.ReadingPalette
 import com.readawake.reader.ui.theme.pdfColorFilterFor
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
@@ -56,6 +67,12 @@ fun PdfReaderContent(
     controller: PdfDocumentController,
     pageCount: Int,
     listState: LazyListState,
+    pagerState: PagerState,
+    fitMode: PdfFitMode,
+    scrollMode: PdfScrollMode,
+    rotation: PdfRotation,
+    initialZoomScale: Float,
+    controlsVisible: Boolean,
     palette: ReadingPalette,
     annotations: List<PdfAnnotationEntity>,
     isAnnotating: Boolean,
@@ -64,6 +81,7 @@ fun PdfReaderContent(
     strokeWidthNormalized: Float,
     onCommitStroke: (pageIndex: Int, tool: PdfAnnotationTool, points: List<NormalizedPoint>) -> Unit,
     onEraseAnnotation: (PdfAnnotationEntity) -> Unit,
+    onZoomScaleCommitted: (Float) -> Unit,
     onToggleControls: () -> Unit,
     onPositionChanged: (pageIndex: Int, scrollIndex: Int, scrollOffset: Int) -> Unit,
     modifier: Modifier = Modifier
@@ -71,8 +89,14 @@ fun PdfReaderContent(
     val density = LocalDensity.current
     var viewportWidthPx by remember { mutableIntStateOf(1080) }
     var viewportHeightPx by remember { mutableIntStateOf(1920) }
-    var zoomScale by remember { mutableFloatStateOf(1f) }
+    var zoomScale by remember(controller) {
+        mutableFloatStateOf(PdfViewingMath.clampZoomScale(initialZoomScale))
+    }
     var panOffsetX by remember { mutableFloatStateOf(0f) }
+    var panOffsetY by remember { mutableFloatStateOf(0f) }
+    var lastReportedPage by remember(controller) {
+        mutableIntStateOf(listState.firstVisibleItemIndex.coerceAtLeast(0))
+    }
 
     val targetRenderWidth = remember(viewportWidthPx) {
         (viewportWidthPx * 1.5f).roundToInt().coerceIn(720, 2048)
@@ -82,16 +106,49 @@ fun PdfReaderContent(
         annotations.groupBy { it.pageIndex }
     }
 
-    LaunchedEffect(listState, pageCount, targetRenderWidth) {
-        snapshotFlow {
-            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-        }
-            .distinctUntilChanged()
-            .collect { (firstIndex, offset) ->
-                val safePage = firstIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-                onPositionChanged(safePage, safePage, offset)
-                controller.prefetchNeighbors(safePage, targetRenderWidth)
+    // Persist settled zoom scale smoothly per book
+    LaunchedEffect(zoomScale) {
+        delay(320L)
+        onZoomScaleCommitted(zoomScale)
+    }
+
+    // Keep LazyColumn and HorizontalPager aligned when switching scroll modes
+    LaunchedEffect(scrollMode) {
+        val target = lastReportedPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+        panOffsetY = 0f
+        if (scrollMode == PdfScrollMode.SINGLE_PAGE) {
+            if (pagerState.currentPage != target) {
+                pagerState.scrollToPage(target)
             }
+        } else {
+            if (listState.firstVisibleItemIndex != target) {
+                listState.scrollToItem(target)
+            }
+        }
+    }
+
+    LaunchedEffect(listState, pagerState, scrollMode, pageCount, targetRenderWidth, rotation) {
+        if (scrollMode == PdfScrollMode.CONTINUOUS) {
+            snapshotFlow {
+                listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            }
+                .distinctUntilChanged()
+                .collect { (firstIndex, offset) ->
+                    val safePage = firstIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+                    lastReportedPage = safePage
+                    onPositionChanged(safePage, safePage, offset)
+                    controller.prefetchNeighbors(safePage, targetRenderWidth, rotation.degrees)
+                }
+        } else {
+            snapshotFlow { pagerState.currentPage }
+                .distinctUntilChanged()
+                .collect { page ->
+                    val safePage = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+                    lastReportedPage = safePage
+                    onPositionChanged(safePage, safePage, 0)
+                    controller.prefetchNeighbors(safePage, targetRenderWidth, rotation.degrees)
+                }
+        }
     }
 
     val colorFilter = remember(palette.theme) { pdfColorFilterFor(palette.theme) }
@@ -109,6 +166,11 @@ fun PdfReaderContent(
         return candidate.coerceIn(-maxPan, maxPan)
     }
 
+    fun clampPanY(candidate: Float, zoom: Float): Float {
+        val maxPan = ((zoom - 1f) * viewportHeightPx) / 2f
+        return candidate.coerceIn(-maxPan, maxPan)
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -117,24 +179,30 @@ fun PdfReaderContent(
                 viewportWidthPx = size.width.coerceAtLeast(1)
                 viewportHeightPx = size.height.coerceAtLeast(1)
                 panOffsetX = clampPanX(panOffsetX, zoomScale)
+                panOffsetY = if (scrollMode == PdfScrollMode.SINGLE_PAGE) {
+                    clampPanY(panOffsetY, zoomScale)
+                } else {
+                    0f
+                }
             }
             .pointerInput(isAnnotating) {
                 if (!isAnnotating) {
                     detectTapGestures(
                         onTap = { onToggleControls() },
                         onDoubleTap = {
-                            if (zoomScale > 1.2f) {
-                                zoomScale = 1f
+                            val nextZoom = PdfViewingMath.nextDoubleTapZoom(zoomScale)
+                            zoomScale = nextZoom
+                            if (nextZoom <= 1.01f) {
                                 panOffsetX = 0f
+                                panOffsetY = 0f
                             } else {
-                                zoomScale = 2.2f
-                                panOffsetX = clampPanX(panOffsetX, zoomScale)
+                                panOffsetX = clampPanX(panOffsetX, nextZoom)
                             }
                         }
                     )
                 }
             }
-            .pointerInput(listState) {
+            .pointerInput(listState, scrollMode) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -142,67 +210,136 @@ fun PdfReaderContent(
                         if (pressedCount >= 2) {
                             val zoomChange = event.calculateZoom()
                             val pan = event.calculatePan()
-                            val newZoom = (zoomScale * zoomChange).coerceIn(1f, 4f)
+                            val newZoom = PdfViewingMath.clampZoomScale(zoomScale * zoomChange)
                             zoomScale = newZoom
                             panOffsetX = if (newZoom <= 1.01f) {
                                 0f
                             } else {
                                 clampPanX(panOffsetX + pan.x, newZoom)
                             }
-                            if (pan.y != 0f) {
-                                listState.dispatchRawDelta(-pan.y / newZoom)
+                            if (scrollMode == PdfScrollMode.CONTINUOUS) {
+                                if (pan.y != 0f) {
+                                    listState.dispatchRawDelta(-pan.y / newZoom)
+                                }
+                            } else {
+                                panOffsetY = if (newZoom <= 1.01f) {
+                                    0f
+                                } else {
+                                    clampPanY(panOffsetY + pan.y, newZoom)
+                                }
                             }
                             event.changes.forEach { it.consume() }
                         }
                     }
                 }
             }
-            .pointerInput(zoomScale, isAnnotating) {
+            .pointerInput(zoomScale, isAnnotating, scrollMode) {
                 if (!isAnnotating && zoomScale > 1.02f) {
-                    detectHorizontalDragGestures { change, dragAmount ->
-                        change.consume()
-                        panOffsetX = clampPanX(panOffsetX + dragAmount, zoomScale)
+                    if (scrollMode == PdfScrollMode.CONTINUOUS) {
+                        detectHorizontalDragGestures { change, dragAmount ->
+                            change.consume()
+                            panOffsetX = clampPanX(panOffsetX + dragAmount, zoomScale)
+                        }
+                    } else {
+                        detectDragGestures { change, dragAmount ->
+                            change.consume()
+                            panOffsetX = clampPanX(panOffsetX + dragAmount.x, zoomScale)
+                            panOffsetY = clampPanY(panOffsetY + dragAmount.y, zoomScale)
+                        }
                     }
                 }
             }
     ) {
-        LazyColumn(
-            state = listState,
-            userScrollEnabled = !isAnnotating,
-            contentPadding = PaddingValues(
-                top = zoomPaddingDp,
-                bottom = zoomPaddingDp,
-                start = 8.dp,
-                end = 8.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    transformOrigin = TransformOrigin(0.5f, 0.5f)
-                    scaleX = zoomScale
-                    scaleY = zoomScale
-                    translationX = panOffsetX
+        val zoomGraphicsModifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                scaleX = zoomScale
+                scaleY = zoomScale
+                translationX = panOffsetX
+                translationY = if (scrollMode == PdfScrollMode.SINGLE_PAGE) panOffsetY else 0f
+            }
+
+        if (scrollMode == PdfScrollMode.CONTINUOUS) {
+            LazyColumn(
+                state = listState,
+                userScrollEnabled = !isAnnotating,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                contentPadding = PaddingValues(
+                    top = zoomPaddingDp,
+                    bottom = zoomPaddingDp,
+                    start = 8.dp,
+                    end = 8.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = zoomGraphicsModifier
+            ) {
+                items(
+                    count = pageCount,
+                    key = { it }
+                ) { pageIndex ->
+                    PdfPageCard(
+                        controller = controller,
+                        pageIndex = pageIndex,
+                        targetWidthPx = targetRenderWidth,
+                        viewportWidthPx = viewportWidthPx,
+                        viewportHeightPx = viewportHeightPx,
+                        fitMode = fitMode,
+                        rotation = rotation,
+                        colorFilter = colorFilter,
+                        palette = palette,
+                        pageAnnotations = annotationsByPage[pageIndex].orEmpty(),
+                        isAnnotating = isAnnotating,
+                        selectedTool = selectedTool,
+                        selectedColorArgb = selectedColorArgb,
+                        strokeWidthNormalized = strokeWidthNormalized,
+                        onCommitStroke = { tool, pts -> onCommitStroke(pageIndex, tool, pts) },
+                        onEraseAnnotation = onEraseAnnotation
+                    )
                 }
-        ) {
-            items(
-                count = pageCount,
-                key = { it }
+            }
+        } else {
+            HorizontalPager(
+                state = pagerState,
+                userScrollEnabled = !isAnnotating && zoomScale <= 1.02f,
+                modifier = zoomGraphicsModifier
             ) { pageIndex ->
-                PdfPageCard(
-                    controller = controller,
-                    pageIndex = pageIndex,
-                    targetWidthPx = targetRenderWidth,
-                    colorFilter = colorFilter,
-                    palette = palette,
-                    pageAnnotations = annotationsByPage[pageIndex].orEmpty(),
-                    isAnnotating = isAnnotating,
-                    selectedTool = selectedTool,
-                    selectedColorArgb = selectedColorArgb,
-                    strokeWidthNormalized = strokeWidthNormalized,
-                    onCommitStroke = { tool, pts -> onCommitStroke(pageIndex, tool, pts) },
-                    onEraseAnnotation = onEraseAnnotation
-                )
+                val pageContainerModifier = if (fitMode == PdfFitMode.FIT_WIDTH) {
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(
+                            state = rememberScrollState(),
+                            enabled = !isAnnotating && zoomScale <= 1.02f
+                        )
+                        .padding(horizontal = 8.dp, vertical = 12.dp)
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = pageContainerModifier
+                ) {
+                    PdfPageCard(
+                        controller = controller,
+                        pageIndex = pageIndex,
+                        targetWidthPx = targetRenderWidth,
+                        viewportWidthPx = viewportWidthPx,
+                        viewportHeightPx = viewportHeightPx,
+                        fitMode = fitMode,
+                        rotation = rotation,
+                        colorFilter = colorFilter,
+                        palette = palette,
+                        pageAnnotations = annotationsByPage[pageIndex].orEmpty(),
+                        isAnnotating = isAnnotating,
+                        selectedTool = selectedTool,
+                        selectedColorArgb = selectedColorArgb,
+                        strokeWidthNormalized = strokeWidthNormalized,
+                        onCommitStroke = { tool, pts -> onCommitStroke(pageIndex, tool, pts) },
+                        onEraseAnnotation = onEraseAnnotation
+                    )
+                }
             }
         }
 
@@ -211,6 +348,7 @@ fun PdfReaderContent(
                 onClick = {
                     zoomScale = 1f
                     panOffsetX = 0f
+                    panOffsetY = 0f
                 },
                 color = palette.surface.copy(alpha = 0.9f),
                 contentColor = palette.textPrimary,
@@ -218,7 +356,7 @@ fun PdfReaderContent(
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 72.dp, end = 16.dp)
+                    .padding(top = if (controlsVisible) 114.dp else 44.dp, end = 16.dp)
             ) {
                 Text(
                     text = "${"%.1f".format(zoomScale)}x · Reset",
@@ -234,6 +372,10 @@ private fun PdfPageCard(
     controller: PdfDocumentController,
     pageIndex: Int,
     targetWidthPx: Int,
+    viewportWidthPx: Int,
+    viewportHeightPx: Int,
+    fitMode: PdfFitMode,
+    rotation: PdfRotation,
     colorFilter: androidx.compose.ui.graphics.ColorFilter?,
     palette: ReadingPalette,
     pageAnnotations: List<PdfAnnotationEntity>,
@@ -244,25 +386,44 @@ private fun PdfPageCard(
     onCommitStroke: (PdfAnnotationTool, List<NormalizedPoint>) -> Unit,
     onEraseAnnotation: (PdfAnnotationEntity) -> Unit
 ) {
-    val aspectRatio by produceState(initialValue = 0.707f, pageIndex) {
-        value = controller.getPageDimension(pageIndex).aspectRatio.coerceIn(0.35f, 2.5f)
+    val density = LocalDensity.current
+
+    val aspectRatio by produceState(initialValue = 0.707f, pageIndex, rotation.degrees) {
+        val dim = controller.getPageDimension(pageIndex, rotation.degrees)
+        value = dim.aspectRatio.coerceIn(0.35f, 2.85f)
     }
 
     val bitmap by produceState<Bitmap?>(
-        initialValue = controller.getCachedPage(pageIndex),
+        initialValue = controller.getCachedPage(pageIndex, rotation.degrees),
         pageIndex,
-        targetWidthPx
+        targetWidthPx,
+        rotation.degrees
     ) {
-        value = controller.renderPage(pageIndex, targetWidthPx)
+        value = controller.renderPage(pageIndex, targetWidthPx, rotation.degrees)
     }
 
     val placeholderBg = if (palette.isDark) Color(0xFF1E1F24) else Color(0xFFFFFFFF)
 
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
+    val sizingModifier = if (fitMode == PdfFitMode.FIT_PAGE) {
+        val horizontalMarginPx = with(density) { 16.dp.toPx() }
+        val verticalMarginPx = with(density) { 24.dp.toPx() }
+        val (fitW, fitH) = PdfViewingMath.computeFitPageSize(
+            maxWidthPx = (viewportWidthPx - horizontalMarginPx).coerceAtLeast(120f),
+            maxHeightPx = (viewportHeightPx - verticalMarginPx).coerceAtLeast(120f),
+            pageAspectRatio = aspectRatio
+        )
+        val wDp = with(density) { fitW.toDp() }
+        val hDp = with(density) { fitH.toDp() }
+        Modifier.size(width = wDp, height = hDp)
+    } else {
+        Modifier
             .fillMaxWidth()
             .aspectRatio(aspectRatio)
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = sizingModifier
             .clip(RoundedCornerShape(4.dp))
             .background(placeholderBg)
     ) {
@@ -271,7 +432,7 @@ private fun PdfPageCard(
             Image(
                 bitmap = currentBitmap.asImageBitmap(),
                 contentDescription = "Page ${pageIndex + 1}",
-                contentScale = ContentScale.FillWidth,
+                contentScale = ContentScale.FillBounds,
                 colorFilter = colorFilter,
                 modifier = Modifier.fillMaxSize()
             )
@@ -283,6 +444,7 @@ private fun PdfPageCard(
                 strokeWidthNormalized = strokeWidthNormalized,
                 onCommitStroke = onCommitStroke,
                 onEraseAnnotation = onEraseAnnotation,
+                rotation = rotation,
                 modifier = Modifier.fillMaxSize()
             )
         } else {

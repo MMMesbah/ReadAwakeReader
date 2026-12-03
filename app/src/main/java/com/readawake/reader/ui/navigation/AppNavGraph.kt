@@ -178,7 +178,8 @@ fun AppNavGraph(
         composable(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel(
                 factory = SettingsViewModel.Factory(
-                    preferencesRepository = container.preferencesRepository
+                    preferencesRepository = container.preferencesRepository,
+                    backupManager = container.backupManager
                 )
             )
             SettingsScreen(

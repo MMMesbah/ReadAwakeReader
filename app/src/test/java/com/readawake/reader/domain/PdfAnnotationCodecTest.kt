@@ -109,4 +109,15 @@ class PdfAnnotationCodecTest {
             )
         )
     }
+
+    @Test
+    fun `rotatePoint and unrotatePoint round-trip accurately across all four orientations`() {
+        val sample = NormalizedPoint(0.22f, 0.78f)
+        PdfRotation.entries.forEach { rotation ->
+            val rotated = PdfAnnotationCodec.rotatePoint(sample, rotation)
+            val restored = PdfAnnotationCodec.unrotatePoint(rotated, rotation)
+            assertEquals(sample.x, restored.x, 0.0001f)
+            assertEquals(sample.y, restored.y, 0.0001f)
+        }
+    }
 }

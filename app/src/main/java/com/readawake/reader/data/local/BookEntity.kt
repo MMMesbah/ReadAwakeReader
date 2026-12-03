@@ -1,5 +1,6 @@
 package com.readawake.reader.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -22,5 +23,7 @@ data class BookEntity(
     val lastOpenedAt: Long? = null,
     val addedAt: Long = System.currentTimeMillis(),
     val scrollIndex: Int = 0,
-    val scrollOffset: Int = 0
+    val scrollOffset: Int = 0,
+    @ColumnInfo(defaultValue = "1.0")
+    val lastZoomScale: Float = 1.0f
 )

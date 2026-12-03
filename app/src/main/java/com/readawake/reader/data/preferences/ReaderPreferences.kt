@@ -1,5 +1,8 @@
 package com.readawake.reader.data.preferences
 
+import com.readawake.reader.domain.PdfFitMode
+import com.readawake.reader.domain.PdfScrollMode
+
 enum class AppThemeMode(val label: String) {
     SYSTEM("System"),
     LIGHT("Light"),
@@ -45,5 +48,9 @@ data class ReaderSettings(
     val biometricUnlockEnabled: Boolean = false,
     // Phase 3.1 reading goals
     val dailyGoalMinutes: Int = 30,
-    val weeklyGoalDays: Int = 5
+    val weeklyGoalDays: Int = 5,
+    // Phase 3.3 PDF viewing defaults
+    val pdfFitMode: PdfFitMode = PdfFitMode.FIT_WIDTH,
+    val pdfScrollMode: PdfScrollMode = PdfScrollMode.CONTINUOUS,
+    val rememberPdfZoom: Boolean = true
 )

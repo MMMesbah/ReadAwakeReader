@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PdfAnnotationEntity::class,
         FlashcardEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(BookConverters::class)
@@ -154,6 +154,14 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `books` ADD COLUMN `lastZoomScale` REAL NOT NULL DEFAULT 1.0"
+                )
+            }
+        }
+
         @Volatile
         private var instance: ReadAwakeDatabase? = null
 
@@ -164,7 +172,7 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
                     ReadAwakeDatabase::class.java,
                     "readawake_reader.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

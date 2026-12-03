@@ -40,6 +40,20 @@ object PdfAnnotationCodec {
         }.toList()
     }
 
+    fun rotatePoint(point: NormalizedPoint, rotation: PdfRotation): NormalizedPoint = when (rotation) {
+        PdfRotation.DEG_0 -> NormalizedPoint(point.x.coerceIn(0f, 1f), point.y.coerceIn(0f, 1f))
+        PdfRotation.DEG_90 -> NormalizedPoint((1f - point.y).coerceIn(0f, 1f), point.x.coerceIn(0f, 1f))
+        PdfRotation.DEG_180 -> NormalizedPoint((1f - point.x).coerceIn(0f, 1f), (1f - point.y).coerceIn(0f, 1f))
+        PdfRotation.DEG_270 -> NormalizedPoint(point.y.coerceIn(0f, 1f), (1f - point.x).coerceIn(0f, 1f))
+    }
+
+    fun unrotatePoint(point: NormalizedPoint, rotation: PdfRotation): NormalizedPoint = when (rotation) {
+        PdfRotation.DEG_0 -> NormalizedPoint(point.x.coerceIn(0f, 1f), point.y.coerceIn(0f, 1f))
+        PdfRotation.DEG_90 -> NormalizedPoint(point.y.coerceIn(0f, 1f), (1f - point.x).coerceIn(0f, 1f))
+        PdfRotation.DEG_180 -> NormalizedPoint((1f - point.x).coerceIn(0f, 1f), (1f - point.y).coerceIn(0f, 1f))
+        PdfRotation.DEG_270 -> NormalizedPoint((1f - point.y).coerceIn(0f, 1f), point.x.coerceIn(0f, 1f))
+    }
+
     fun isPointNearStroke(
         tap: NormalizedPoint,
         points: List<NormalizedPoint>,

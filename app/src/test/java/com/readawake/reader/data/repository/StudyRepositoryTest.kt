@@ -113,6 +113,8 @@ class StudyRepositoryTest {
         private var nextId = 1L
         private val items = MutableStateFlow<List<PdfAnnotationEntity>>(emptyList())
 
+        override suspend fun getAllAnnotations(): List<PdfAnnotationEntity> = items.value
+
         override fun observeAnnotationsForBook(bookId: Long): Flow<List<PdfAnnotationEntity>> =
             items.map { list -> list.filter { it.bookId == bookId } }
 

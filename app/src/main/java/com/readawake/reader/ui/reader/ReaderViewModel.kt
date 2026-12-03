@@ -22,6 +22,10 @@ import com.readawake.reader.data.repository.StudyRepository
 import com.readawake.reader.domain.NormalizedPoint
 import com.readawake.reader.domain.PageJumpHistory
 import com.readawake.reader.domain.PdfAnnotationCodec
+import com.readawake.reader.domain.PdfFitMode
+import com.readawake.reader.domain.PdfRotation
+import com.readawake.reader.domain.PdfScrollMode
+import com.readawake.reader.domain.PdfViewingMath
 import com.readawake.reader.domain.ReadingProgressCalculator
 import com.readawake.reader.engine.epub.EpubBook
 import com.readawake.reader.engine.pdf.PdfDocumentController
@@ -65,7 +69,9 @@ data class ReaderUiState(
     val canJumpBack: Boolean = false,
     val canJumpForward: Boolean = false,
     val canUndoAnnotation: Boolean = false,
-    val canRedoAnnotation: Boolean = false
+    val canRedoAnnotation: Boolean = false,
+    val pdfRotation: PdfRotation = PdfRotation.DEG_0,
+    val initialPdfZoom: Float = 1f
 )
 
 sealed interface ReaderNoticeEvent {
@@ -185,6 +191,12 @@ class ReaderViewModel(
                         val controller = PdfDocumentController(application, book.uriString.toUri())
                         val count = controller.open().coerceAtLeast(1)
                         pdfController = controller
+                        val currentSettings = preferencesRepository.settingsFlow.first()
+                        val initialZoom = if (currentSettings.rememberPdfZoom) {
+                            PdfViewingMath.clampZoomScale(book.lastZoomScale)
+                        } else {
+                            1f
+                        }
                         val targetPage = if (initialPageOverride >= 0) initialPageOverride else book.currentPage
                         val restoredPage = ReadingProgressCalculator.clampPageIndex(targetPage, count)
                         val restoredOffset = if (initialPageOverride >= 0) 0 else book.scrollOffset
@@ -208,7 +220,8 @@ class ReaderViewModel(
                                 totalPages = count,
                                 progressPercent = progress,
                                 initialScrollIndex = restoredPage,
-                                initialScrollOffset = restoredOffset
+                                initialScrollOffset = restoredOffset,
+                                initialPdfZoom = initialZoom
                             )
                         }
                     }
@@ -786,6 +799,36 @@ class ReaderViewModel(
 
     fun setAutoScrollSpeed(speed: Float) {
         viewModelScope.launch { preferencesRepository.setAutoScrollSpeed(speed) }
+    }
+
+    // --- Advanced PDF Controls ---
+
+    fun rotatePdfClockwise() {
+        _uiState.update { it.copy(pdfRotation = it.pdfRotation.nextClockwise()) }
+    }
+
+    fun setPdfRotation(rotation: PdfRotation) {
+        _uiState.update { it.copy(pdfRotation = rotation) }
+    }
+
+    fun setPdfFitMode(mode: PdfFitMode) {
+        viewModelScope.launch { preferencesRepository.setPdfFitMode(mode) }
+    }
+
+    fun setPdfScrollMode(mode: PdfScrollMode) {
+        viewModelScope.launch { preferencesRepository.setPdfScrollMode(mode) }
+    }
+
+    fun setRememberPdfZoom(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setRememberPdfZoom(enabled) }
+    }
+
+    fun onPdfZoomChanged(zoomScale: Float) {
+        if (!settings.value.rememberPdfZoom) return
+        val clamped = PdfViewingMath.clampZoomScale(zoomScale)
+        persistScope.launch {
+            bookRepository.updateZoomScale(bookId, clamped)
+        }
     }
 
     override fun onCleared() {

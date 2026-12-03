@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.readawake.reader.domain.VersionComparatorTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-03T12:28:10.224Z" hostname="MM-MESBAH" time="0.001">
-  <properties/>
-  <testcase name="treatsStableReleaseAsNewerThanPreReleaseWithSameBase" classname="com.readawake.reader.domain.VersionComparatorTest" time="0.0"/>
-  <testcase name="stripsLeadingVAndComparesNumericSegments" classname="com.readawake.reader.domain.VersionComparatorTest" time="0.001"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

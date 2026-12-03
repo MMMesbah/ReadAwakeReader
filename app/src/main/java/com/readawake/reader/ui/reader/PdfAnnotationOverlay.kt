@@ -59,6 +59,7 @@ import com.readawake.reader.data.local.PdfAnnotationEntity
 import com.readawake.reader.data.local.PdfAnnotationTool
 import com.readawake.reader.domain.NormalizedPoint
 import com.readawake.reader.domain.PdfAnnotationCodec
+import com.readawake.reader.domain.PdfRotation
 import com.readawake.reader.ui.theme.ReadingPalette
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -93,11 +94,14 @@ fun PdfAnnotationCanvasOverlay(
     strokeWidthNormalized: Float,
     onCommitStroke: (PdfAnnotationTool, List<NormalizedPoint>) -> Unit,
     onEraseAnnotation: (PdfAnnotationEntity) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    rotation: PdfRotation = PdfRotation.DEG_0
 ) {
-    val decodedAnnotations = remember(annotations) {
+    val decodedAnnotations = remember(annotations, rotation) {
         annotations.map { entity ->
-            entity to PdfAnnotationCodec.decodePoints(entity.pointsJson)
+            val rotated = PdfAnnotationCodec.decodePoints(entity.pointsJson)
+                .map { pt -> PdfAnnotationCodec.rotatePoint(pt, rotation) }
+            entity to rotated
         }
     }
 
@@ -105,6 +109,7 @@ fun PdfAnnotationCanvasOverlay(
 
     val latestAnnotations by rememberUpdatedState(decodedAnnotations)
     val latestTool by rememberUpdatedState(selectedTool)
+    val latestRotation by rememberUpdatedState(rotation)
     val latestOnCommit by rememberUpdatedState(onCommitStroke)
     val latestOnErase by rememberUpdatedState(onEraseAnnotation)
 
@@ -169,10 +174,13 @@ fun PdfAnnotationCanvasOverlay(
                     inProgressPoints = emptyList()
                     val commitTool = tool.annotationTool
                     if (!abortedForMultiTouch && commitTool != null && points.isNotEmpty()) {
-                        val finalPoints = if (points.size == 1 && commitTool == PdfAnnotationTool.PEN) {
+                        val rawFinalPoints = if (points.size == 1 && commitTool == PdfAnnotationTool.PEN) {
                             listOf(points[0], points[0])
                         } else {
                             points
+                        }
+                        val finalPoints = rawFinalPoints.map { pt ->
+                            PdfAnnotationCodec.unrotatePoint(pt, latestRotation)
                         }
                         if (commitTool == PdfAnnotationTool.ARROW || commitTool == PdfAnnotationTool.RECT) {
                             if (finalPoints.size >= 2) {

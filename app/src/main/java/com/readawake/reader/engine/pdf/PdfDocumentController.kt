@@ -3,6 +3,7 @@ package com.readawake.reader.engine.pdf
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -85,11 +86,24 @@ class PdfDocumentController(
         }
     }
 
-    suspend fun getPageDimension(pageIndex: Int): PdfPageDimension = withContext(Dispatchers.IO) {
-        if (pageIndex < 0 || pageIndex >= pageCount) return@withContext PdfPageDimension(595, 842)
-        dimensionsCache.getOrNull(pageIndex)?.let { return@withContext it }
+    suspend fun getPageDimension(
+        pageIndex: Int,
+        rotationDegrees: Int = 0
+    ): PdfPageDimension = withContext(Dispatchers.IO) {
+        val raw = getRawPageDimension(pageIndex)
+        val norm = normalizeRotation(rotationDegrees)
+        if (norm == 90 || norm == 270) {
+            PdfPageDimension(widthPoints = raw.heightPoints, heightPoints = raw.widthPoints)
+        } else {
+            raw
+        }
+    }
 
-        renderMutex.withLock {
+    private suspend fun getRawPageDimension(pageIndex: Int): PdfPageDimension {
+        if (pageIndex < 0 || pageIndex >= pageCount) return PdfPageDimension(595, 842)
+        dimensionsCache.getOrNull(pageIndex)?.let { return it }
+
+        return renderMutex.withLock {
             if (isClosed) return@withLock PdfPageDimension(595, 842)
             dimensionsCache.getOrNull(pageIndex)?.let { return@withLock it }
             val renderer = pdfRenderer ?: return@withLock PdfPageDimension(595, 842)
@@ -103,15 +117,35 @@ class PdfDocumentController(
         }
     }
 
-    fun getCachedPage(pageIndex: Int): Bitmap? = pageCache.get(pageIndex)
+    private fun normalizeRotation(degrees: Int): Int {
+        val mod = ((degrees % 360) + 360) % 360
+        return when (mod) {
+            90, 180, 270 -> mod
+            else -> 0
+        }
+    }
+
+    private fun pageCacheKey(pageIndex: Int, rotationDegrees: Int): Int {
+        val rotSlot = normalizeRotation(rotationDegrees) / 90
+        return (pageIndex shl 2) or (rotSlot and 3)
+    }
+
+    fun getCachedPage(pageIndex: Int, rotationDegrees: Int = 0): Bitmap? =
+        pageCache.get(pageCacheKey(pageIndex, rotationDegrees))
 
     fun getCachedThumbnail(pageIndex: Int): Bitmap? = thumbnailCache.get(pageIndex)
 
-    suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): Bitmap? = withContext(Dispatchers.IO) {
+    suspend fun renderPage(
+        pageIndex: Int,
+        targetWidthPx: Int,
+        rotationDegrees: Int = 0
+    ): Bitmap? = withContext(Dispatchers.IO) {
         if (isClosed || pageIndex < 0 || pageIndex >= pageCount) return@withContext null
 
+        val rot = normalizeRotation(rotationDegrees)
+        val cacheKey = pageCacheKey(pageIndex, rot)
         val desiredWidth = targetWidthPx.coerceIn(480, 2048)
-        pageCache.get(pageIndex)?.let { existing ->
+        pageCache.get(cacheKey)?.let { existing ->
             if (existing.width >= (desiredWidth * 0.85f).roundToInt()) {
                 return@withContext existing
             }
@@ -119,7 +153,7 @@ class PdfDocumentController(
 
         renderMutex.withLock {
             if (isClosed) return@withLock null
-            pageCache.get(pageIndex)?.let { existing ->
+            pageCache.get(cacheKey)?.let { existing ->
                 if (existing.width >= (desiredWidth * 0.85f).roundToInt()) {
                     return@withLock existing
                 }
@@ -134,16 +168,45 @@ class PdfDocumentController(
 
                 val safePageWidth = page.width.coerceAtLeast(1)
                 val safePageHeight = page.height.coerceAtLeast(1)
-                val renderWidth = desiredWidth
-                val renderHeight = ((renderWidth.toFloat() / safePageWidth.toFloat()) * safePageHeight)
-                    .roundToInt()
-                    .coerceIn(1, 3200)
+                val (renderWidth, renderHeight) = if (rot == 90 || rot == 270) {
+                    val h = desiredWidth
+                    val w = ((desiredWidth.toFloat() / safePageHeight.toFloat()) * safePageWidth)
+                        .roundToInt()
+                        .coerceIn(1, 3200)
+                    w to h
+                } else {
+                    val w = desiredWidth
+                    val h = ((desiredWidth.toFloat() / safePageWidth.toFloat()) * safePageHeight)
+                        .roundToInt()
+                        .coerceIn(1, 3200)
+                    w to h
+                }
 
-                val bitmap = createBitmap(renderWidth, renderHeight)
-                bitmap.eraseColor(Color.WHITE)
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                pageCache.put(pageIndex, bitmap)
-                bitmap
+                val rawBitmap = createBitmap(renderWidth, renderHeight)
+                rawBitmap.eraseColor(Color.WHITE)
+                page.render(rawBitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+
+                val finalBitmap = if (rot != 0) {
+                    val matrix = Matrix().apply { postRotate(rot.toFloat()) }
+                    val rotated = Bitmap.createBitmap(
+                        rawBitmap,
+                        0,
+                        0,
+                        rawBitmap.width,
+                        rawBitmap.height,
+                        matrix,
+                        true
+                    )
+                    if (rotated !== rawBitmap) {
+                        rawBitmap.recycle()
+                    }
+                    rotated
+                } else {
+                    rawBitmap
+                }
+
+                pageCache.put(cacheKey, finalBitmap)
+                finalBitmap
             }
         }
     }
@@ -181,12 +244,16 @@ class PdfDocumentController(
             }
         }
 
-    suspend fun prefetchNeighbors(centerPage: Int, targetWidthPx: Int) {
+    suspend fun prefetchNeighbors(
+        centerPage: Int,
+        targetWidthPx: Int,
+        rotationDegrees: Int = 0
+    ) {
         val candidates = listOf(centerPage + 1, centerPage - 1, centerPage + 2)
         for (idx in candidates) {
             if (isClosed) break
-            if (idx in 0 until pageCount && pageCache.get(idx) == null) {
-                runCatching { renderPage(idx, targetWidthPx) }
+            if (idx in 0 until pageCount && getCachedPage(idx, rotationDegrees) == null) {
+                runCatching { renderPage(idx, targetWidthPx, rotationDegrees) }
             }
         }
     }

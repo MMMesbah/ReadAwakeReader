@@ -1,6 +1,7 @@
 package com.readawake.reader
 
 import android.app.Application
+import com.readawake.reader.data.backup.BackupManager
 import com.readawake.reader.data.local.ReadAwakeDatabase
 import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
@@ -20,6 +21,16 @@ class AppContainer(application: Application) {
         flashcardDao = database.flashcardDao()
     )
     val preferencesRepository: UserPreferencesRepository = UserPreferencesRepository(application)
+    val backupManager: BackupManager = BackupManager(
+        database = database,
+        bookDao = database.bookDao(),
+        bookmarkDao = database.bookmarkDao(),
+        highlightDao = database.highlightDao(),
+        pdfAnnotationDao = database.pdfAnnotationDao(),
+        flashcardDao = database.flashcardDao(),
+        readingSessionDao = database.readingSessionDao(),
+        preferencesRepository = preferencesRepository
+    )
 }
 
 class ReadAwakeApp : Application() {

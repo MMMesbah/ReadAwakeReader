@@ -40,6 +40,10 @@ class BookRepository(
         bookDao.setFavorite(id, isFavorite)
     }
 
+    suspend fun updateZoomScale(id: Long, zoomScale: Float) = withContext(Dispatchers.IO) {
+        bookDao.updateZoomScale(id, zoomScale.coerceIn(1f, 4f))
+    }
+
     suspend fun deleteBook(book: BookEntity) = withContext(Dispatchers.IO) {
         bookDao.deleteById(book.id)
         val uri = book.uriString.toUri()

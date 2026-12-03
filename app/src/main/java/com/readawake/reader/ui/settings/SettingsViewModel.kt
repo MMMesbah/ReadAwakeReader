@@ -1,9 +1,13 @@
 package com.readawake.reader.ui.settings
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.readawake.reader.BuildConfig
+import com.readawake.reader.data.backup.BackupManager
+import com.readawake.reader.data.backup.BackupRestoreSummary
 import com.readawake.reader.data.preferences.AppThemeMode
 import com.readawake.reader.data.preferences.ReaderSettings
 import com.readawake.reader.data.preferences.ReadingTheme
@@ -22,7 +26,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    private val backupManager: BackupManager
 ) : ViewModel() {
 
     val settings: StateFlow<ReaderSettings> = preferencesRepository.settingsFlow.stateIn(
@@ -36,6 +41,12 @@ class SettingsViewModel(
 
     private val _availableUpdate = MutableStateFlow<ReleaseInfo?>(null)
     val availableUpdate: StateFlow<ReleaseInfo?> = _availableUpdate.asStateFlow()
+
+    private val _isBackupBusy = MutableStateFlow(false)
+    val isBackupBusy: StateFlow<Boolean> = _isBackupBusy.asStateFlow()
+
+    private val _restoreSummary = MutableStateFlow<BackupRestoreSummary?>(null)
+    val restoreSummary: StateFlow<BackupRestoreSummary?> = _restoreSummary.asStateFlow()
 
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val snackbarMessages = _snackbarMessages.asSharedFlow()
@@ -120,12 +131,65 @@ class SettingsViewModel(
         _snackbarMessages.tryEmit(message)
     }
 
+    fun exportBackup(context: Context, uri: Uri) {
+        if (_isBackupBusy.value) return
+        viewModelScope.launch {
+            _isBackupBusy.value = true
+            try {
+                backupManager.exportBackupToUri(
+                    context = context,
+                    uri = uri,
+                    appVersionName = BuildConfig.VERSION_NAME
+                ).fold(
+                    onSuccess = { stats ->
+                        _snackbarMessages.emit(
+                            "Backup saved (${stats.bookCount} books, ${stats.highlightCount} highlights, ${stats.flashcardCount} cards)"
+                        )
+                    },
+                    onFailure = { error ->
+                        _snackbarMessages.emit(
+                            error.message ?: "Failed to export backup."
+                        )
+                    }
+                )
+            } finally {
+                _isBackupBusy.value = false
+            }
+        }
+    }
+
+    fun importBackup(context: Context, uri: Uri) {
+        if (_isBackupBusy.value) return
+        viewModelScope.launch {
+            _isBackupBusy.value = true
+            try {
+                backupManager.importBackupFromUri(context = context, uri = uri).fold(
+                    onSuccess = { summary ->
+                        _restoreSummary.value = summary
+                    },
+                    onFailure = { error ->
+                        _snackbarMessages.emit(
+                            error.message ?: "Unable to restore backup file."
+                        )
+                    }
+                )
+            } finally {
+                _isBackupBusy.value = false
+            }
+        }
+    }
+
+    fun dismissRestoreSummary() {
+        _restoreSummary.value = null
+    }
+
     class Factory(
-        private val preferencesRepository: UserPreferencesRepository
+        private val preferencesRepository: UserPreferencesRepository,
+        private val backupManager: BackupManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return SettingsViewModel(preferencesRepository) as T
+            return SettingsViewModel(preferencesRepository, backupManager) as T
         }
     }
 }

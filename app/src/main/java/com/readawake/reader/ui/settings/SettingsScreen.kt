@@ -1,6 +1,8 @@
 package com.readawake.reader.ui.settings
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,8 +28,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -39,6 +43,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -67,11 +72,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readawake.reader.BuildConfig
+import com.readawake.reader.data.backup.BackupRestoreSummary
 import com.readawake.reader.data.preferences.AppThemeMode
 import com.readawake.reader.data.preferences.ReadingTheme
 import com.readawake.reader.data.update.ReleaseInfo
 import com.readawake.reader.domain.PinSecurityManager
 import com.readawake.reader.ui.theme.toPalette
+import java.time.LocalDate
 
 private enum class PinDialogAction {
     NONE,
@@ -89,9 +96,27 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
+    val isBackupBusy by viewModel.isBackupBusy.collectAsStateWithLifecycle()
+    val restoreSummary by viewModel.restoreSummary.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var pinDialogAction by remember { mutableStateOf(PinDialogAction.NONE) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackup(context, uri)
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importBackup(context, uri)
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.snackbarMessages.collect { message ->
@@ -296,6 +321,67 @@ fun SettingsScreen(
             }
 
             item {
+                SectionCard(title = "Backup & Restore") {
+                    Text(
+                        text = "Save or restore your library metadata, progress, bookmarks, notes, highlights, PDF drawings, flashcards, sessions, and goals in a local JSON file.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                val fileName = "ReadAwakeReader-backup-${LocalDate.now()}.json"
+                                exportBackupLauncher.launch(fileName)
+                            },
+                            enabled = !isBackupBusy,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (isBackupBusy) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Backup,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Export Backup")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                importBackupLauncher.launch(
+                                    arrayOf(
+                                        "application/json",
+                                        "text/plain",
+                                        "application/octet-stream"
+                                    )
+                                )
+                            },
+                            enabled = !isBackupBusy,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Restore,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Restore Backup")
+                        }
+                    }
+                }
+            }
+
+            item {
                 SectionCard(title = "About") {
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(
@@ -357,6 +443,14 @@ fun SettingsScreen(
         }
     }
 
+    val pendingSummary = restoreSummary
+    if (pendingSummary != null) {
+        RestoreSummaryDialog(
+            summary = pendingSummary,
+            onDismiss = viewModel::dismissRestoreSummary
+        )
+    }
+
     val pendingUpdate = availableUpdate
     if (pendingUpdate != null) {
         UpdateAvailableDialog(
@@ -409,6 +503,41 @@ fun SettingsScreen(
             )
         }
     }
+}
+
+@Composable
+private fun RestoreSummaryDialog(
+    summary: BackupRestoreSummary,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Backup Restored") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Offline JSON backup merged safely:",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("• Books added: ${summary.booksAdded} (merged: ${summary.booksUpdated})")
+                Text("• Bookmarks & notes restored: ${summary.bookmarksRestored}")
+                Text("• Highlights restored: ${summary.highlightsRestored}")
+                Text("• PDF annotations restored: ${summary.annotationsRestored}")
+                Text("• Flashcards restored: ${summary.flashcardsRestored}")
+                Text("• Reading sessions restored: ${summary.sessionsRestored}")
+                Text(
+                    text = "• Reading goals set to ${summary.goals.dailyGoalMinutes} min/day · ${summary.goals.weeklyGoalDays} days/week"
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Done")
+            }
+        }
+    )
 }
 
 @Composable

@@ -30,3 +30,10 @@
 # AndroidX Biometric
 -keep class androidx.biometric.** { *; }
 -dontwarn androidx.biometric.**
+
+# Backup, export & domain models
+-keep class com.readawake.reader.data.backup.** { *; }
+-keep class com.readawake.reader.domain.PdfFitMode { *; }
+-keep class com.readawake.reader.domain.PdfScrollMode { *; }
+-keep class com.readawake.reader.domain.PdfRotation { *; }
+-keep class com.readawake.reader.domain.PdfViewingState { *; }
