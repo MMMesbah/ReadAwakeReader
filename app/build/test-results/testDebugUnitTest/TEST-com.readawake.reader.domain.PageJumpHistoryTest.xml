@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.readawake.reader.domain.PageJumpHistoryTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-03T11:21:10.386Z" hostname="MM-MESBAH" time="0.002">
+  <properties/>
+  <testcase name="recordsJumpsAndSupportsBackAndForwardNavigation" classname="com.readawake.reader.domain.PageJumpHistoryTest" time="0.001"/>
+  <testcase name="ignoresSameOrNegativePagesAndCapsMaxEntries" classname="com.readawake.reader.domain.PageJumpHistoryTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

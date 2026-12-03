@@ -12,9 +12,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         BookEntity::class,
         ReadingSessionEntity::class,
-        BookmarkEntity::class
+        BookmarkEntity::class,
+        HighlightEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(BookConverters::class)
@@ -22,6 +23,7 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
     abstract fun readingSessionDao(): ReadingSessionDao
     abstract fun bookmarkDao(): BookmarkDao
+    abstract fun highlightDao(): HighlightDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -68,6 +70,33 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `highlights` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `bookId` INTEGER NOT NULL,
+                        `chapterOrPageIndex` INTEGER NOT NULL,
+                        `startOffset` INTEGER NOT NULL,
+                        `endOffset` INTEGER NOT NULL,
+                        `selectedText` TEXT NOT NULL,
+                        `colorKey` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_highlights_bookId` ON `highlights` (`bookId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_highlights_bookId_chapterOrPageIndex` ON `highlights` (`bookId`, `chapterOrPageIndex`)"
+                )
+            }
+        }
+
         @Volatile
         private var instance: ReadAwakeDatabase? = null
 
@@ -78,7 +107,7 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
                     ReadAwakeDatabase::class.java,
                     "readawake_reader.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

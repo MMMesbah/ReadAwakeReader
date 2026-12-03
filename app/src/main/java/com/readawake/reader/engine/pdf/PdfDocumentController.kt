@@ -39,6 +39,7 @@ class PdfDocumentController(
     private var isClosed: Boolean = false
 
     private val pageCache: LruCache<Int, Bitmap>
+    private val thumbnailCache: LruCache<Int, Bitmap>
 
     var pageCount: Int = 0
         private set
@@ -49,6 +50,11 @@ class PdfDocumentController(
         val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024L).toInt()
         val cacheSizeKb = (maxMemoryKb / 6).coerceIn(16 * 1024, 64 * 1024)
         pageCache = object : LruCache<Int, Bitmap>(cacheSizeKb) {
+            override fun sizeOf(key: Int, value: Bitmap): Int =
+                (value.byteCount / 1024).coerceAtLeast(1)
+        }
+        val thumbCacheKb = (maxMemoryKb / 24).coerceIn(2 * 1024, 6 * 1024)
+        thumbnailCache = object : LruCache<Int, Bitmap>(thumbCacheKb) {
             override fun sizeOf(key: Int, value: Bitmap): Int =
                 (value.byteCount / 1024).coerceAtLeast(1)
         }
@@ -99,6 +105,8 @@ class PdfDocumentController(
 
     fun getCachedPage(pageIndex: Int): Bitmap? = pageCache.get(pageIndex)
 
+    fun getCachedThumbnail(pageIndex: Int): Bitmap? = thumbnailCache.get(pageIndex)
+
     suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): Bitmap? = withContext(Dispatchers.IO) {
         if (isClosed || pageIndex < 0 || pageIndex >= pageCount) return@withContext null
 
@@ -140,6 +148,39 @@ class PdfDocumentController(
         }
     }
 
+    suspend fun renderThumbnail(pageIndex: Int, maxWidthPx: Int = 180): Bitmap? =
+        withContext(Dispatchers.IO) {
+            if (isClosed || pageIndex < 0 || pageIndex >= pageCount) return@withContext null
+
+            val desiredWidth = maxWidthPx.coerceIn(80, 240)
+            thumbnailCache.get(pageIndex)?.let { return@withContext it }
+
+            renderMutex.withLock {
+                if (isClosed) return@withLock null
+                thumbnailCache.get(pageIndex)?.let { return@withLock it }
+
+                val renderer = pdfRenderer ?: return@withLock null
+                renderer.openPage(pageIndex).use { page ->
+                    val dim = PdfPageDimension(page.width, page.height)
+                    if (pageIndex in dimensionsCache.indices) {
+                        dimensionsCache[pageIndex] = dim
+                    }
+
+                    val safePageWidth = page.width.coerceAtLeast(1)
+                    val safePageHeight = page.height.coerceAtLeast(1)
+                    val renderHeight = ((desiredWidth.toFloat() / safePageWidth.toFloat()) * safePageHeight)
+                        .roundToInt()
+                        .coerceIn(1, 400)
+
+                    val bitmap = createBitmap(desiredWidth, renderHeight)
+                    bitmap.eraseColor(Color.WHITE)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    thumbnailCache.put(pageIndex, bitmap)
+                    bitmap
+                }
+            }
+        }
+
     suspend fun prefetchNeighbors(centerPage: Int, targetWidthPx: Int) {
         val candidates = listOf(centerPage + 1, centerPage - 1, centerPage + 2)
         for (idx in candidates) {
@@ -163,6 +204,7 @@ class PdfDocumentController(
         pdfRenderer = null
         fileDescriptor = null
         pageCache.evictAll()
+        thumbnailCache.evictAll()
     }
 
     private fun closeInternal() {
@@ -172,5 +214,6 @@ class PdfDocumentController(
         pdfRenderer = null
         fileDescriptor = null
         pageCache.evictAll()
+        thumbnailCache.evictAll()
     }
 }

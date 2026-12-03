@@ -14,7 +14,8 @@ class AppContainer(application: Application) {
     )
     val studyRepository: StudyRepository = StudyRepository(
         bookmarkDao = database.bookmarkDao(),
-        readingSessionDao = database.readingSessionDao()
+        readingSessionDao = database.readingSessionDao(),
+        highlightDao = database.highlightDao()
     )
     val preferencesRepository: UserPreferencesRepository = UserPreferencesRepository(application)
 }

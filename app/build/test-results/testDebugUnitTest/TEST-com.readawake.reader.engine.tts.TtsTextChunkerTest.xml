@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.readawake.reader.engine.tts.TtsTextChunkerTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-03T10:09:14.754Z" hostname="MM-MESBAH" time="0.003">
+<testsuite name="com.readawake.reader.engine.tts.TtsTextChunkerTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-03T11:21:12.732Z" hostname="MM-MESBAH" time="0.003">
   <properties/>
   <testcase name="splitsLongParagraphsWithinMaxLengthAtSentenceBoundaries" classname="com.readawake.reader.engine.tts.TtsTextChunkerTest" time="0.003"/>
   <system-out><![CDATA[]]></system-out>

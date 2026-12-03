@@ -3,6 +3,7 @@ package com.readawake.reader.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import com.readawake.reader.data.local.HighlightColor
 import com.readawake.reader.data.preferences.ReadingTheme
 
 val LightPrimary = Color(0xFF234B6E)
@@ -131,4 +132,18 @@ fun pdfColorFilterFor(theme: ReadingTheme): ColorFilter? = when (theme) {
             )
         )
     }
+}
+
+fun HighlightColor.toBackgroundColor(isDark: Boolean): Color = when (this) {
+    HighlightColor.YELLOW -> if (isDark) Color(0xFF7D6900).copy(alpha = 0.56f) else Color(0xFFFFF176).copy(alpha = 0.78f)
+    HighlightColor.GREEN -> if (isDark) Color(0xFF1E5E24).copy(alpha = 0.56f) else Color(0xFFC8E6C9).copy(alpha = 0.82f)
+    HighlightColor.BLUE -> if (isDark) Color(0xFF114B8C).copy(alpha = 0.56f) else Color(0xFFBBDEFB).copy(alpha = 0.82f)
+    HighlightColor.PINK -> if (isDark) Color(0xFF88124B).copy(alpha = 0.56f) else Color(0xFFF8BBD0).copy(alpha = 0.82f)
+}
+
+fun HighlightColor.toSwatchColor(): Color = when (this) {
+    HighlightColor.YELLOW -> Color(0xFFFBC02D)
+    HighlightColor.GREEN -> Color(0xFF43A047)
+    HighlightColor.BLUE -> Color(0xFF1E88E5)
+    HighlightColor.PINK -> Color(0xFFE91E63)
 }

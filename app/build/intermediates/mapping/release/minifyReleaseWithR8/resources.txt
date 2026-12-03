@@ -32,15 +32,14 @@ Marking id:accessibility_custom_action_29:2131296285 reachable: referenced from 
 Marking id:accessibility_custom_action_30:2131296287 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:accessibility_custom_action_31:2131296288 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:wrapped_composition_tag:2131296482 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:navigation_menu:2131624067 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:close_drawer:2131623976 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:range_start:2131624070 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:range_end:2131624069 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:tag_unhandled_key_listeners:2131296448 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:m3c_dialog:2131624037 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:dropDownListViewStyle:2130968703 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking color:abc_decor_view_status_guard_light:2131099654 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking color:abc_decor_view_status_guard:2131099653 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:default_popup_window_title:2131623982 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking id:compose_view_saveable_id_tag:2131296336 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:tooltip_description:2131624082 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:tooltip_label:2131624083 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:androidx_startup:2131623965 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:tag_window_insets_animation_callback:2131296449 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:tag_on_apply_window_listener:2131296440 reachable: referenced from in_memory_r8_base_classes0.dex
@@ -60,8 +59,8 @@ Marking layout:abc_action_bar_title_item:2131492864 reachable: referenced from i
 Marking id:action_bar_title:2131296301 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:action_bar_subtitle:2131296300 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:actionBarStyle:2130968582 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking id:view_tree_disjoint_parent:2131296473 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking id:tag_unhandled_key_event_manager:2131296447 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:navigation_menu:2131624067 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:close_drawer:2131623976 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:consume_window_insets_tag:2131296337 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking drawable:abc_textfield_default_mtrl_alpha:2131230801 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking drawable:abc_ab_share_pack_mtrl_alpha:2131230720 reachable: referenced from in_memory_r8_base_classes0.dex
@@ -147,7 +146,6 @@ Marking string:abc_searchview_description_search:2131623957 reachable: reference
 Marking layout:abc_search_dropdown_item_icons_2line:2131492888 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking dimen:abc_search_view_preferred_height:2131165238 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking dimen:abc_search_view_preferred_width:2131165239 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking style:EdgeToEdgeFloatingDialogWindowTheme:2131689635 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking drawable:abc_cab_background_top_material:2131230736 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking drawable:abc_vector_test:2131230805 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking drawable:abc_seekbar_track_material:2131230786 reachable: referenced from in_memory_r8_base_classes0.dex
@@ -170,12 +168,9 @@ Marking id:action_bar:2131296295 reachable: referenced from in_memory_r8_base_cl
 Marking id:action_context_bar:2131296303 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:action_bar_container:2131296297 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking bool:abc_action_bar_embed_tabs:2131034112 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:m3c_bottom_sheet_drag_handle_description:2131624003 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking dimen:abc_config_prefDialogWidth:2131165207 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking layout:abc_cascading_menu_item_layout:2131492875 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking layout:abc_popup_menu_header_item_layout:2131492882 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:tooltip_description:2131624082 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:tooltip_label:2131624083 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:listMenuViewStyle:2130968760 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:abc_prepend_shortcut_label:2131623953 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:abc_menu_meta_shortcut_label:2131623949 reachable: referenced from in_memory_r8_base_classes0.dex
@@ -194,22 +189,17 @@ Marking id:content:2131296338 reachable: referenced from in_memory_r8_base_class
 Marking layout:abc_list_menu_item_radio:2131492881 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking layout:abc_list_menu_item_checkbox:2131492878 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking layout:abc_list_menu_item_icon:2131492879 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:default_error_message:2131623980 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:hide_graphics_layer_in_inspector_tag:2131296362 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:visible_removing_fragment_view_tag:2131296479 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking id:tag_unhandled_key_event_manager:2131296447 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:auto_clear_focus_behavior_tag:2131296324 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:androidx_compose_ui_view_compose_view_context:2131296320 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:radioButtonStyle:2130968807 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:is_pooling_container_tag:2131296373 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:actionOverflowButtonStyle:2130968606 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking attr:textColorSearchUrl:2130968868 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking id:edit_query:2131296347 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:accessibility_action_clickable_span:2131296262 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:tag_accessibility_clickable_spans:2131296436 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking layout:abc_list_menu_item_layout:2131492880 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:m3c_bottom_sheet_collapse_description:2131624001 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:m3c_bottom_sheet_dismiss_description:2131624002 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:m3c_bottom_sheet_expand_description:2131624004 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking animator:fragment_fade_enter:2130837506 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking animator:fragment_fade_exit:2130837507 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking animator:fragment_close_enter:2130837504 reachable: referenced from in_memory_r8_base_classes0.dex
@@ -217,6 +207,8 @@ Marking animator:fragment_close_exit:2130837505 reachable: referenced from in_me
 Marking animator:fragment_open_enter:2130837508 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking animator:fragment_open_exit:2130837509 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking dimen:abc_cascading_menus_min_smallest_width:2131165206 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:m3c_bottom_sheet_drag_handle_description:2131624003 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking id:pooling_container_listener_holder_tag:2131296396 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking style:Theme_AppCompat_Light:2131689734 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:checkboxStyle:2130968651 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:actionBarSize:2130968580 reachable: referenced from in_memory_r8_base_classes0.dex
@@ -234,40 +226,48 @@ Marking id:textSpacerNoTitle:2131296453 reachable: referenced from in_memory_r8_
 Marking id:scrollIndicatorUp:2131296408 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:scrollIndicatorDown:2131296407 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:nestedScrollViewStyle:2130968780 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking style:EdgeToEdgeFloatingDialogWindowTheme:2131689635 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking id:compose_view_saveable_id_tag:2131296336 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:view_tree_on_back_pressed_dispatcher_owner:2131296476 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:view_tree_navigation_event_dispatcher_owner:2131296475 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:default_error_message:2131623980 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:default_popup_window_title:2131623982 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking layout:abc_popup_menu_item_layout:2131492883 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:colorError:2130968665 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking id:pooling_container_listener_holder_tag:2131296396 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking id:save_overlay_view:2131296405 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:buttonStyle:2130968647 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:alertDialogStyle:2130968615 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:spacer:2131296425 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking id:edit_query:2131296347 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking dimen:abc_dropdownitem_icon_width:2131165225 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking dimen:abc_dropdownitem_text_padding_left:2131165226 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:inspection_slot_table_set:2131296372 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:m3c_bottom_sheet_pane_title:2131624005 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:close_sheet:2131623977 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking id:view_tree_saved_state_registry_owner:2131296477 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:m3c_dialog:2131624037 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:m3c_bottom_sheet_collapse_description:2131624001 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:m3c_bottom_sheet_dismiss_description:2131624002 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:m3c_bottom_sheet_expand_description:2131624004 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking style:DialogWindowTheme:2131689633 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking style:FloatingDialogWindowTheme:2131689636 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:androidx_compose_foundation_autofill:2131623963 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:hide_in_inspector_tag:2131296364 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:autoCompleteTextViewStyle:2130968625 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:split_action_bar:2131296427 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:view_tree_lifecycle_owner:2131296474 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:view_tree_view_model_store_owner:2131296478 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking string:m3c_snackbar_pane_title:2131624045 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:actionOverflowMenuStyle:2130968607 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:transition_pause_alpha:2131296465 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking id:save_overlay_view:2131296405 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:report_drawn:2131296400 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:toolbarStyle:2130968891 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:toolbarNavigationButtonStyle:2130968890 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:abc_action_bar_up_description:2131623937 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking style:DialogWindowTheme:2131689633 reachable: referenced from in_memory_r8_base_classes0.dex
-Marking style:FloatingDialogWindowTheme:2131689636 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking attr:textColorSearchUrl:2130968868 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:tab:2131624080 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:switch_role:2131624079 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking attr:actionModePopupWindowStyle:2130968600 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking id:action_mode_bar_stub:2131296309 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking id:view_tree_saved_state_registry_owner:2131296477 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:m3c_bottom_sheet_pane_title:2131624005 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:close_sheet:2131623977 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:indeterminate:2131624000 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:state_off:2131624076 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:state_on:2131624077 reachable: referenced from in_memory_r8_base_classes0.dex
@@ -276,6 +276,8 @@ Marking string:not_selected:2131624068 reachable: referenced from in_memory_r8_b
 Marking string:template_percent:2131624081 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:in_progress:2131623999 reachable: referenced from in_memory_r8_base_classes0.dex
 Marking string:state_empty:2131624075 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking id:view_tree_disjoint_parent:2131296473 reachable: referenced from in_memory_r8_base_classes0.dex
+Marking string:m3c_snackbar_pane_title:2131624045 reachable: referenced from in_memory_r8_base_classes0.dex
 android.content.res.Resources#getIdentifier present: true
 Web content present: false
 Referenced Strings:
@@ -330,6 +332,7 @@ J
 L
 mapDefaultEntry
 bookmarkDao
+highlightDao
 result
 DeferredAnimation
 S
@@ -339,15 +342,15 @@ VISIBILITY_LOCAL
 NumberPassword
 Z
 _
-a
 androidx.biometric.internal.Biometric...
+a
 defaultSymbolVisibility_
 Center
 b
 salt
 address
-c
 ACTION_CLEAR_ACCESSIBILITY_FOCUS
+c
 Infinity
 Compose:unobserve
 BEG
@@ -357,8 +360,8 @@ i
 effectiveDirectAddress
 j
 k
-l
 RESUMING_BY_EB
+l
 m
 OnClick
 bookId
@@ -374,7 +377,6 @@ v
 x
 DEVICE_CREDENTIAL
 ProgressBarRangeInfo
-1.0.0
 TRUNCATE
 Comparable
 CornerExtraSmallTop
@@ -411,6 +413,7 @@ root
 checkForUpdates
 BIOMETRIC_STRONG
 declaringFragment.parentFragmentManager
+onDismiss
 DisplaySmall
 kotlin.collections.List
 blocks
@@ -423,19 +426,21 @@ syntax
 ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE
 TransformOriginInterruptionHandling
 SharingStarted.Eagerly
-BodySmall
 autoMigrationSpecs
+BodySmall
 PAUSED
 extendee_
 LookaheadLayingOut
 android.os.Build$VERSION
 android:cancelable
 executor
+index_highlights_bookId_chapterOrPage...
 androidx.datastore.core.DataStoreImpl...
 block
 DisplayMediumEmphasized
 ϧ ဇ ᐉဇဉϧЛ
 TextSubstitution
+$this$Button
 byte
 ON_DOWNGRADE
 Filled.Brightness6
@@ -462,6 +467,7 @@ screen_brightness
 LookaheadMeasuring
 comparator
 Drag
+index_highlights_bookId
 Compose:insertMovableContent
 $this$DropdownMenu
 Lighten
@@ -505,8 +511,8 @@ _size$volatile
 setValue
 UNKNOWN
 _isCompleting$volatile
-endColor
 Bradford
+endColor
 android:visibility:parent
 UINT32
 androidx.datastore.core.FileReadScope...
@@ -526,8 +532,8 @@ Attached
 SupportMenuInflater
 label_
 anim
-items
 epubBook
+items
 Spinner
 CollectionInfo
 document
@@ -536,6 +542,7 @@ ToggleableState
 AndroidKeyStore
 LEGACY
 builder
+onRequestCreateHighlight
 DstIn
 OnPrimaryContainer
 getParent
@@ -547,8 +554,8 @@ runnable
 transactionExecutor
 $this$composable
 service_
-sourceFile_
 converter
+sourceFile_
 outFragment
 performStopActivity
 source
@@ -600,12 +607,13 @@ PASTE
 has_iris
 Sentences
 short
-startY
 FALSE
+startY
 MINUTES
 startX
 HeadlineSmall
 Strategy.Unspecified
+Important
 android.widget.RadioButton
 setLineSpacingMultiplier
 PARAGRAPH
@@ -621,17 +629,17 @@ CheckedTextView
 PreEnter
 onDelete
 strokeLineJoin
+onOpenStudyHub
 .apk
 CHANNEL_CLOSED
 quot
-jumpToPageOrChapter
 SharingStarted.Lazily
 semantic_
 DataStore.transformAndWrite
 handleUpdate
 rootfile
-ApplyPending
 Outlined
+ApplyPending
 migrationContainer
 incrementCollector
 Outlined.BookmarkBorder
@@ -645,8 +653,8 @@ addressLocality
 deqIdx$volatile
 androidx.datastore.core.DataStoreImpl...
 LineHeightStyle.Alignment.Bottom
-TAB
 .immediate
+TAB
 SecureOff
 onUpdateBookmarkNote
 None
@@ -676,6 +684,7 @@ doRun
 Copy
 Dark
 androidx.compose.ui.semantics.shapeRect
+YELLOW
 removalError_
 CLOSED
 index_reading_sessions_dateEpochDay
@@ -698,6 +707,7 @@ LEFT_WORD
 android.view.ViewStructure.extra.EXTR...
 insertInorderBarrier
 deg
+HIGHLIGHTS
 SurfaceContainerHighest
 path
 CornerLargeEnd
@@ -733,6 +743,7 @@ Typography
 isSensitiveData
 REMOVING
 PrimaryContainer
+Blue
 EnterTransition.None
 Recomposer:recompose
 personNamePrefix
@@ -745,8 +756,8 @@ CancelTraversal
 migrationsNotRequiredFrom
 dir
 Filled.PlayArrow
-verification_
 div
+verification_
 AwaitContinuation
 kotlin.Boolean
 List
@@ -763,6 +774,7 @@ graph
 application/epub
 has_face
 OnPrimaryFixedVariant
+1.1.0
 ဈ ငᐉ
 AndroidOwner:onMeasure
 bitField0_
@@ -788,9 +800,9 @@ editionDeprecated_
 NUMBER_VALUE
 und
 GET_MEMOIZED_IS_INITIALIZED
+Filled
 prefs
 trimPathStart
-Filled
 on_update
 pageIndex
 kotlin.collections.MutableIterable
@@ -799,9 +811,9 @@ strokeMiterLimit
 CornerExtraLarge
 .bak
 InsertTextAtCursor
-_removedRef$volatile
 navigation
 androidx.activity.result.contract.ext...
+_removedRef$volatile
 writeData$androidx_datastore_datastor...
 lock
 text
@@ -841,6 +853,7 @@ textview
 ဈ Лᐉ
 Italic
 ACTION_HIDE_TOOLTIP
+Outlined.AutoAwesomeMotion
 RESUMED
 onFocusStateChange
 Outlined.Share
@@ -906,8 +919,8 @@ predicate
 INTERNAL
 CounterClockwise
 TRACE_TAG_APP
-RETENTION_SOURCE
 onClosed
+RETENTION_SOURCE
 messageType_
 CUT
 BackgroundTextMeasurement
@@ -979,6 +992,7 @@ viewModelStoreOwner
 $this$offset
 LocalResourceIdCache
 java.lang.Object
+STARTTHUMB
 dexopt/baseline.profm
 base
 kotlinx.coroutines.bufferedChannel.se...
@@ -994,10 +1008,11 @@ NONE
 kotlinx.coroutines.semaphore.maxSpinC...
 ShutDown
 var
-SELECT_PAGE_DOWN
 onSaveNoteForPage
+SELECT_PAGE_DOWN
 androidx.compose.ui.semantics.shapeCo...
 books
+typeFilter
 TopBar
 _delayed$volatile
 Favorites
@@ -1034,9 +1049,10 @@ msg
 CORD
 BLOB
 Characters
+daily_goal_minutes
 OnPrimaryFixed
-float
 Cursor
+float
 OP_SET_MAX_LIFECYCLE
 BodyLarge
 java.lang.Enum
@@ -1075,6 +1091,7 @@ androidx.activity.result.contract.act...
 providers
 stmt
 exception
+Delete
 fixedFeatures_
 androidx.activity.result.contract.ext...
 AutoMirrored.Filled.ArrowBack
@@ -1086,7 +1103,6 @@ useOldOuterClassnameDefault_
 Compose:sideeffects
 WordBreak.Unspecified
 androidx.activity.result.contract.act...
-25e7fbab8c5974f265a14c0f23bb9330
 Function1
 Function0
 Function3
@@ -1102,8 +1118,9 @@ kotlinx.coroutines.scheduler.default....
 onMenuKeyEvent
 ᔈ ᔇ
 Aa
-DAYS
+BLUE
 Ch.
+DAYS
 android.intent.extra.PROCESS_TEXT_REA...
 LookaheadPlacement
 LayingOut
@@ -1131,6 +1148,7 @@ android:theme
 Startup
 androidx.datastore.core.DataStoreImpl...
 Miter
+onSelectPage
 startColor
 SFIXED32_LIST_PACKED
 ACTION_SET_PROGRESS
@@ -1168,6 +1186,7 @@ seqno
 weakDependency_
 UserInput
 android:support:fragments
+2169d5a9549c8659c6c86cbc50d1e5ce
 LIST_ITEM
 Mouse
 densityCompatHelper
@@ -1220,12 +1239,13 @@ Strategy.Simple
 kotlin.Long
 TextContextMenuDataTraverseKey
 androidx.view.accessibility.Accessibi...
-Completing
 Style
 ဇ ᠌ဇဇ᠌
+Completing
 weak_
 head$volatile
 showAuthentication
+Outlined.LastPage
 FIXED64
 Lab
 PRIVATE
@@ -1237,8 +1257,8 @@ receivers$volatile
 scaleX
 scaleY
 operation.fragment.mView
-pages
 coroutineScope
+pages
 noStandardDescriptorAccessor_
 DEFAULT_SYMBOL_VISIBILITY_UNKNOWN
 Filled.Stop
@@ -1295,11 +1315,13 @@ androidx.datastore.migrations.SharedP...
 androidx$room$IMultiInstanceInvalidat...
 creditCardExpirationMonth
 Cut
+sortOrder
 verticalScrollAxisRange
 targetVector
 _closeCause$volatile
 REMOVE_FROZEN
 .tmp
+Highlights
 _Impl
 kotlin.Short.Companion
 PROTO2
@@ -1307,6 +1329,7 @@ PROTO3
 KeyboardTap
 android.view.accessibility.extra.DATA...
 kotlinx.coroutines.semaphore.segmentSize
+toggleSortOrder
 SurfaceBright
 pinHash
 Clockwise
@@ -1344,11 +1367,13 @@ CARDINALITY_REQUIRED
 UINT64_LIST
 newPin
 values_
+startOffset
 canceledFrom
 Up
 migrate
 next
 getDescriptor
+color
 string
 kotlin.coroutines.jvm.internal.BaseCo...
 repeatedFieldEncoding_
@@ -1404,6 +1429,7 @@ kotlin.jvm.internal.FloatCompanionObject
 kotlinx.coroutines.scheduler.core.poo...
 kotlinx.coroutines.scheduler.max.pool...
 double
+Definition
 GET_PARSER
 sharedPreferencesName
 getLocalLifecycleOwner
@@ -1428,6 +1454,7 @@ DisplayLargeEmphasized
 EDITION_99999_TEST_ONLY
 SELECT_UP
 setAutoScrollSpeed
+onClickHighlight
 Day
 IMMINENT
 statistics
@@ -1441,8 +1468,8 @@ coroutineContext
 ThemeUtils
 section
 LineHeightStyle.Mode.Fixed
-AnimatedVisibility
 notification
+AnimatedVisibility
 2
 Outlined.BarChart
 java.lang.Byte
@@ -1468,14 +1495,14 @@ SelectAll
 AUTOMATIC
 candidate
 Trailing
-fillType
 saveNoteForPage
+fillType
 sendSemanticsPropertyChangeEvents
 progressPercent
 Size.Unspecified
 invalidateNodes
-Ellipsis
 androidx.biometric.internal.ui.Finger...
+Ellipsis
 androidx.biometric.internal.ui.Finger...
 messageEncoding_
 androidx.biometric.internal.ui.Finger...
@@ -1485,16 +1512,17 @@ androidx.biometric.internal.ui.Finger...
 androidx.biometric.internal.ui.Finger...
 datastore_shared_counter
 android.intent.action.PROCESS_TEXT
-Today
 VirtualKey
+Today
 androidx.biometric.internal.ui.Finger...
 androidx.biometric.internal.ui.Finger...
 FINGERPRINT_ERROR
 androidx.biometric.internal.ui.Finger...
+Filled.CheckCircle
 font_size_sp
 IsPopup
-getModule
 owner$volatile
+getModule
 parent
 gradientRadius
 android.widget.ProgressBar
@@ -1508,11 +1536,13 @@ DOUBLE_LIST_PACKED
 ACTION_UNKNOWN
 AndroidOwner:viewLayout
 defaultLifecycleObserver
+NEWEST_FIRST
 androidx.datastore.core.DataMigration...
 LineHeightStyle.Alignment.Center
 STRING_SET
 kotlinx.coroutines.scheduler.resoluti...
 web_search
+FloatRange.Unspecified
 kotlin.jvm.internal.StringCompanionOb...
 FontProvider.query
 ACTION_CLICK
@@ -1526,14 +1556,14 @@ Fast
 %02x
 androidx.view.accessibility.Accessibi...
 ACTION_IME_ENTER
-Strictness.Strict
 Blocking
+Strictness.Strict
 SlowSpatial
 DefaultSpatial
 TYPE_UINT64
 Dp.Unspecified
-navMap
 android.support.PARENT_ACTIVITY
+navMap
 currentPage
 config
 db
@@ -1606,20 +1636,22 @@ sourceContext_
 ENUM
 it
 CornerExtraSmall
-UNDECIDED
 AppCompatSpinner
+UNDECIDED
 IndexForKey
 SET_PRIMARY_NAV
 Outlined.StarOutline
 TYPE_BYTES
+Yellow
 NioSystemFileSystem
 Map
 nanos_
 charset
 AuthenticationManager.kt
-Max
-onPositionFractionChange
 Cancel
+onPositionFractionChange
+Max
+AutoMirrored.Filled.Redo
 Uri
 Url
 CornerExtraExtraLarge
@@ -1637,6 +1669,8 @@ personNameSuffix
 kotlin.jvm.functions.Function
 LITE_RUNTIME
 negativeIntValue_
+colorKey
+bookHighlights
 li
 /data/misc/profiles/ref/
 positiveIntValue_
@@ -1652,8 +1686,8 @@ second
 Read
 readData$suspendImpl
 pinSalt
-limit
 Indefinite
+limit
 EXPLICIT
 androidx.datastore.core.okio.OkioStor...
 kotlin.Number
@@ -1667,16 +1701,16 @@ entry
 androidx.datastore.preferences.protob...
 nm
 p0
-no
-VACUUM
 p1
+VACUUM
+no
 p2
 ComplexColorCompat
 code
 AutoMirrored.Outlined.MenuBook
 SELECT_LINE_LEFT
-toggleBookmarkAtCurrentPage
 positioner
+toggleBookmarkAtCurrentPage
 androidx.compose.ui.semantics.testTag
 androidx.datastore.core.DataStoreImpl...
 addFontFromBuffer
@@ -1703,6 +1737,7 @@ Divider
 sourceUnit
 AutoCompleteTextView
 Reverse
+study_hub
 createAsync
 Reject
 freeze
@@ -1724,8 +1759,8 @@ node
 DECLARATION
 Min
 STRUCT_VALUE
-Cloneable
 Outlined.GridView
+Cloneable
 Outlined.Tune
 HideKeyboard
 androidx.activity.result.contract.ext...
@@ -1740,6 +1775,7 @@ ENUM_LIST_PACKED
 ToolbarWidgetWrapper
 DELETE
 Loading
+BOOKMARKS
 ACTION_SCROLL_TO_POSITION
 vector
 animator_duration_scale
@@ -1750,11 +1786,12 @@ profileinstaller_profileWrittenFor_la...
 IsNotPlaced
 JS_STRING
 ACTION_EXPAND
+AutoMirrored.Filled.Undo
 WRITE_SKIP_FILE
 SELECT_RIGHT_CHAR
 sharedElementLastInViews
-deepLink
 systemFileSystem
+deepLink
 BottomLeft
 android.speech.action.WEB_SEARCH
 sect
@@ -1785,14 +1822,14 @@ HIDDEN
 PreventUserInput
 setParagraphIndentDp
 toFile
-viewModel
 closeHandler$volatile
+viewModel
 MULTILINE
 reading_ruler_opacity
 androidx.datastore.core.DataStoreImpl...
 pagesRead
-NANOSECONDS
 destination
+NANOSECONDS
 ON_DESTROY
 consumerIndex$volatile
 abortCreation
@@ -1804,6 +1841,7 @@ androidx.compose.ui.semantics.shapeType
 FontsProvider
 Ȉဉ
 INT64
+chapterHighlights
 MiddleEllipsis
 DropDownMenu
 androidx.datastore.core.DataStoreImpl
@@ -1820,8 +1858,8 @@ type
 LocalView
 reading_ruler_enabled
 statusBars
-ϧ ဇ ဇဇᐉϧЛ
 Book
+ϧ ဇ ဇဇᐉϧЛ
 connection
 cont
 addChangeCallback
@@ -1864,6 +1902,8 @@ data
 fileName_
 MulticastFileObserver.android.kt
 LocalConfiguration
+Filled.ArrowDropDown
+AutoMirrored.Outlined.Sort
 IsDialog
 android.permission.ACCESS_COARSE_LOCA...
 Linearity.None
@@ -1901,6 +1941,7 @@ compose:lazy:prefetch:apply
 RESULT_IO_EXCEPTION
 intent
 location_
+onClickExistingHighlight
 Filled.Star
 boolean
 FingerprintDialogModel.kt
@@ -1935,6 +1976,7 @@ Prefix
 InitialPending
 Surface
 dstFile
+blockTexts
 addFontWeightStyle
 androidx.view.accessibility.Accessibi...
 androidx.datastore.core.StorageConnec...
@@ -1976,8 +2018,8 @@ writeScope
 WordBreak.None
 SDK_INT
 phpMetadataNamespace_
-NaN
 kotlinx.coroutines.main.delay
+NaN
 requestRelaunchActivity
 FIXED32_LIST_PACKED
 navigationBars
@@ -1992,10 +2034,14 @@ Preferences.kt
 readDataOrHandleCorruption
 android.view.View$AttachInfo
 androidx.datastore.core.FileStorageKt
+OLDEST_FIRST
 java.lang.Float
+Bookmarks
+endOffset
 Dispatchers.IO
-resolvedTableNames
+selectedText
 GestureEnd
+resolvedTableNames
 normalizedVersion
 InactivePendingWork
 name_
@@ -2027,8 +2073,8 @@ foreignKeys
 birthDateYear
 ACTION_SCROLL_IN_DIRECTION
 updatedNote
-Restart
 LINE_RIGHT
+Restart
 maxTextLength
 VIEW_DISAPPEAR
 Unreachable
@@ -2037,9 +2083,9 @@ java.lang.String
 Books
 kind_
 setKeepScreenOn
-linear
 Outlined.Bookmarks
 UNVERIFIED
+linear
 ADDING
 HorizontalScrollAxisRange
 Unspecified
@@ -2101,6 +2147,7 @@ LOOSE
 TYPE_SFIXED64
 OnSurfaceVariant
 input
+Outlined.FirstPage
 getHorizontallyScrolling
 copyMemory
 on_delete
@@ -2144,14 +2191,15 @@ pre
 EDITION_PROTO3
 EDITION_PROTO2
 DELETE_PREV_CHAR
-bookmark
 authenticationManager
+bookmark
 HandlerCompat
 javaGenericServices_
 Medium
 Enter
 setShakeToSpeakEnabled
 connectionWrapper
+updated
 CONTROL
 INTERRUPTED_RCV
 MESSAGE_LIST
@@ -2173,16 +2221,18 @@ Fab
 rotation
 captionBar
 FOCUS_STRIP
+GREEN
 DataStore.InitDataStore.doRun
 BOOL_LIST
 endY
 endX
-Outlined.AutoAwesome
 UTF_16BE
+Outlined.AutoAwesome
 BOOL
 COMPLETING_RETRY
 OrBuilderList
 EXPORT_ALL
+onOpenBookAtLocation
 Function10
 TypefaceCompat.createFromFontInfo
 CornerExtraLargeTop
@@ -2230,6 +2280,7 @@ producePath
 keep_screen_on
 androidx.datastore.migrations.SharedP...
 method_
+Bookmarked
 targetBytes
 AuthResultDispatcher
 FIXED32_LIST
@@ -2238,6 +2289,7 @@ onUpdate
 Filled.Pause
 javaPackage_
 .version
+Update
 Bytes
 CollectionItemInfo
 callbackExecutor
@@ -2262,8 +2314,8 @@ kotlin.jvm.functions.Function19
 LocalImageVectorCache
 kotlin.jvm.functions.Function14
 kotlin.jvm.functions.Function15
-onPendingBookConsumed
 kotlin.jvm.functions.Function16
+onPendingBookConsumed
 kotlin.jvm.functions.Function17
 kotlin.jvm.functions.Function10
 kotlin.jvm.functions.Function11
@@ -2277,6 +2329,7 @@ onNavigateBack
 Idle
 HardLight
 phpNamespace_
+hl_
 kotlin.String.Companion
 LocalDensity
 process
@@ -2374,9 +2427,11 @@ selector
 span_
 owner
 androidx.datastore.core.DataStoreImpl...
+spans
 TitleMedium
 authenticationStateRepository
 com.readawake.reader
+existing
 nodes
 siblingTestFile.txt
 decrementCollector
@@ -2420,14 +2475,15 @@ Linearity.FontHinting
 $this$OutlinedButton
 HIDE
 SEPIA
-java.nio.file.Files
 onUnlocked
+java.nio.file.Files
 ACTION_PAGE_RIGHT
 onComplete
 menu
 getLong
 focusManager
 EmojiCompat.MetadataRepo.create
+chapterOrPageIndex
 allowAlias_
 RECENT
 instance
@@ -2443,8 +2499,10 @@ mVisibleInsets
 Primary
 selected
 Accept
+sort
 onWheelScrollStopped
 personMiddleName
+Pink
 noscript
 true
 Throwable
@@ -2475,8 +2533,8 @@ writer
 ACTION_PASTE
 android.graphics.FontFamily
 SINT32_LIST
-PUBLICATION
 SELECT_LEFT_CHAR
+PUBLICATION
 dalvik
 JSON_FORMAT_UNKNOWN
 CENTER
@@ -2545,6 +2603,7 @@ innerPadding
 YES
 SELECT_LINE_START
 options_
+weekly_goal_days
 Empty
 onBackPressedCallback
 androidx.datastore.core.DataStoreImpl...
@@ -2590,8 +2649,8 @@ DELETE_SKIP_FILE
 androidx.compose.ui.semantics.id
 createFromFamiliesWithDefault
 ActivityResultRegistry
-Clip
 kotlin.Function16
+Clip
 kotlin.Function17
 mdash
 kotlin.Function14
@@ -2625,7 +2684,6 @@ MultiAutoCompleteTextView
 progressBarRangeInfo
 from
 android.permission.POST_NOTIFICATIONS
-ReadAwakeReader/1.0.0
 .opf
 android.speech.extra.PROMPT
 Strategy.Balanced
@@ -2634,6 +2692,7 @@ _exceptionsHolder$volatile
 Softlight
 inputTextSuggestionState
 jsonFormat_
+$this$navArgument
 FocusTransactions:requestFocus
 Content
 file_id
@@ -2709,6 +2768,7 @@ EDITION_MAX
 kotlin.jvm.internal.LongCompanionObject
 oneofStoredType
 EmojiCompat.EmojiCompatInitializer.run
+onSave
 RESULT_PARSE_EXCEPTION
 Compose:recompose
 androidx.lifecycle.viewmodel.internal...
@@ -2785,8 +2845,8 @@ androidx.view.accessibility.Accessibi...
 editionRemoved_
 confirm_credential_intent
 createSegment
-Settings
 _isCompleted$volatile
+Settings
 androidx.biometric.internal.data.Auth...
 dependency_
 UINT64_LIST_PACKED
@@ -2802,8 +2862,8 @@ TYPE_FIXED64
 TARGET_TYPE_ONEOF
 FLOA
 .dp
-Snackbar
 .xml
+Snackbar
 RESULT_INSTALL_SKIP_FILE_SUCCESS
 Strictness.Loose
 tableNames
@@ -2816,6 +2876,7 @@ RETENTION_RUNTIME
 SurfaceContainer
 suggest_text_1
 suggest_text_2
+PINK
 androidx.view.accessibility.Accessibi...
 .em
 TARGET_TYPE_SERVICE
@@ -2851,8 +2912,8 @@ buffer
 Outlined.FindInPage
 preferencesRepository
 read
-epub:type
 systemGestures
+epub:type
 inputText
 MagnifierPositionInRoot
 MenuItemWrapper
@@ -2918,8 +2979,8 @@ CornerFull
 SrcOver
 navigationIcon
 TertiaryFixed
-DefaultDispatcher
 result_
+DefaultDispatcher
 kotlin.Double
 Outlined.LocalFireDepartment
 view
@@ -2939,8 +3000,8 @@ DataStore.readDataOrHandleCorruption
 NestedScrollView
 bool
 Yes
-android
 book
+android
 description
 java.lang.module.ModuleDescriptor
 VISIBLE
@@ -2964,6 +3025,7 @@ WRITE_AHEAD_LOGGING
 connectionManager
 personFamilyName
 javaGenerateEqualsAndHash_
+Green
 MainContent
 tileMode
 .sp
@@ -2998,6 +3060,7 @@ android.permission.ACCESS_FINE_LOCATION
 OnPrimary
 resuming_sender
 mToken
+blockText
 ENUM_LIST
 reading_sessions
 java.util.Map$Entry
@@ -3007,6 +3070,7 @@ UNIX_LINES
 TARGET_TYPE_METHOD
 birthDateDay
 StartInput
+Share
 SFIXED32
 insets
 androidx.view.accessibility.Accessibi...
@@ -3034,8 +3098,8 @@ DropdownList
 editableText
 ဈ᠌
 GOOGLE_INTERNAL
-CLOSED_EMPTY
 kotlin.collections.Iterator
+CLOSED_EMPTY
 res/
 SecureOn
 job
@@ -3054,6 +3118,7 @@ backEvent
 positionalThreshold
 JS_NUMBER
 LABEL_OPTIONAL
+ReadAwakeReader/1.1.0
 firstOut.fragment.mView
 $this$navOptions
 ACTION_PREVIOUS_HTML_ELEMENT
@@ -3069,8 +3134,8 @@ WindowInsetsCompat
 TEMP
 INT32_LIST
 HeadlineMedium
-NotInitialized
 totalPages
+NotInitialized
 TARGET_TYPE_UNKNOWN
 mIsChildViewEnabled
 OnSecondaryFixedVariant
@@ -3081,8 +3146,9 @@ Outlined.Edit
 SHOULD_BUFFER
 androidx.compose.ui.input.pointer.Sty...
 traceCounter
-kotlin.Unit
+2ddf6b7e8ec02948a0fda98d91dc7997
 onClose
+kotlin.Unit
 ContentDescription
 DpOffset.Unspecified
 fieldType
@@ -3101,8 +3167,8 @@ epub
 EDITIONS
 Selected
 GestureThresholdActivate
-androidx.compose.text.SpanStyle
 seq
+androidx.compose.text.SpanStyle
 OnErrorContainer
 completion
 java.io.tmpdir
@@ -3118,6 +3184,7 @@ _reusableCancellableContinuation$vola...
 DOUB
 ACTION_NEXT_AT_MOVEMENT_GRANULARITY
 room_fts_content_sync_
+bookmarkedPages
 ADD
 BodySmallEmphasized
 ReferentialEqualityPolicy
@@ -3172,8 +3239,8 @@ AndroidOwner:onLayout
 ACTION_MOVE_WINDOW
 LocalAutofillManager
 LEGACY_REQUIRED
-invoke
 TEXT
+invoke
 Image
 fallbackOption
 clipboard
@@ -3207,11 +3274,11 @@ textCompositionRange
 lazy_
 android.hardware.biometrics.face
 android.widget.ScrollView
+bm_
 THUMB
 com.android.internal.view.menu.MenuBu...
 bookRepository
 ALL
-d17d0c8f3769e7502785d820dcd6cea5
 android.speech.action.RECOGNIZE_SPEECH
 ALIAS
 suffix
@@ -3231,8 +3298,8 @@ NULL
 Double
 ROL
 android:changeBounds:parent
-focused
 canonicalPath
+focused
 SET_MEMOIZED_IS_INITIALIZED
 LINE_LEFT
 annotation_
@@ -3272,8 +3339,9 @@ Overlay
 TextDecoration.None
 application/pdf
 androidx.view.accessibility.Accessibi...
-$this$items
+bookFormat
 ACTION_COLLAPSE
+$this$items
 onOpacityChange
 goPackage_
 defaults_
@@ -3309,6 +3377,7 @@ personGivenName
 mixins_
 pairs
 kotlin.jvm.internal.CharCompanionObject
+availableBooks
 androidx.biometric.internal.data.Prom...
 pyGenericServices_
 app_data
@@ -3365,14 +3434,15 @@ Argb8888
 viewToAnimate
 href
 index_bookmarks_bookId
-Finished
 IsShowingTextSubstitution
-ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT
+Finished
 nbsp
+ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT
 ToggleOn
 CONSUMED
 laquo
 FINGERPRINT_AUTHENTICATED
+onLongPressBlock
 SYNTAX_PROTO3
 android.support.text.emoji.emojiCompa...
 SYNTAX_PROTO2
@@ -3383,6 +3453,7 @@ androidx.datastore.core.MultiProcessC...
 range
 csharpNamespace_
 androidx.datastore.core.DataStoreImpl...
+blockRange
 $this$DelimitedRangesSequence
 setFontSizeSp
 bufferEnd$volatile
@@ -3390,7 +3461,9 @@ CornerLarge
 filter
 phoneNumberDevice
 LocalTextToolbar
+highlights
 elements
+ENDTHUMB
 strokeAlpha
 URI_MASKABLE
 SelectionEnd
@@ -3408,8 +3481,8 @@ InLayoutBlock
 FIXED64_LIST_PACKED
 Inherit
 EmojiCompat.FontRequestEmojiCompatCon...
-SYNCHRONIZED
 PageUp
+SYNCHRONIZED
 SecondaryContainer
 reader/
 RESULT_UNSUPPORTED_ART_VERSION
@@ -3545,6 +3618,17 @@ Marking attr:subtitle:2130968847 used because it matches string pool constant su
 Marking attr:subtitleTextAppearance:2130968848 used because it matches string pool constant subtitle
 Marking attr:subtitleTextColor:2130968849 used because it matches string pool constant subtitle
 Marking attr:subtitleTextStyle:2130968850 used because it matches string pool constant subtitle
+Marking attr:color:2130968658 used because it matches string pool constant color
+Marking attr:colorAccent:2130968659 used because it matches string pool constant color
+Marking attr:colorBackgroundFloating:2130968660 used because it matches string pool constant color
+Marking attr:colorButtonNormal:2130968661 used because it matches string pool constant color
+Marking attr:colorControlActivated:2130968662 used because it matches string pool constant color
+Marking attr:colorControlHighlight:2130968663 used because it matches string pool constant color
+Marking attr:colorControlNormal:2130968664 used because it matches string pool constant color
+Marking attr:colorError:2130968665 used because it matches string pool constant color
+Marking attr:colorPrimary:2130968666 used because it matches string pool constant color
+Marking attr:colorPrimaryDark:2130968667 used because it matches string pool constant color
+Marking attr:colorSwitchThumbNormal:2130968668 used because it matches string pool constant color
 Marking attr:windowActionBar:2130968902 used because it matches string pool constant window
 Marking attr:windowActionBarOverlay:2130968903 used because it matches string pool constant window
 Marking attr:windowActionModeOverlay:2130968904 used because it matches string pool constant window

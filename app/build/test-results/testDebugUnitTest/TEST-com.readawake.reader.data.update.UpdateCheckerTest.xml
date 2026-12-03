@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.readawake.reader.data.update.UpdateCheckerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-03T10:09:12.869Z" hostname="MM-MESBAH" time="0.028">
+<testsuite name="com.readawake.reader.data.update.UpdateCheckerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-03T11:21:10.268Z" hostname="MM-MESBAH" time="0.061">
   <properties/>
-  <testcase name="picksApkAssetUrlWhenNewerVersionIsAvailable" classname="com.readawake.reader.data.update.UpdateCheckerTest" time="0.023"/>
-  <testcase name="fallsBackToHtmlUrlWhenNoApkAssetExists" classname="com.readawake.reader.data.update.UpdateCheckerTest" time="0.0"/>
-  <testcase name="returnsErrorWhenTagMissingOrJsonInvalid" classname="com.readawake.reader.data.update.UpdateCheckerTest" time="0.002"/>
-  <testcase name="returnsUpToDateWhenTagMatchesOrIsOlder" classname="com.readawake.reader.data.update.UpdateCheckerTest" time="0.002"/>
+  <testcase name="picksApkAssetUrlWhenNewerVersionIsAvailable" classname="com.readawake.reader.data.update.UpdateCheckerTest" time="0.056"/>
+  <testcase name="fallsBackToHtmlUrlWhenNoApkAssetExists" classname="com.readawake.reader.data.update.UpdateCheckerTest" time="0.001"/>
+  <testcase name="returnsErrorWhenTagMissingOrJsonInvalid" classname="com.readawake.reader.data.update.UpdateCheckerTest" time="0.003"/>
+  <testcase name="returnsUpToDateWhenTagMatchesOrIsOlder" classname="com.readawake.reader.data.update.UpdateCheckerTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

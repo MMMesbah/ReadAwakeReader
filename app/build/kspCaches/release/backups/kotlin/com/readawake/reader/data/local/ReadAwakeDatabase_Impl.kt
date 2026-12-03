@@ -39,8 +39,12 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
     BookmarkDao_Impl(this)
   }
 
+  private val _highlightDao: Lazy<HighlightDao> = lazy {
+    HighlightDao_Impl(this)
+  }
+
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(2, "d17d0c8f3769e7502785d820dcd6cea5", "25e7fbab8c5974f265a14c0f23bb9330") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(3, "2ddf6b7e8ec02948a0fda98d91dc7997", "2169d5a9549c8659c6c86cbc50d1e5ce") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `books` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `author` TEXT NOT NULL, `uriString` TEXT NOT NULL, `format` TEXT NOT NULL, `totalPages` INTEGER NOT NULL, `currentPage` INTEGER NOT NULL, `progressPercent` REAL NOT NULL, `isFavorite` INTEGER NOT NULL, `lastOpenedAt` INTEGER, `addedAt` INTEGER NOT NULL, `scrollIndex` INTEGER NOT NULL, `scrollOffset` INTEGER NOT NULL)")
         connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_books_uriString` ON `books` (`uriString`)")
@@ -50,14 +54,18 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `bookmarks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `pageIndex` INTEGER NOT NULL, `chapterTitle` TEXT NOT NULL, `note` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_bookmarks_bookId` ON `bookmarks` (`bookId`)")
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_bookmarks_bookId_pageIndex` ON `bookmarks` (`bookId`, `pageIndex`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `highlights` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `chapterOrPageIndex` INTEGER NOT NULL, `startOffset` INTEGER NOT NULL, `endOffset` INTEGER NOT NULL, `selectedText` TEXT NOT NULL, `colorKey` TEXT NOT NULL, `note` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_highlights_bookId` ON `highlights` (`bookId`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_highlights_bookId_chapterOrPageIndex` ON `highlights` (`bookId`, `chapterOrPageIndex`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd17d0c8f3769e7502785d820dcd6cea5')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2ddf6b7e8ec02948a0fda98d91dc7997')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
         connection.execSQL("DROP TABLE IF EXISTS `books`")
         connection.execSQL("DROP TABLE IF EXISTS `reading_sessions`")
         connection.execSQL("DROP TABLE IF EXISTS `bookmarks`")
+        connection.execSQL("DROP TABLE IF EXISTS `highlights`")
       }
 
       public override fun onCreate(connection: SQLiteConnection) {
@@ -150,6 +158,32 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
               | Found:
               |""".trimMargin() + _existingBookmarks)
         }
+        val _columnsHighlights: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsHighlights.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHighlights.put("bookId", TableInfo.Column("bookId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHighlights.put("chapterOrPageIndex", TableInfo.Column("chapterOrPageIndex", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHighlights.put("startOffset", TableInfo.Column("startOffset", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHighlights.put("endOffset", TableInfo.Column("endOffset", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHighlights.put("selectedText", TableInfo.Column("selectedText", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHighlights.put("colorKey", TableInfo.Column("colorKey", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHighlights.put("note", TableInfo.Column("note", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHighlights.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysHighlights: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        _foreignKeysHighlights.add(TableInfo.ForeignKey("books", "CASCADE", "NO ACTION", listOf("bookId"), listOf("id")))
+        val _indicesHighlights: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesHighlights.add(TableInfo.Index("index_highlights_bookId", false, listOf("bookId"), listOf("ASC")))
+        _indicesHighlights.add(TableInfo.Index("index_highlights_bookId_chapterOrPageIndex", false, listOf("bookId", "chapterOrPageIndex"), listOf("ASC", "ASC")))
+        val _infoHighlights: TableInfo = TableInfo("highlights", _columnsHighlights, _foreignKeysHighlights, _indicesHighlights)
+        val _existingHighlights: TableInfo = read(connection, "highlights")
+        if (!_infoHighlights.equals(_existingHighlights)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |highlights(com.readawake.reader.data.local.HighlightEntity).
+              | Expected:
+              |""".trimMargin() + _infoHighlights + """
+              |
+              | Found:
+              |""".trimMargin() + _existingHighlights)
+        }
         return RoomOpenDelegate.ValidationResult(true, null)
       }
     }
@@ -159,11 +193,11 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
   protected override fun createInvalidationTracker(): InvalidationTracker {
     val _shadowTablesMap: MutableMap<String, String> = mutableMapOf()
     val _viewTables: MutableMap<String, Set<String>> = mutableMapOf()
-    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "books", "reading_sessions", "bookmarks")
+    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "books", "reading_sessions", "bookmarks", "highlights")
   }
 
   public override fun clearAllTables() {
-    super.performClear(true, "books", "reading_sessions", "bookmarks")
+    super.performClear(true, "books", "reading_sessions", "bookmarks", "highlights")
   }
 
   protected override fun getRequiredTypeConverterClasses(): Map<KClass<*>, List<KClass<*>>> {
@@ -171,6 +205,7 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
     _typeConvertersMap.put(BookDao::class, BookDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(ReadingSessionDao::class, ReadingSessionDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(BookmarkDao::class, BookmarkDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(HighlightDao::class, HighlightDao_Impl.getRequiredConverters())
     return _typeConvertersMap
   }
 
@@ -189,4 +224,6 @@ public class ReadAwakeDatabase_Impl : ReadAwakeDatabase() {
   public override fun readingSessionDao(): ReadingSessionDao = _readingSessionDao.value
 
   public override fun bookmarkDao(): BookmarkDao = _bookmarkDao.value
+
+  public override fun highlightDao(): HighlightDao = _highlightDao.value
 }

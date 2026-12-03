@@ -9,12 +9,15 @@ import androidx.lifecycle.viewModelScope
 import com.readawake.reader.data.local.BookEntity
 import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.BookmarkEntity
+import com.readawake.reader.data.local.HighlightColor
+import com.readawake.reader.data.local.HighlightEntity
 import com.readawake.reader.data.preferences.ReaderSettings
 import com.readawake.reader.data.preferences.ReadingRulerStyle
 import com.readawake.reader.data.preferences.ReadingTheme
 import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.StudyRepository
+import com.readawake.reader.domain.PageJumpHistory
 import com.readawake.reader.domain.ReadingProgressCalculator
 import com.readawake.reader.engine.epub.EpubBook
 import com.readawake.reader.engine.pdf.PdfDocumentController
@@ -54,7 +57,9 @@ data class ReaderUiState(
     val totalPages: Int = 1,
     val progressPercent: Float = 0f,
     val initialScrollIndex: Int = 0,
-    val initialScrollOffset: Int = 0
+    val initialScrollOffset: Int = 0,
+    val canJumpBack: Boolean = false,
+    val canJumpForward: Boolean = false
 )
 
 sealed interface ReaderNoticeEvent {
@@ -65,6 +70,7 @@ sealed interface ReaderNoticeEvent {
 class ReaderViewModel(
     private val application: Application,
     private val bookId: Long,
+    private val initialPageOverride: Int,
     private val bookRepository: BookRepository,
     private val studyRepository: StudyRepository,
     private val preferencesRepository: UserPreferencesRepository
@@ -89,11 +95,21 @@ class ReaderViewModel(
             initialValue = emptyList()
         )
 
+    val highlights: StateFlow<List<HighlightEntity>> = studyRepository
+        .observeHighlightsForBook(bookId)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = emptyList()
+        )
+
     private val ttsController = ReaderTtsController(application)
     val ttsState: StateFlow<TtsUiState> = ttsController.uiState
 
     private val _notices = MutableSharedFlow<ReaderNoticeEvent>(extraBufferCapacity = 8)
     val notices = _notices.asSharedFlow()
+
+    private val jumpHistory = PageJumpHistory()
 
     private var pdfController: PdfDocumentController? = null
     private var saveJob: Job? = null
@@ -147,7 +163,9 @@ class ReaderViewModel(
                         val controller = PdfDocumentController(application, book.uriString.toUri())
                         val count = controller.open().coerceAtLeast(1)
                         pdfController = controller
-                        val restoredPage = ReadingProgressCalculator.clampPageIndex(book.currentPage, count)
+                        val targetPage = if (initialPageOverride >= 0) initialPageOverride else book.currentPage
+                        val restoredPage = ReadingProgressCalculator.clampPageIndex(targetPage, count)
+                        val restoredOffset = if (initialPageOverride >= 0) 0 else book.scrollOffset
                         val progress = ReadingProgressCalculator.calculatePageProgress(
                             currentPage = restoredPage,
                             totalPages = count,
@@ -158,7 +176,7 @@ class ReaderViewModel(
                             totalPages = count,
                             progress = progress,
                             scrollIndex = restoredPage,
-                            scrollOffset = book.scrollOffset
+                            scrollOffset = restoredOffset
                         )
                         _uiState.update {
                             it.copy(
@@ -168,15 +186,18 @@ class ReaderViewModel(
                                 totalPages = count,
                                 progressPercent = progress,
                                 initialScrollIndex = restoredPage,
-                                initialScrollOffset = book.scrollOffset
+                                initialScrollOffset = restoredOffset
                             )
                         }
                     }
                     BookFormat.EPUB -> {
                         val epub = bookRepository.loadEpubBook(book)
                         val count = epub.chapters.size.coerceAtLeast(1)
-                        val restoredChapter = ReadingProgressCalculator.clampPageIndex(book.currentPage, count)
-                        val progress = if (book.lastOpenedAt != null) {
+                        val targetChapter = if (initialPageOverride >= 0) initialPageOverride else book.currentPage
+                        val restoredChapter = ReadingProgressCalculator.clampPageIndex(targetChapter, count)
+                        val restoredScrollIdx = if (initialPageOverride >= 0) 0 else book.scrollIndex
+                        val restoredScrollOff = if (initialPageOverride >= 0) 0 else book.scrollOffset
+                        val progress = if (initialPageOverride < 0 && book.lastOpenedAt != null) {
                             book.progressPercent.coerceIn(0f, 100f)
                         } else {
                             ReadingProgressCalculator.calculateChapterProgress(restoredChapter, count, 0f, true)
@@ -185,8 +206,8 @@ class ReaderViewModel(
                             page = restoredChapter,
                             totalPages = count,
                             progress = progress,
-                            scrollIndex = book.scrollIndex,
-                            scrollOffset = book.scrollOffset
+                            scrollIndex = restoredScrollIdx,
+                            scrollOffset = restoredScrollOff
                         )
                         _uiState.update {
                             it.copy(
@@ -195,27 +216,33 @@ class ReaderViewModel(
                                 currentPage = restoredChapter,
                                 totalPages = count,
                                 progressPercent = progress,
-                                initialScrollIndex = book.scrollIndex,
-                                initialScrollOffset = book.scrollOffset
+                                initialScrollIndex = restoredScrollIdx,
+                                initialScrollOffset = restoredScrollOff
                             )
                         }
                     }
                     BookFormat.TXT -> {
                         val txt = bookRepository.loadTxtBook(book)
                         val count = txt.totalPages.coerceAtLeast(1)
-                        val restoredPage = ReadingProgressCalculator.clampPageIndex(book.currentPage, count)
+                        val targetPage = if (initialPageOverride >= 0) initialPageOverride else book.currentPage
+                        val restoredPage = ReadingProgressCalculator.clampPageIndex(targetPage, count)
                         val progress = ReadingProgressCalculator.calculatePageProgress(
                             currentPage = restoredPage,
                             totalPages = count,
                             hasOpened = true
                         )
-                        val restoredScrollIdx = book.scrollIndex.coerceIn(0, (txt.paragraphs.size - 1).coerceAtLeast(0))
+                        val restoredScrollIdx = if (initialPageOverride >= 0) {
+                            txt.pageFirstParagraphIndex[restoredPage] ?: 0
+                        } else {
+                            book.scrollIndex.coerceIn(0, (txt.paragraphs.size - 1).coerceAtLeast(0))
+                        }
+                        val restoredScrollOff = if (initialPageOverride >= 0) 0 else book.scrollOffset
                         initTracking(
                             page = restoredPage,
                             totalPages = count,
                             progress = progress,
                             scrollIndex = restoredScrollIdx,
-                            scrollOffset = book.scrollOffset
+                            scrollOffset = restoredScrollOff
                         )
                         _uiState.update {
                             it.copy(
@@ -225,7 +252,7 @@ class ReaderViewModel(
                                 totalPages = count,
                                 progressPercent = progress,
                                 initialScrollIndex = restoredScrollIdx,
-                                initialScrollOffset = book.scrollOffset
+                                initialScrollOffset = restoredScrollOff
                             )
                         }
                     }
@@ -341,6 +368,34 @@ class ReaderViewModel(
         }
     }
 
+    fun recordExplicitJump(targetPageIndex: Int) {
+        val from = _uiState.value.currentPage
+        val to = ReadingProgressCalculator.clampPageIndex(targetPageIndex, _uiState.value.totalPages)
+        jumpHistory.recordJump(fromPage = from, toPage = to)
+        syncJumpHistoryFlags()
+    }
+
+    fun popJumpBackTarget(): Int? {
+        val target = jumpHistory.goBack()
+        syncJumpHistoryFlags()
+        return target
+    }
+
+    fun popJumpForwardTarget(): Int? {
+        val target = jumpHistory.goForward()
+        syncJumpHistoryFlags()
+        return target
+    }
+
+    private fun syncJumpHistoryFlags() {
+        _uiState.update {
+            it.copy(
+                canJumpBack = jumpHistory.canGoBack,
+                canJumpForward = jumpHistory.canGoForward
+            )
+        }
+    }
+
     fun selectEpubChapter(chapterIndex: Int) {
         val doc = _uiState.value.document as? LoadedDocument.Epub ?: return
         val total = doc.book.chapters.size.coerceAtLeast(1)
@@ -384,6 +439,48 @@ class ReaderViewModel(
             scrollIndex = latestScrollIndex,
             scrollOffset = latestScrollOffset
         )
+    }
+
+    // --- Highlights ---
+
+    fun addHighlight(
+        chapterOrPageIndex: Int,
+        startOffset: Int,
+        endOffset: Int,
+        selectedText: String,
+        color: HighlightColor,
+        note: String
+    ) {
+        viewModelScope.launch {
+            studyRepository.addHighlight(
+                bookId = bookId,
+                chapterOrPageIndex = chapterOrPageIndex,
+                startOffset = startOffset,
+                endOffset = endOffset,
+                selectedText = selectedText,
+                colorKey = color,
+                note = note
+            )
+            _notices.emit(ReaderNoticeEvent.Message("Highlight saved (${color.meaning})"))
+        }
+    }
+
+    fun updateHighlight(
+        highlightId: Long,
+        color: HighlightColor,
+        note: String
+    ) {
+        viewModelScope.launch {
+            studyRepository.updateHighlightDetails(highlightId, color, note)
+            _notices.emit(ReaderNoticeEvent.Message("Highlight updated"))
+        }
+    }
+
+    fun deleteHighlight(highlightId: Long) {
+        viewModelScope.launch {
+            studyRepository.deleteHighlight(highlightId)
+            _notices.emit(ReaderNoticeEvent.Message("Highlight deleted"))
+        }
     }
 
     // --- TTS & Shake to Speak ---
@@ -582,6 +679,7 @@ class ReaderViewModel(
     class Factory(
         private val application: Application,
         private val bookId: Long,
+        private val initialPageOverride: Int = -1,
         private val bookRepository: BookRepository,
         private val studyRepository: StudyRepository,
         private val preferencesRepository: UserPreferencesRepository
@@ -591,6 +689,7 @@ class ReaderViewModel(
             return ReaderViewModel(
                 application = application,
                 bookId = bookId,
+                initialPageOverride = initialPageOverride,
                 bookRepository = bookRepository,
                 studyRepository = studyRepository,
                 preferencesRepository = preferencesRepository

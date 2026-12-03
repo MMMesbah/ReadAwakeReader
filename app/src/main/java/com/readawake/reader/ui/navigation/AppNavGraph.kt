@@ -19,14 +19,17 @@ import com.readawake.reader.ui.settings.SettingsScreen
 import com.readawake.reader.ui.settings.SettingsViewModel
 import com.readawake.reader.ui.stats.StatisticsScreen
 import com.readawake.reader.ui.stats.StatisticsViewModel
+import com.readawake.reader.ui.study.StudyHubScreen
+import com.readawake.reader.ui.study.StudyHubViewModel
 
 object Routes {
     const val BOOKSHELF = "bookshelf"
     const val SETTINGS = "settings"
     const val STATISTICS = "statistics"
-    const val READER = "reader/{bookId}"
+    const val STUDY_HUB = "study_hub"
+    const val READER = "reader/{bookId}?page={page}"
 
-    fun readerRoute(bookId: Long): String = "reader/$bookId"
+    fun readerRoute(bookId: Long, page: Int = -1): String = "reader/$bookId?page=$page"
 }
 
 @Composable
@@ -64,6 +67,9 @@ fun AppNavGraph(
                 onOpenBook = { bookId ->
                     navController.navigate(Routes.readerRoute(bookId))
                 },
+                onOpenStudyHub = {
+                    navController.navigate(Routes.STUDY_HUB)
+                },
                 onOpenStatistics = {
                     navController.navigate(Routes.STATISTICS)
                 },
@@ -73,11 +79,28 @@ fun AppNavGraph(
             )
         }
 
+        composable(Routes.STUDY_HUB) {
+            val vm: StudyHubViewModel = viewModel(
+                factory = StudyHubViewModel.Factory(
+                    bookRepository = container.bookRepository,
+                    studyRepository = container.studyRepository
+                )
+            )
+            StudyHubScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenBookAtLocation = { bookId, page ->
+                    navController.navigate(Routes.readerRoute(bookId, page))
+                }
+            )
+        }
+
         composable(Routes.STATISTICS) {
             val vm: StatisticsViewModel = viewModel(
                 factory = StatisticsViewModel.Factory(
                     bookRepository = container.bookRepository,
-                    studyRepository = container.studyRepository
+                    studyRepository = container.studyRepository,
+                    preferencesRepository = container.preferencesRepository
                 )
             )
             StatisticsScreen(
@@ -100,14 +123,22 @@ fun AppNavGraph(
 
         composable(
             route = Routes.READER,
-            arguments = listOf(navArgument("bookId") { type = NavType.LongType })
+            arguments = listOf(
+                navArgument("bookId") { type = NavType.LongType },
+                navArgument("page") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                }
+            )
         ) { backStackEntry ->
             val bookId = backStackEntry.arguments?.getLong("bookId") ?: return@composable
+            val targetPage = backStackEntry.arguments?.getInt("page") ?: -1
             val vm: ReaderViewModel = viewModel(
-                key = "reader_$bookId",
+                key = "reader_${bookId}_$targetPage",
                 factory = ReaderViewModel.Factory(
                     application = application,
                     bookId = bookId,
+                    initialPageOverride = targetPage,
                     bookRepository = container.bookRepository,
                     studyRepository = container.studyRepository,
                     preferencesRepository = container.preferencesRepository

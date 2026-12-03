@@ -16,38 +16,57 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readawake.reader.domain.DailyReadingStat
+import com.readawake.reader.domain.ReadingGoalsSummary
 import com.readawake.reader.domain.ReadingStatisticsCalculator
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -62,6 +81,8 @@ fun StatisticsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val summary = uiState.summary
+    val goals = uiState.goals
+    var showEditGoalDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -85,6 +106,13 @@ fun StatisticsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            item {
+                ReadingGoalsCard(
+                    goals = goals,
+                    onEditGoals = { showEditGoalDialog = true }
+                )
+            }
+
             item {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -167,7 +195,7 @@ fun StatisticsScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Open any book and start reading to track your daily streak and 7-day chart.",
+                                text = "Open any book and start reading to track your daily goals, streak, and 7-day chart.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -182,6 +210,260 @@ fun StatisticsScreen(
             }
         }
     }
+
+    if (showEditGoalDialog) {
+        EditReadingGoalsDialog(
+            currentDailyMinutes = goals.dailyGoalMinutes,
+            currentWeeklyDays = goals.weeklyGoalDays,
+            onDismiss = { showEditGoalDialog = false },
+            onSave = { dailyMins, weeklyDays ->
+                viewModel.updateGoals(dailyMins, weeklyDays)
+                showEditGoalDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ReadingGoalsCard(
+    goals: ReadingGoalsSummary,
+    onEditGoals: () -> Unit
+) {
+    val ringColor = if (goals.isDailyGoalReached) {
+        Color(0xFF2E7D32)
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Reading Goals",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                TextButton(onClick = onEditGoals) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Edit Goal")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Circular Today's Reading Goal Ring
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(104.dp)
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val strokeWidth = 10.dp.toPx()
+                        val inset = strokeWidth / 2f
+                        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                        drawArc(
+                            color = trackColor,
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = ringColor,
+                            startAngle = -90f,
+                            sweepAngle = 360f * goals.dailyProgressFraction,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${goals.todayMinutes}/${goals.dailyGoalMinutes}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "min",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Today's Goal",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (goals.isDailyGoalReached) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                color = Color(0xFFE8F5E9),
+                                contentColor = Color(0xFF2E7D32),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CheckCircle,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = "Done",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        text = "${goals.todayMinutes} / ${goals.dailyGoalMinutes} min",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = "Weekly Goal",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = { goals.weeklyProgressFraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(7.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${goals.activeDaysThisWeek} / ${goals.weeklyGoalDays} days this week",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditReadingGoalsDialog(
+    currentDailyMinutes: Int,
+    currentWeeklyDays: Int,
+    onDismiss: () -> Unit,
+    onSave: (dailyMinutes: Int, weeklyDays: Int) -> Unit
+) {
+    val presets = listOf(20, 30, 60)
+    var dailyInput by remember { mutableStateOf(currentDailyMinutes.toString()) }
+    var weeklyDays by remember { mutableIntStateOf(currentWeeklyDays.coerceIn(1, 7)) }
+
+    val parsedDaily = dailyInput.trim().toIntOrNull()
+    val isDailyValid = parsedDaily != null && parsedDaily in 5..600
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Reading Goals") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Daily Goal (minutes)",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    presets.forEach { preset ->
+                        FilterChip(
+                            selected = parsedDaily == preset,
+                            onClick = { dailyInput = preset.toString() },
+                            label = { Text("${preset}m") }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = dailyInput,
+                    onValueChange = { text ->
+                        if (text.all { it.isDigit() } && text.length <= 3) {
+                            dailyInput = text
+                        }
+                    },
+                    label = { Text("Custom minutes (5–600)") },
+                    singleLine = true,
+                    isError = dailyInput.isNotEmpty() && !isDailyValid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Weekly Goal ($weeklyDays ${if (weeklyDays == 1) "day" else "days"} / week)",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    (1..7).forEach { day ->
+                        FilterChip(
+                            selected = weeklyDays == day,
+                            onClick = { weeklyDays = day },
+                            label = { Text("$day") },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = isDailyValid,
+                onClick = {
+                    if (isDailyValid) {
+                        onSave(parsedDaily, weeklyDays)
+                    }
+                }
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable
@@ -267,7 +549,6 @@ private fun SevenDayActivityChartCard(days: List<DailyReadingStat>) {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Values above each bar
             Row(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 modifier = Modifier.fillMaxWidth()
@@ -296,7 +577,6 @@ private fun SevenDayActivityChartCard(days: List<DailyReadingStat>) {
                     val h = size.height
                     val dashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
 
-                    // Horizontal dashed reference lines (top, mid, baseline)
                     listOf(0.05f, 0.5f, 0.98f).forEach { yRatio ->
                         val y = h * yRatio
                         drawLine(
@@ -316,7 +596,6 @@ private fun SevenDayActivityChartCard(days: List<DailyReadingStat>) {
 
                     days.forEachIndexed { index, stat ->
                         val left = index * slotWidth + (slotWidth - barWidth) / 2f
-                        // Subtle track background
                         drawRoundRect(
                             color = trackColor.copy(alpha = 0.5f),
                             topLeft = Offset(left, h * 0.05f),

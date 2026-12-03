@@ -10,22 +10,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.readawake.reader.data.local.HighlightEntity
 import com.readawake.reader.data.preferences.ReaderSettings
+import com.readawake.reader.domain.HighlightAnchorHelper
 import com.readawake.reader.engine.txt.TxtBook
 import com.readawake.reader.ui.theme.ReadingPalette
+import com.readawake.reader.ui.theme.toBackgroundColor
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
@@ -34,7 +39,10 @@ fun TxtReaderContent(
     listState: LazyListState,
     settings: ReaderSettings,
     palette: ReadingPalette,
+    bookHighlights: List<HighlightEntity>,
     onToggleControls: () -> Unit,
+    onRequestCreateHighlight: (HighlightCreationTarget) -> Unit,
+    onClickExistingHighlight: (HighlightEntity) -> Unit,
     onPositionChanged: (pageIndex: Int, scrollIndex: Int, scrollOffset: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -44,6 +52,22 @@ fun TxtReaderContent(
     val lineHeight = (settings.fontSizeSp * settings.lineSpacingMultiplier).sp
     val textAlign = if (settings.justifiedAlignment) TextAlign.Justify else TextAlign.Start
     val marginDp = settings.horizontalMarginDp.dp
+
+    val paragraphBlockRanges = remember(txtBook) {
+        val map = HashMap<Int, IntRange>(txtBook.paragraphs.size)
+        val byPage = txtBook.paragraphs.groupBy { it.pageIndex }
+        for ((_, pageParas) in byPage) {
+            val ranges = HighlightAnchorHelper.computeBlockRanges(pageParas.map { it.text })
+            pageParas.forEachIndexed { idx, para ->
+                map[para.index] = ranges[idx]
+            }
+        }
+        map
+    }
+
+    val highlightsByPage = remember(bookHighlights) {
+        bookHighlights.groupBy { it.chapterOrPageIndex }
+    }
 
     LaunchedEffect(listState, txtBook) {
         snapshotFlow {
@@ -82,8 +106,34 @@ fun TxtReaderContent(
                 items = txtBook.paragraphs,
                 key = { it.index }
             ) { paragraph ->
-                Text(
-                    text = paragraph.text,
+                val pageHighlights = highlightsByPage[paragraph.pageIndex].orEmpty()
+                val blockRange = paragraphBlockRanges[paragraph.index]
+                    ?: (0 until paragraph.text.length)
+                val spans = remember(blockRange, pageHighlights) {
+                    HighlightAnchorHelper.sliceHighlightsForBlock(blockRange, pageHighlights)
+                }
+                val annotated = remember(paragraph.text, spans, palette.isDark) {
+                    buildAnnotatedString {
+                        append(paragraph.text)
+                        val len = paragraph.text.length
+                        for (span in spans) {
+                            val s = span.localStart.coerceIn(0, len)
+                            val e = span.localEnd.coerceIn(s, len)
+                            if (s < e) {
+                                addStyle(
+                                    style = SpanStyle(
+                                        background = span.highlight.colorKey.toBackgroundColor(palette.isDark)
+                                    ),
+                                    start = s,
+                                    end = e
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HighlightableReaderText(
+                    text = annotated,
                     style = TextStyle(
                         fontFamily = FontFamily.Serif,
                         fontSize = fontSize,
@@ -92,6 +142,20 @@ fun TxtReaderContent(
                         textIndent = TextIndent(firstLine = indentSp),
                         color = palette.textPrimary
                     ),
+                    spans = spans,
+                    onToggleControls = onToggleControls,
+                    onClickHighlight = onClickExistingHighlight,
+                    onLongPressBlock = {
+                        if (paragraph.text.isNotBlank()) {
+                            onRequestCreateHighlight(
+                                HighlightCreationTarget(
+                                    chapterOrPageIndex = paragraph.pageIndex,
+                                    blockRange = blockRange,
+                                    blockText = paragraph.text
+                                )
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }

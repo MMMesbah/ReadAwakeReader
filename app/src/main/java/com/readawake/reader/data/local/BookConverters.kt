@@ -9,4 +9,11 @@ class BookConverters {
     @TypeConverter
     fun toBookFormat(value: String): BookFormat =
         BookFormat.entries.firstOrNull { it.name == value } ?: BookFormat.TXT
+
+    @TypeConverter
+    fun fromHighlightColor(color: HighlightColor): String = color.name
+
+    @TypeConverter
+    fun toHighlightColor(value: String): HighlightColor =
+        HighlightColor.entries.firstOrNull { it.name == value } ?: HighlightColor.YELLOW
 }

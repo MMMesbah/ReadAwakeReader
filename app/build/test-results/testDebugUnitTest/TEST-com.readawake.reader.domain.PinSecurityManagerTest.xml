@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.readawake.reader.domain.PinSecurityManagerTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-03T10:09:12.942Z" hostname="MM-MESBAH" time="0.065">
+<testsuite name="com.readawake.reader.domain.PinSecurityManagerTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-03T11:21:10.392Z" hostname="MM-MESBAH" time="0.14">
   <properties/>
-  <testcase name="saltedSha256HashVerifiesCorrectPinAndRejectsWrongPinOrSalt" classname="com.readawake.reader.domain.PinSecurityManagerTest" time="0.065"/>
-  <testcase name="validatesFourDigitPinFormat" classname="com.readawake.reader.domain.PinSecurityManagerTest" time="0.0"/>
+  <testcase name="saltedSha256HashVerifiesCorrectPinAndRejectsWrongPinOrSalt" classname="com.readawake.reader.domain.PinSecurityManagerTest" time="0.132"/>
+  <testcase name="validatesFourDigitPinFormat" classname="com.readawake.reader.domain.PinSecurityManagerTest" time="0.008"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

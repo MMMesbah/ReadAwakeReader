@@ -42,5 +42,8 @@ data class ReaderSettings(
     val appLockEnabled: Boolean = false,
     val pinHash: String = "",
     val pinSalt: String = "",
-    val biometricUnlockEnabled: Boolean = false
+    val biometricUnlockEnabled: Boolean = false,
+    // Phase 3.1 reading goals
+    val dailyGoalMinutes: Int = 30,
+    val weeklyGoalDays: Int = 5
 )

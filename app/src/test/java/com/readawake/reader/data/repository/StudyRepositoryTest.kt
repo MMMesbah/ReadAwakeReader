@@ -2,6 +2,9 @@ package com.readawake.reader.data.repository
 
 import com.readawake.reader.data.local.BookmarkDao
 import com.readawake.reader.data.local.BookmarkEntity
+import com.readawake.reader.data.local.HighlightColor
+import com.readawake.reader.data.local.HighlightDao
+import com.readawake.reader.data.local.HighlightEntity
 import com.readawake.reader.data.local.ReadingSessionDao
 import com.readawake.reader.data.local.ReadingSessionEntity
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +22,8 @@ class StudyRepositoryTest {
     private class FakeBookmarkDao : BookmarkDao {
         private var nextId = 1L
         private val items = MutableStateFlow<List<BookmarkEntity>>(emptyList())
+
+        override fun observeAllBookmarks(): Flow<List<BookmarkEntity>> = items
 
         override fun observeBookmarksForBook(bookId: Long): Flow<List<BookmarkEntity>> =
             items.map { list -> list.filter { it.bookId == bookId } }
@@ -61,37 +66,96 @@ class StudyRepositoryTest {
         }
     }
 
+    private class FakeHighlightDao : HighlightDao {
+        private var nextId = 1L
+        private val items = MutableStateFlow<List<HighlightEntity>>(emptyList())
+
+        override fun observeAllHighlights(): Flow<List<HighlightEntity>> = items
+
+        override fun observeHighlightsForBook(bookId: Long): Flow<List<HighlightEntity>> =
+            items.map { list -> list.filter { it.bookId == bookId } }
+
+        override fun observeHighlightsForChapter(bookId: Long, chapterOrPageIndex: Int): Flow<List<HighlightEntity>> =
+            items.map { list -> list.filter { it.bookId == bookId && it.chapterOrPageIndex == chapterOrPageIndex } }
+
+        override suspend fun insert(highlight: HighlightEntity): Long {
+            val id = nextId++
+            items.value = items.value + highlight.copy(id = id)
+            return id
+        }
+
+        override suspend fun update(highlight: HighlightEntity) {
+            items.value = items.value.map { if (it.id == highlight.id) highlight else it }
+        }
+
+        override suspend fun updateHighlightDetails(id: Long, colorKey: HighlightColor, note: String) {
+            items.value = items.value.map {
+                if (it.id == id) it.copy(colorKey = colorKey, note = note) else it
+            }
+        }
+
+        override suspend fun updateNote(id: Long, note: String) {
+            items.value = items.value.map { if (it.id == id) it.copy(note = note) else it }
+        }
+
+        override suspend fun deleteById(id: Long) {
+            items.value = items.value.filterNot { it.id == id }
+        }
+    }
+
     @Test
     fun bookmarkToggleUpsertNoteEditAndDeleteWorkCorrectly() = runTest {
-        val bookmarkDao = FakeBookmarkDao()
-        val sessionDao = FakeSessionDao()
-        val repo = StudyRepository(bookmarkDao, sessionDao)
+        val repo = StudyRepository(FakeBookmarkDao(), FakeSessionDao(), FakeHighlightDao())
 
-        // Toggle ON adds bookmark
         assertTrue(repo.toggleBookmark(bookId = 7L, pageIndex = 3, chapterTitle = "Chapter 4"))
         var list = repo.observeBookmarksForBook(7L).first()
         assertEquals(1, list.size)
         assertEquals("", list[0].note)
 
-        // Upsert updates existing page note without duplicating
         repo.upsertBookmarkWithNote(bookId = 7L, pageIndex = 3, chapterTitle = "Chapter 4", note = "  Key idea  ")
         list = repo.observeBookmarksForBook(7L).first()
         assertEquals(1, list.size)
         assertEquals("Key idea", list[0].note)
 
-        // Update note directly
         repo.updateBookmarkNote(list[0].id, "Revised study note")
         list = repo.observeBookmarksForBook(7L).first()
         assertEquals("Revised study note", list[0].note)
 
-        // Toggle OFF deletes bookmark
         assertFalse(repo.toggleBookmark(bookId = 7L, pageIndex = 3, chapterTitle = "Chapter 4"))
         assertEquals(0, repo.observeBookmarksForBook(7L).first().size)
     }
 
     @Test
+    fun highlightAddUpdateAndDeleteWorkCorrectly() = runTest {
+        val repo = StudyRepository(FakeBookmarkDao(), FakeSessionDao(), FakeHighlightDao())
+
+        val id = repo.addHighlight(
+            bookId = 5L,
+            chapterOrPageIndex = 2,
+            startOffset = 10,
+            endOffset = 32,
+            selectedText = "  Core definition here  ",
+            colorKey = HighlightColor.BLUE,
+            note = "  Remember for quiz  "
+        )
+        var list = repo.observeHighlightsForChapter(5L, 2).first()
+        assertEquals(1, list.size)
+        assertEquals("Core definition here", list[0].selectedText)
+        assertEquals("Remember for quiz", list[0].note)
+        assertEquals(HighlightColor.BLUE, list[0].colorKey)
+
+        repo.updateHighlightDetails(id, HighlightColor.PINK, "Exam critical")
+        list = repo.observeAllHighlights().first()
+        assertEquals(HighlightColor.PINK, list[0].colorKey)
+        assertEquals("Exam critical", list[0].note)
+
+        repo.deleteHighlight(id)
+        assertEquals(0, repo.observeAllHighlights().first().size)
+    }
+
+    @Test
     fun recordReadingSessionSkipsZeroDurationAndStoresPositiveSessions() = runTest {
-        val repo = StudyRepository(FakeBookmarkDao(), FakeSessionDao())
+        val repo = StudyRepository(FakeBookmarkDao(), FakeSessionDao(), FakeHighlightDao())
 
         repo.recordReadingSession(bookId = 1L, durationSeconds = 0L, pagesRead = 0, epochDay = 20500L)
         assertEquals(0, repo.observeAllSessions().first().size)

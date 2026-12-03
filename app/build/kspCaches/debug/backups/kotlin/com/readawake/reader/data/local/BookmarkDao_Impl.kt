@@ -46,6 +46,42 @@ public class BookmarkDao_Impl(
     _result
   }
 
+  public override fun observeAllBookmarks(): Flow<List<BookmarkEntity>> {
+    val _sql: String = "SELECT * FROM bookmarks ORDER BY createdAt DESC"
+    return createFlow(__db, false, arrayOf("bookmarks")) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfBookId: Int = getColumnIndexOrThrow(_stmt, "bookId")
+        val _columnIndexOfPageIndex: Int = getColumnIndexOrThrow(_stmt, "pageIndex")
+        val _columnIndexOfChapterTitle: Int = getColumnIndexOrThrow(_stmt, "chapterTitle")
+        val _columnIndexOfNote: Int = getColumnIndexOrThrow(_stmt, "note")
+        val _columnIndexOfCreatedAt: Int = getColumnIndexOrThrow(_stmt, "createdAt")
+        val _result: MutableList<BookmarkEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: BookmarkEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpBookId: Long
+          _tmpBookId = _stmt.getLong(_columnIndexOfBookId)
+          val _tmpPageIndex: Int
+          _tmpPageIndex = _stmt.getLong(_columnIndexOfPageIndex).toInt()
+          val _tmpChapterTitle: String
+          _tmpChapterTitle = _stmt.getText(_columnIndexOfChapterTitle)
+          val _tmpNote: String
+          _tmpNote = _stmt.getText(_columnIndexOfNote)
+          val _tmpCreatedAt: Long
+          _tmpCreatedAt = _stmt.getLong(_columnIndexOfCreatedAt)
+          _item = BookmarkEntity(_tmpId,_tmpBookId,_tmpPageIndex,_tmpChapterTitle,_tmpNote,_tmpCreatedAt)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
   public override fun observeBookmarksForBook(bookId: Long): Flow<List<BookmarkEntity>> {
     val _sql: String = "SELECT * FROM bookmarks WHERE bookId = ? ORDER BY pageIndex ASC, createdAt DESC"
     return createFlow(__db, false, arrayOf("bookmarks")) { _connection ->

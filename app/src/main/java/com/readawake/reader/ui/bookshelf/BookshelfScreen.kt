@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
@@ -83,6 +84,7 @@ import com.readawake.reader.domain.ReadingProgressCalculator
 fun BookshelfScreen(
     viewModel: BookshelfViewModel,
     onOpenBook: (Long) -> Unit,
+    onOpenStudyHub: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -137,6 +139,12 @@ fun BookshelfScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenStudyHub) {
+                        Icon(
+                            imageVector = Icons.Outlined.Bookmarks,
+                            contentDescription = "Study Hub"
+                        )
+                    }
                     IconButton(onClick = onOpenStatistics) {
                         Icon(
                             imageVector = Icons.Outlined.BarChart,

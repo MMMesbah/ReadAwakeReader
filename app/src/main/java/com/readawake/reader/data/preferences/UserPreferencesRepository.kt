@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,10 @@ class UserPreferencesRepository(private val context: Context) {
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_SALT = stringPreferencesKey("pin_salt")
         val BIOMETRIC_UNLOCK = booleanPreferencesKey("biometric_unlock_enabled")
+
+        // Phase 3.1 keys
+        val DAILY_GOAL_MINUTES = intPreferencesKey("daily_goal_minutes")
+        val WEEKLY_GOAL_DAYS = intPreferencesKey("weekly_goal_days")
     }
 
     val settingsFlow: Flow<ReaderSettings> = context.readerDataStore.data.map { prefs ->
@@ -73,7 +78,9 @@ class UserPreferencesRepository(private val context: Context) {
             appLockEnabled = prefs[Keys.APP_LOCK_ENABLED] ?: false,
             pinHash = prefs[Keys.PIN_HASH].orEmpty(),
             pinSalt = prefs[Keys.PIN_SALT].orEmpty(),
-            biometricUnlockEnabled = prefs[Keys.BIOMETRIC_UNLOCK] ?: false
+            biometricUnlockEnabled = prefs[Keys.BIOMETRIC_UNLOCK] ?: false,
+            dailyGoalMinutes = (prefs[Keys.DAILY_GOAL_MINUTES] ?: 30).coerceIn(5, 600),
+            weeklyGoalDays = (prefs[Keys.WEEKLY_GOAL_DAYS] ?: 5).coerceIn(1, 7)
         )
     }
 
@@ -168,5 +175,13 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setBiometricUnlockEnabled(enabled: Boolean) {
         context.readerDataStore.edit { it[Keys.BIOMETRIC_UNLOCK] = enabled }
+    }
+
+    suspend fun setDailyGoalMinutes(minutes: Int) {
+        context.readerDataStore.edit { it[Keys.DAILY_GOAL_MINUTES] = minutes.coerceIn(5, 600) }
+    }
+
+    suspend fun setWeeklyGoalDays(days: Int) {
+        context.readerDataStore.edit { it[Keys.WEEKLY_GOAL_DAYS] = days.coerceIn(1, 7) }
     }
 }
