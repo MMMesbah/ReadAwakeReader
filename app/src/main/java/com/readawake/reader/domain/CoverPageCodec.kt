@@ -74,6 +74,11 @@ object CoverPageCodec {
         }.getOrElse { StudentProfile() }
     }
 
+    fun encodeCampusPhotoPreset(preset: CampusPhotoPreset): String = preset.name
+
+    fun decodeCampusPhotoPreset(raw: String?): CampusPhotoPreset =
+        CampusPhotoPreset.fromName(raw)
+
     fun buildExportFileName(
         prefix: String,
         courseCode: String,

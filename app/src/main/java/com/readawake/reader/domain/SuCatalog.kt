@@ -48,30 +48,81 @@ enum class SuAccentPreset(
 enum class CoverTemplateId(
     val label: String,
     val subtitle: String,
-    val defaultBannerHeader: Boolean
+    val defaultBannerHeader: Boolean,
+    val defaultWatermark: Boolean,
+    val defaultSignatureBlock: Boolean
 ) {
-    CLASSIC_SU("Classic SU", "Crest & bordered academic cards", false),
-    MODERN_ACCENT("Modern Accent", "Side stripe & full SU banner", true),
-    FORMAL_BORDER("Formal Border", "Double outer frame & corners", false),
-    MINIMAL_BW("Minimal B&W", "Ink-saving pure monochrome", false);
+    CAMPUS_HERO(
+        label = "Campus Hero",
+        subtitle = "Campus photo scrim & crest badge",
+        defaultBannerHeader = false,
+        defaultWatermark = false,
+        defaultSignatureBlock = false
+    ),
+    HERITAGE_CREST(
+        label = "Heritage Crest",
+        subtitle = "Luxury crest, ribbon & watermark",
+        defaultBannerHeader = false,
+        defaultWatermark = true,
+        defaultSignatureBlock = false
+    ),
+    MODERN_GEOMETRIC(
+        label = "Modern Geo",
+        subtitle = "Diagonal polygons & banner layout",
+        defaultBannerHeader = true,
+        defaultWatermark = false,
+        defaultSignatureBlock = false
+    ),
+    FORMAL_LAB(
+        label = "Formal Lab",
+        subtitle = "Precision table & signature grid",
+        defaultBannerHeader = false,
+        defaultWatermark = false,
+        defaultSignatureBlock = true
+    ),
+    MINIMAL_EXECUTIVE(
+        label = "Minimal B&W",
+        subtitle = "Print-friendly editorial monochrome",
+        defaultBannerHeader = false,
+        defaultWatermark = false,
+        defaultSignatureBlock = false
+    );
 
     companion object {
-        fun fromName(name: String?): CoverTemplateId =
-            entries.firstOrNull { it.name == name } ?: CLASSIC_SU
+        fun fromName(name: String?): CoverTemplateId {
+            entries.firstOrNull { it.name == name }?.let { return it }
+            return when (name) {
+                "CLASSIC_SU" -> HERITAGE_CREST
+                "MODERN_ACCENT" -> MODERN_GEOMETRIC
+                "FORMAL_BORDER" -> FORMAL_LAB
+                "MINIMAL_BW" -> MINIMAL_EXECUTIVE
+                else -> HERITAGE_CREST
+            }
+        }
     }
 }
 
 object SuCatalog {
     const val UNIVERSITY_NAME = "Sonargaon University (SU)"
     const val UNIVERSITY_TAGLINE = "We will rise up, We will shine"
-    const val MAIN_ADDRESS = "147/I, Green Road, Panthapath, Tejgaon, Dhaka"
+    const val MAIN_ADDRESS = "147/I, Green Road, Panthapath, Tejgaon, Dhaka-1215"
     const val DEFAULT_DEPARTMENT_CODE = "CSE"
+    const val BRAND_ORANGE_ARGB = 0xFFE87722L
 
-    val CAMPUSES: List<String> = listOf(
-        "Green Road (Panthapath) Campus",
-        "Mohakhali Campus",
-        "Permanent Campus"
+    val CAMPUS_ADDRESSES: Map<String, String> = mapOf(
+        "Green Road (Panthapath) Campus" to "147/I, Green Road, Panthapath, Tejgaon, Dhaka-1215",
+        "Mohakhali Campus" to "GPJA 146 Wireless Gate, 32 Gulshan-Badda Link Road, Dhaka-1212",
+        "Permanent Campus" to "Ward No-75, Dasher Kandi, Khilgaon, Dhaka-1219"
     )
+
+    val CAMPUSES: List<String> = CAMPUS_ADDRESSES.keys.toList()
+
+    fun campusAddressFor(campus: String?): String {
+        val trimmed = campus?.trim().orEmpty()
+        return CAMPUS_ADDRESSES.entries.firstOrNull {
+            it.key.equals(trimmed, ignoreCase = true)
+        }?.value ?: MAIN_ADDRESS
+    }
 
     val TEACHER_DESIGNATIONS: List<String> = listOf(
         "Lecturer",

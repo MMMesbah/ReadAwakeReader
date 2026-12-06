@@ -9,16 +9,20 @@ import com.readawake.reader.data.export.StudyPdfExporter
 import com.readawake.reader.data.local.BookEntity
 import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.HighlightColor
+import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.CoverPageRepository
 import com.readawake.reader.data.repository.StudyRepository
 import com.readawake.reader.domain.CoverPageData
+import com.readawake.reader.domain.ReadingStatisticsCalculator
+import com.readawake.reader.domain.StudentProfile
 import com.readawake.reader.domain.StudyExportFormatter
 import com.readawake.reader.domain.StudyHubFilterEngine
 import com.readawake.reader.domain.StudyHubItem
 import com.readawake.reader.domain.StudyHubTypeFilter
 import com.readawake.reader.domain.StudySortOrder
 import java.text.DateFormat
+import java.time.LocalDate
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -54,6 +58,14 @@ data class StudyHubUiState(
     val availableBooks: List<BookEntity> = emptyList(),
     val availableDecks: List<String> = emptyList(),
     val coverHistory: List<CoverPageData> = emptyList(),
+    val studentProfile: StudentProfile = StudentProfile(),
+    val dueFlashcardsCount: Int = 0,
+    val totalFlashcardsCount: Int = 0,
+    val highlightsCount: Int = 0,
+    val bookmarksCount: Int = 0,
+    val todayReadingMinutes: Int = 0,
+    val dailyGoalMinutes: Int = 30,
+    val currentStreakDays: Int = 0,
     val totalCount: Int = 0,
     val searchQuery: String = "",
     val typeFilter: StudyHubTypeFilter = StudyHubTypeFilter.ALL,
@@ -65,7 +77,8 @@ data class StudyHubUiState(
 class StudyHubViewModel(
     bookRepository: BookRepository,
     private val studyRepository: StudyRepository,
-    private val coverPageRepository: CoverPageRepository
+    private val coverPageRepository: CoverPageRepository,
+    private val preferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -145,11 +158,18 @@ class StudyHubViewModel(
             sortOrder = criteria.sort
         )
 
+        val todayEpoch = LocalDate.now().toEpochDay()
+        val dueCardsCount = flashcards.count { it.nextReviewEpochDay <= todayEpoch }
+
         StudyHubUiState(
             items = filtered,
             allItems = sortedAll,
             availableBooks = books,
             availableDecks = flashcards.map { it.deckName }.distinct().sorted(),
+            dueFlashcardsCount = dueCardsCount,
+            totalFlashcardsCount = flashcards.size,
+            highlightsCount = highlights.size,
+            bookmarksCount = bookmarks.size,
             totalCount = unified.size,
             searchQuery = criteria.query,
             typeFilter = criteria.type,
@@ -161,9 +181,22 @@ class StudyHubViewModel(
 
     val uiState: StateFlow<StudyHubUiState> = combine(
         baseStateFlow,
-        coverPageRepository.observeHistory()
-    ) { baseState, covers ->
-        baseState.copy(coverHistory = covers)
+        coverPageRepository.observeHistory(),
+        preferencesRepository.studentProfileFlow,
+        studyRepository.observeAllSessions(),
+        preferencesRepository.settingsFlow
+    ) { baseState, covers, profile, sessions, settings ->
+        val statsSummary = ReadingStatisticsCalculator.calculate(
+            sessions = sessions,
+            books = baseState.availableBooks
+        )
+        baseState.copy(
+            coverHistory = covers,
+            studentProfile = profile,
+            todayReadingMinutes = (statsSummary.todaySeconds / 60L).toInt(),
+            dailyGoalMinutes = settings.dailyGoalMinutes,
+            currentStreakDays = statsSummary.currentStreakDays
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -321,14 +354,27 @@ class StudyHubViewModel(
         }
     }
 
+    fun saveQuickStudentProfile(profile: StudentProfile) {
+        viewModelScope.launch {
+            preferencesRepository.saveStudentProfile(profile)
+            _events.tryEmit("SU Student Profile saved for auto-fill.")
+        }
+    }
+
     class Factory(
         private val bookRepository: BookRepository,
         private val studyRepository: StudyRepository,
-        private val coverPageRepository: CoverPageRepository
+        private val coverPageRepository: CoverPageRepository,
+        private val preferencesRepository: UserPreferencesRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return StudyHubViewModel(bookRepository, studyRepository, coverPageRepository) as T
+            return StudyHubViewModel(
+                bookRepository = bookRepository,
+                studyRepository = studyRepository,
+                coverPageRepository = coverPageRepository,
+                preferencesRepository = preferencesRepository
+            ) as T
         }
     }
 }

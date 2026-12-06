@@ -16,10 +16,43 @@ class SuCatalogTest {
         assertEquals(4, SuCatalog.departmentsByFaculty[SuFaculty.ARTS_HUMANITIES]?.size)
         assertEquals("Sonargaon University (SU)", SuCatalog.UNIVERSITY_NAME)
         assertEquals("We will rise up, We will shine", SuCatalog.UNIVERSITY_TAGLINE)
-        assertEquals("147/I, Green Road, Panthapath, Tejgaon, Dhaka", SuCatalog.MAIN_ADDRESS)
+        assertEquals("147/I, Green Road, Panthapath, Tejgaon, Dhaka-1215", SuCatalog.MAIN_ADDRESS)
         assertEquals(3, SuCatalog.CAMPUSES.size)
         assertEquals(6, SuCatalog.TEACHER_DESIGNATIONS.size)
         assertEquals(6, SuDocumentType.entries.size)
+    }
+
+    @Test
+    fun `campus address helper resolves exact addresses for all three campuses`() {
+        assertEquals(
+            "147/I, Green Road, Panthapath, Tejgaon, Dhaka-1215",
+            SuCatalog.campusAddressFor("Green Road (Panthapath) Campus")
+        )
+        assertEquals(
+            "GPJA 146 Wireless Gate, 32 Gulshan-Badda Link Road, Dhaka-1212",
+            SuCatalog.campusAddressFor("Mohakhali Campus")
+        )
+        assertEquals(
+            "Ward No-75, Dasher Kandi, Khilgaon, Dhaka-1219",
+            SuCatalog.campusAddressFor("Permanent Campus")
+        )
+        assertEquals(SuCatalog.MAIN_ADDRESS, SuCatalog.campusAddressFor("Unknown"))
+    }
+
+    @Test
+    fun `template enum provides all 5 designer templates and backward-compatible legacy mapping`() {
+        assertEquals(5, CoverTemplateId.entries.size)
+        assertEquals(CoverTemplateId.CAMPUS_HERO, CoverTemplateId.fromName("CAMPUS_HERO"))
+        assertEquals(CoverTemplateId.HERITAGE_CREST, CoverTemplateId.fromName("HERITAGE_CREST"))
+        assertEquals(CoverTemplateId.MODERN_GEOMETRIC, CoverTemplateId.fromName("MODERN_GEOMETRIC"))
+        assertEquals(CoverTemplateId.FORMAL_LAB, CoverTemplateId.fromName("FORMAL_LAB"))
+        assertEquals(CoverTemplateId.MINIMAL_EXECUTIVE, CoverTemplateId.fromName("MINIMAL_EXECUTIVE"))
+
+        // Legacy Room DB v6 compatibility
+        assertEquals(CoverTemplateId.HERITAGE_CREST, CoverTemplateId.fromName("CLASSIC_SU"))
+        assertEquals(CoverTemplateId.MODERN_GEOMETRIC, CoverTemplateId.fromName("MODERN_ACCENT"))
+        assertEquals(CoverTemplateId.FORMAL_LAB, CoverTemplateId.fromName("FORMAL_BORDER"))
+        assertEquals(CoverTemplateId.MINIMAL_EXECUTIVE, CoverTemplateId.fromName("MINIMAL_BW"))
     }
 
     @Test
@@ -29,6 +62,7 @@ class SuCatalogTest {
         assertEquals(0xFF902080L, SuAccentPreset.SU_MAGENTA.colorArgb)
         assertEquals(0xFF007B8AL, SuAccentPreset.SU_TEAL.colorArgb)
         assertEquals(0xFF1A1A1AL, SuAccentPreset.PRINT_BLACK.colorArgb)
+        assertEquals(0xFFE87722L, SuCatalog.BRAND_ORANGE_ARGB)
     }
 
     @Test

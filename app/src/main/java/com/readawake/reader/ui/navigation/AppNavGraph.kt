@@ -172,6 +172,7 @@ fun AppNavGraph(
                 navController = navController,
                 application = application,
                 container = container,
+                onNavigateToTab = ::navigateToTab,
                 onRegisterVolumeKeyHandler = onRegisterVolumeKeyHandler
             )
         }
@@ -301,6 +302,7 @@ private fun AppNavHost(
     navController: NavHostController,
     application: Application,
     container: AppContainer,
+    onNavigateToTab: (String) -> Unit,
     onRegisterVolumeKeyHandler: (((KeyEvent) -> Boolean)?) -> Unit
 ) {
     NavHost(
@@ -330,7 +332,8 @@ private fun AppNavHost(
                 factory = StudyHubViewModel.Factory(
                     bookRepository = container.bookRepository,
                     studyRepository = container.studyRepository,
-                    coverPageRepository = container.coverPageRepository
+                    coverPageRepository = container.coverPageRepository,
+                    preferencesRepository = container.preferencesRepository
                 )
             )
             StudyHubScreen(
@@ -340,6 +343,12 @@ private fun AppNavHost(
                 },
                 onOpenCoverStudio = { coverId, duplicate ->
                     navController.navigate(Routes.coverPageStudioRoute(coverId, duplicate))
+                },
+                onOpenFlashcards = {
+                    onNavigateToTab(Routes.FLASHCARDS)
+                },
+                onOpenStatistics = {
+                    onNavigateToTab(Routes.STATISTICS)
                 },
                 onOpenSettings = {
                     navController.navigate(Routes.SETTINGS)

@@ -1,6 +1,8 @@
 package com.readawake.reader.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoverPageCodecTest {
@@ -50,5 +52,78 @@ class CoverPageCodecTest {
             extension = ".pdf"
         )
         assertEquals("SU_Submission_Course_Student.pdf", fallbackMerged)
+    }
+
+    @Test
+    fun `cover page data preserves campus photo, watermark, and signature flags`() {
+        val data = CoverPageData(
+            templateId = CoverTemplateId.CAMPUS_HERO,
+            campusPhotoPath = "/data/user/0/com.readawake.reader/files/cover_photos/campus.jpg",
+            showWatermark = true,
+            showSignatureBlock = true
+        )
+        assertEquals(CoverTemplateId.CAMPUS_HERO, data.templateId)
+        assertEquals("/data/user/0/com.readawake.reader/files/cover_photos/campus.jpg", data.campusPhotoPath)
+        assertTrue(data.showWatermark)
+        assertTrue(data.showSignatureBlock)
+
+        val defaults = CoverPageData()
+        assertEquals("", defaults.campusPhotoPath)
+        assertEquals(CampusPhotoPreset.AUTO_BY_CAMPUS, defaults.campusPhotoPreset)
+        assertFalse(defaults.showSignatureBlock)
+        assertTrue(defaults.showWatermark)
+    }
+
+    @Test
+    fun `campus photo preset codec round-trips all presets with backward-compatible fallback`() {
+        CampusPhotoPreset.entries.forEach { preset ->
+            val encoded = CoverPageCodec.encodeCampusPhotoPreset(preset)
+            val decoded = CoverPageCodec.decodeCampusPhotoPreset(encoded)
+            assertEquals(preset, decoded)
+        }
+
+        // Case-insensitive match
+        assertEquals(
+            CampusPhotoPreset.MOHAKHALI,
+            CoverPageCodec.decodeCampusPhotoPreset("mohakhali")
+        )
+
+        // Backward-compatible fallbacks for missing/legacy null/blank/unknown values
+        assertEquals(
+            CampusPhotoPreset.AUTO_BY_CAMPUS,
+            CoverPageCodec.decodeCampusPhotoPreset(null)
+        )
+        assertEquals(
+            CampusPhotoPreset.AUTO_BY_CAMPUS,
+            CoverPageCodec.decodeCampusPhotoPreset("")
+        )
+        assertEquals(
+            CampusPhotoPreset.AUTO_BY_CAMPUS,
+            CoverPageCodec.decodeCampusPhotoPreset("LEGACY_UNKNOWN")
+        )
+    }
+
+    @Test
+    fun `auto campus photo preset resolves each SU campus to matching drawable preset`() {
+        assertEquals(
+            CampusPhotoPreset.PANTHAPATH,
+            CampusPhotoPreset.AUTO_BY_CAMPUS.resolveForCampus("Green Road (Panthapath) Campus")
+        )
+        assertEquals(
+            CampusPhotoPreset.MOHAKHALI,
+            CampusPhotoPreset.AUTO_BY_CAMPUS.resolveForCampus("Mohakhali Campus")
+        )
+        assertEquals(
+            CampusPhotoPreset.PERMANENT,
+            CampusPhotoPreset.AUTO_BY_CAMPUS.resolveForCampus("Permanent Campus")
+        )
+        assertEquals(
+            CampusPhotoPreset.CUSTOM_GALLERY,
+            CampusPhotoPreset.CUSTOM_GALLERY.resolveForCampus("Mohakhali Campus")
+        )
+        assertEquals(
+            CampusPhotoPreset.NONE,
+            CampusPhotoPreset.NONE.resolveForCampus("Permanent Campus")
+        )
     }
 }

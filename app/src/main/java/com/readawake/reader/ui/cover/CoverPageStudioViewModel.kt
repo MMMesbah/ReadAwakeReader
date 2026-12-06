@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -16,13 +17,16 @@ import com.readawake.reader.data.cover.ExportedCoverResult
 import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.CoverPageRepository
+import com.readawake.reader.domain.CampusPhotoPreset
 import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.CoverTemplateId
 import com.readawake.reader.domain.StudentEntry
 import com.readawake.reader.domain.StudentProfile
 import com.readawake.reader.domain.SuCatalog
 import com.readawake.reader.domain.SuDocumentType
+import java.io.File
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -133,7 +137,17 @@ class CoverPageStudioViewModel(
     }
 
     fun setDocumentType(type: SuDocumentType) {
-        updateCoverData { it.copy(documentType = type) }
+        updateCoverData { current ->
+            val enableSig = if (type == SuDocumentType.LAB_REPORT || type == SuDocumentType.EXPERIMENT) {
+                true
+            } else {
+                current.showSignatureBlock
+            }
+            current.copy(
+                documentType = type,
+                showSignatureBlock = enableSig
+            )
+        }
     }
 
     fun setCustomDocumentType(value: String) {
@@ -289,10 +303,14 @@ class CoverPageStudioViewModel(
     }
 
     fun selectTemplate(templateId: CoverTemplateId) {
-        updateCoverData {
-            it.copy(
+        updateCoverData { current ->
+            val keepLabSig = current.documentType == SuDocumentType.LAB_REPORT ||
+                current.documentType == SuDocumentType.EXPERIMENT
+            current.copy(
                 templateId = templateId,
-                useBannerHeader = templateId.defaultBannerHeader
+                useBannerHeader = templateId.defaultBannerHeader,
+                showWatermark = templateId.defaultWatermark,
+                showSignatureBlock = templateId.defaultSignatureBlock || keepLabSig
             )
         }
     }
@@ -311,6 +329,103 @@ class CoverPageStudioViewModel(
 
     fun setShowCampusFooter(enabled: Boolean) {
         updateCoverData { it.copy(showCampusFooter = enabled) }
+    }
+
+    fun setShowWatermark(enabled: Boolean) {
+        updateCoverData { it.copy(showWatermark = enabled) }
+    }
+
+    fun setShowSignatureBlock(enabled: Boolean) {
+        updateCoverData { it.copy(showSignatureBlock = enabled) }
+    }
+
+    fun selectCampusPhotoPreset(preset: CampusPhotoPreset) {
+        updateCoverData { current ->
+            current.copy(campusPhotoPreset = preset)
+        }
+    }
+
+    fun setCampusPhotoFromUri(uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(application.filesDir, "cover_photos").apply { mkdirs() }
+                    val outFile = File(dir, "campus_${System.currentTimeMillis()}.jpg")
+
+                    // Decode bounds first to prevent OOM on ultra-high-res gallery photos
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    application.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, bounds)
+                    }
+                    val maxDim = 1600
+                    var inSample = 1
+                    while (bounds.outWidth / inSample > maxDim * 2 ||
+                        bounds.outHeight / inSample > maxDim * 2
+                    ) {
+                        inSample *= 2
+                    }
+
+                    val opts = BitmapFactory.Options().apply { inSampleSize = inSample }
+                    val decoded = application.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, opts)
+                    } ?: error("Unable to read selected image.")
+
+                    val scale = minOf(
+                        maxDim.toFloat() / decoded.width.coerceAtLeast(1),
+                        maxDim.toFloat() / decoded.height.coerceAtLeast(1),
+                        1f
+                    )
+                    val target = if (scale < 0.99f) {
+                        Bitmap.createScaledBitmap(
+                            decoded,
+                            (decoded.width * scale).roundToInt().coerceAtLeast(1),
+                            (decoded.height * scale).roundToInt().coerceAtLeast(1),
+                            true
+                        )
+                    } else {
+                        decoded
+                    }
+                    try {
+                        outFile.outputStream().use { out ->
+                            target.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                            out.flush()
+                        }
+                    } finally {
+                        if (target !== decoded) decoded.recycle()
+                        target.recycle()
+                    }
+                    outFile.absolutePath
+                }
+            }
+            savedPath.fold(
+                onSuccess = { path ->
+                    updateCoverData {
+                        it.copy(
+                            campusPhotoPreset = CampusPhotoPreset.CUSTOM_GALLERY,
+                            campusPhotoPath = path
+                        )
+                    }
+                    _events.tryEmit(CoverStudioEvent.Message("Custom campus photo uploaded."))
+                },
+                onFailure = { err ->
+                    _events.tryEmit(
+                        CoverStudioEvent.Message(
+                            "Could not load photo: ${err.localizedMessage ?: "Unsupported image"}"
+                        )
+                    )
+                }
+            )
+        }
+    }
+
+    fun clearCampusPhoto() {
+        updateCoverData {
+            it.copy(
+                campusPhotoPreset = CampusPhotoPreset.NONE,
+                campusPhotoPath = ""
+            )
+        }
+        _events.tryEmit(CoverStudioEvent.Message("Campus photo reset to SU gradient hero."))
     }
 
     fun saveCoverDraft() {

@@ -3,6 +3,7 @@ package com.readawake.reader.data.local
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.readawake.reader.domain.CampusPhotoPreset
 import com.readawake.reader.domain.CoverPageCodec
 import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.CoverTemplateId
@@ -36,7 +37,11 @@ data class CoverPageEntity(
     val accentColorId: String,
     val useBannerHeader: Boolean,
     val showLogo: Boolean,
-    val showCampusFooter: Boolean
+    val showCampusFooter: Boolean,
+    val campusPhotoPath: String = "",
+    val showWatermark: Boolean = false,
+    val showSignatureBlock: Boolean = false,
+    val campusPhotoPreset: String = CampusPhotoPreset.AUTO_BY_CAMPUS.name
 ) {
     fun toDomain(): CoverPageData = CoverPageData(
         id = id,
@@ -62,7 +67,11 @@ data class CoverPageEntity(
         accentColorId = accentColorId,
         useBannerHeader = useBannerHeader,
         showLogo = showLogo,
-        showCampusFooter = showCampusFooter
+        showCampusFooter = showCampusFooter,
+        campusPhotoPreset = CoverPageCodec.decodeCampusPhotoPreset(campusPhotoPreset),
+        campusPhotoPath = campusPhotoPath,
+        showWatermark = showWatermark,
+        showSignatureBlock = showSignatureBlock
     )
 
     companion object {
@@ -90,7 +99,11 @@ data class CoverPageEntity(
                 accentColorId = data.accentColorId,
                 useBannerHeader = data.useBannerHeader,
                 showLogo = data.showLogo,
-                showCampusFooter = data.showCampusFooter
+                showCampusFooter = data.showCampusFooter,
+                campusPhotoPath = data.campusPhotoPath,
+                showWatermark = data.showWatermark,
+                showSignatureBlock = data.showSignatureBlock,
+                campusPhotoPreset = CoverPageCodec.encodeCampusPhotoPreset(data.campusPhotoPreset)
             )
     }
 }
