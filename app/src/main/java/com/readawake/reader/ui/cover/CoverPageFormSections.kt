@@ -70,6 +70,7 @@ import com.readawake.reader.domain.StudentProfile
 import com.readawake.reader.domain.SuCatalog
 import com.readawake.reader.domain.SuDocumentType
 import com.readawake.reader.domain.SuSemesterSystem
+import com.readawake.reader.domain.UniversityProfile
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -152,23 +153,35 @@ internal fun ExpandableStudioSectionCard(
 @Composable
 internal fun DocumentCourseSectionContent(
     data: CoverPageData,
+    activeProfile: UniversityProfile,
     isUltraCompact: Boolean,
     onSelectDocType: (SuDocumentType) -> Unit,
     onCustomDocTypeChange: (String) -> Unit,
     onAssignmentNoChange: (String) -> Unit,
     onOpenDepartmentPicker: () -> Unit,
+    onDepartmentCodeChange: (String) -> Unit,
     onSemesterChange: (String) -> Unit,
     onCourseCodeChange: (String) -> Unit,
     onCourseTitleChange: (String) -> Unit,
     onTopicTitleChange: (String) -> Unit,
     onOpenDatePicker: () -> Unit
 ) {
-    val dept = SuCatalog.findDepartment(data.departmentCode)
-    val deptDisplay = dept?.let { "${it.code} — ${it.name}" } ?: data.departmentCode
-    val semesterOptions = remember(data.departmentCode) {
-        SuCatalog.semesterOptionsFor(data.departmentCode)
+    val isOfficialSu = activeProfile.isOfficialPreset
+    val dept = if (isOfficialSu) SuCatalog.findDepartment(data.departmentCode) else null
+    val deptDisplay = if (isOfficialSu) {
+        dept?.let { "${it.code} — ${it.name}" } ?: data.departmentCode
+    } else {
+        data.departmentCode
+    }
+    val semesterOptions = remember(data.departmentCode, activeProfile.id, activeProfile.semesterSystem) {
+        if (isOfficialSu) {
+            SuCatalog.semesterOptionsFor(data.departmentCode)
+        } else {
+            activeProfile.semesterOptions()
+        }
     }
     var semesterMenuExpanded by remember { mutableStateOf(false) }
+    var customDeptExpanded by remember { mutableStateOf(false) }
     val dateLabel = remember(data.submissionDate) {
         data.submissionDate.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
     }
@@ -220,25 +233,86 @@ internal fun DocumentCourseSectionContent(
         modifier = Modifier.fillMaxWidth()
     )
 
-    // Department selector (opens searchable Faculty-grouped sheet)
-    Box(modifier = Modifier.fillMaxWidth()) {
+    // Department selector (SU uses searchable Faculty sheet; custom universities support free-text + dropdown autocomplete)
+    if (isOfficialSu) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = deptDisplay,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Department (Sonargaon University)") },
+                trailingIcon = {
+                    Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = "Choose department")
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenDepartmentPicker)
+            )
+        }
+    } else if (activeProfile.customDepartments.isNotEmpty()) {
+        val suggestions = remember(activeProfile.customDepartments, data.departmentCode) {
+            val q = data.departmentCode.trim()
+            if (q.isBlank()) {
+                activeProfile.customDepartments
+            } else {
+                val filtered = activeProfile.customDepartments.filter {
+                    it.contains(q, ignoreCase = true)
+                }
+                filtered.ifEmpty { activeProfile.customDepartments }
+            }
+        }
+        ExposedDropdownMenuBox(
+            expanded = customDeptExpanded,
+            onExpandedChange = { customDeptExpanded = !customDeptExpanded },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedTextField(
+                value = data.departmentCode,
+                onValueChange = {
+                    onDepartmentCodeChange(it)
+                    customDeptExpanded = true
+                },
+                label = { Text("Department") },
+                placeholder = { Text("Pick or type any department") },
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = customDeptExpanded)
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    .fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = customDeptExpanded,
+                onDismissRequest = { customDeptExpanded = false }
+            ) {
+                suggestions.forEach { deptName ->
+                    DropdownMenuItem(
+                        text = { Text(deptName) },
+                        onClick = {
+                            onDepartmentCodeChange(deptName)
+                            customDeptExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+    } else {
         OutlinedTextField(
-            value = deptDisplay,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("Department (Sonargaon University)") },
-            trailingIcon = {
-                Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = "Choose department")
-            },
+            value = data.departmentCode,
+            onValueChange = onDepartmentCodeChange,
+            label = { Text("Department") },
+            placeholder = { Text("e.g. CSE / Department of English") },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onOpenDepartmentPicker)
         )
     }
 
@@ -252,16 +326,22 @@ internal fun DocumentCourseSectionContent(
         ) {
             OutlinedTextField(
                 value = data.semester,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Semester") },
+                onValueChange = { if (!isOfficialSu) onSemesterChange(it) },
+                readOnly = isOfficialSu,
+                label = { Text("Semester / Year") },
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = semesterMenuExpanded)
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .menuAnchor(
+                        if (isOfficialSu) {
+                            ExposedDropdownMenuAnchorType.PrimaryNotEditable
+                        } else {
+                            ExposedDropdownMenuAnchorType.PrimaryEditable
+                        }
+                    )
                     .fillMaxWidth()
             )
             ExposedDropdownMenu(
@@ -384,12 +464,14 @@ internal fun DocumentCourseSectionContent(
 @Composable
 internal fun SubmittedToSectionContent(
     data: CoverPageData,
+    activeProfile: UniversityProfile,
     onTeacherNameChange: (String) -> Unit,
     onTeacherDesignationChange: (String) -> Unit,
     onTeacherDepartmentChange: (String) -> Unit,
     onOpenTeacherDepartmentPicker: () -> Unit
 ) {
     var designationExpanded by remember { mutableStateOf(false) }
+    var customTeacherDeptExpanded by remember { mutableStateOf(false) }
 
     OutlinedTextField(
         value = data.teacherName,
@@ -436,29 +518,77 @@ internal fun SubmittedToSectionContent(
         }
     }
 
-    OutlinedTextField(
-        value = data.teacherDepartment,
-        onValueChange = onTeacherDepartmentChange,
-        label = { Text("Teacher's Department (Code or Full Name)") },
-        placeholder = { Text("e.g. CSE or Department of Computer Science & Engineering") },
-        trailingIcon = {
-            IconButton(onClick = onOpenTeacherDepartmentPicker) {
-                Icon(
-                    imageVector = Icons.Filled.ArrowDropDown,
-                    contentDescription = "Choose SU department"
-                )
+    if (activeProfile.isOfficialPreset) {
+        OutlinedTextField(
+            value = data.teacherDepartment,
+            onValueChange = onTeacherDepartmentChange,
+            label = { Text("Teacher's Department (Code or Full Name)") },
+            placeholder = { Text("e.g. CSE or Department of Computer Science & Engineering") },
+            trailingIcon = {
+                IconButton(onClick = onOpenTeacherDepartmentPicker) {
+                    Icon(
+                        imageVector = Icons.Filled.ArrowDropDown,
+                        contentDescription = "Choose SU department"
+                    )
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+    } else if (activeProfile.customDepartments.isNotEmpty()) {
+        ExposedDropdownMenuBox(
+            expanded = customTeacherDeptExpanded,
+            onExpandedChange = { customTeacherDeptExpanded = !customTeacherDeptExpanded },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedTextField(
+                value = data.teacherDepartment,
+                onValueChange = onTeacherDepartmentChange,
+                label = { Text("Teacher's Department") },
+                placeholder = { Text("Pick or type department") },
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = customTeacherDeptExpanded)
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    .fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = customTeacherDeptExpanded,
+                onDismissRequest = { customTeacherDeptExpanded = false }
+            ) {
+                activeProfile.customDepartments.forEach { deptName ->
+                    DropdownMenuItem(
+                        text = { Text(deptName) },
+                        onClick = {
+                            onTeacherDepartmentChange(deptName)
+                            customTeacherDeptExpanded = false
+                        }
+                    )
+                }
             }
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    )
+        }
+    } else {
+        OutlinedTextField(
+            value = data.teacherDepartment,
+            onValueChange = onTeacherDepartmentChange,
+            label = { Text("Teacher's Department") },
+            placeholder = { Text("e.g. CSE or Department of Computer Science") },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SubmittedBySectionContent(
     data: CoverPageData,
+    activeProfile: UniversityProfile,
     savedProfile: StudentProfile,
     isUltraCompact: Boolean,
     onCampusChange: (String) -> Unit,
@@ -493,39 +623,51 @@ internal fun SubmittedBySectionContent(
         }
     }
 
-    ExposedDropdownMenuBox(
-        expanded = campusExpanded,
-        onExpandedChange = { campusExpanded = !campusExpanded },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        OutlinedTextField(
-            value = data.campus,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("SU Campus") },
-            trailingIcon = {
-                ExposedDropdownMenuDefaults.TrailingIcon(expanded = campusExpanded)
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth()
-        )
-        ExposedDropdownMenu(
+    if (activeProfile.isOfficialPreset) {
+        ExposedDropdownMenuBox(
             expanded = campusExpanded,
-            onDismissRequest = { campusExpanded = false }
+            onExpandedChange = { campusExpanded = !campusExpanded },
+            modifier = Modifier.fillMaxWidth()
         ) {
-            SuCatalog.CAMPUSES.forEach { campus ->
-                DropdownMenuItem(
-                    text = { Text(campus) },
-                    onClick = {
-                        onCampusChange(campus)
-                        campusExpanded = false
-                    }
-                )
+            OutlinedTextField(
+                value = data.campus,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("SU Campus") },
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = campusExpanded)
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = campusExpanded,
+                onDismissRequest = { campusExpanded = false }
+            ) {
+                SuCatalog.CAMPUSES.forEach { campus ->
+                    DropdownMenuItem(
+                        text = { Text(campus) },
+                        onClick = {
+                            onCampusChange(campus)
+                            campusExpanded = false
+                        }
+                    )
+                }
             }
         }
+    } else {
+        OutlinedTextField(
+            value = data.campus,
+            onValueChange = onCampusChange,
+            label = { Text("Campus / Branch (Optional)") },
+            placeholder = { Text(activeProfile.address.ifBlank { "e.g. Main Campus" }) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 
     Row(

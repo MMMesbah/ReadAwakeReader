@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.graphics.createBitmap
 import com.readawake.reader.domain.CoverPageCodec
 import com.readawake.reader.domain.CoverPageData
+import com.readawake.reader.domain.UniversityProfile
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
@@ -26,11 +27,13 @@ object CoverPagePdfMerger {
         renderer: CoverPageRenderer,
         coverData: CoverPageData,
         existingPdfUri: Uri,
-        onProgress: (currentPage: Int, totalPages: Int) -> Unit
+        onProgress: (currentPage: Int, totalPages: Int) -> Unit,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET
     ): Result<ExportedCoverResult> = withContext(Dispatchers.IO) {
         runCatching {
-            val fileName = CoverPageCodec.buildExportFileName(
-                prefix = "SU_Submission",
+            val fileName = CoverPageCodec.buildExportFilename(
+                universityShortCode = universityProfile.sanitizedShortCode(),
+                kind = "Submission",
                 courseCode = coverData.courseCode,
                 studentId = coverData.primaryStudent.studentId,
                 extension = "pdf"
@@ -42,8 +45,8 @@ object CoverPagePdfMerger {
 
             val combinedDocument = PdfDocument()
             try {
-                // Page 1: Native vector-crisp A4 SU cover page
-                renderer.drawPageOnPdfDocument(context, combinedDocument, coverData)
+                // Page 1: Native vector-crisp A4 institution cover page
+                renderer.drawPageOnPdfDocument(context, combinedDocument, coverData, universityProfile)
 
                 pfd.use { descriptor ->
                     PdfRenderer(descriptor).use { pdfRenderer ->

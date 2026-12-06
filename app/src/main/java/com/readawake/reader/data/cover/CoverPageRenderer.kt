@@ -25,7 +25,9 @@ import com.readawake.reader.domain.CampusPhotoPreset
 import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.CoverTemplateId
 import com.readawake.reader.domain.StudentEntry
+import com.readawake.reader.domain.SuAccentPreset
 import com.readawake.reader.domain.SuCatalog
+import com.readawake.reader.domain.UniversityProfile
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -36,13 +38,16 @@ class CoverPageRenderer {
     private var cachedCrest: Bitmap? = null
     private var cachedBanner: Bitmap? = null
     private val cachedCampusDrawables = mutableMapOf<Int, Bitmap>()
-    private var cachedCustomPhotoPath: String? = null
-    private var cachedCustomPhotoBitmap: Bitmap? = null
+    private val cachedFileBitmaps = object : LinkedHashMap<String, Bitmap>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean =
+            size > 8
+    }
     private val assetLock = Any()
 
     fun renderPreviewBitmap(
         context: Context,
         data: CoverPageData,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET,
         widthPx: Int = PREVIEW_WIDTH_PX,
         heightPx: Int = PREVIEW_HEIGHT_PX
     ): Bitmap {
@@ -50,28 +55,38 @@ class CoverPageRenderer {
         val safeH = heightPx.coerceIn(424, PNG_HEIGHT_PX)
         val bitmap = createBitmap(safeW, safeH)
         val canvas = Canvas(bitmap)
-        renderOnScaledCanvas(context, canvas, data, safeW.toFloat(), safeH.toFloat())
+        renderOnScaledCanvas(context, canvas, data, universityProfile, safeW.toFloat(), safeH.toFloat())
         return bitmap
     }
 
-    fun renderHighResPngBitmap(context: Context, data: CoverPageData): Bitmap {
+    fun renderHighResPngBitmap(
+        context: Context,
+        data: CoverPageData,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET
+    ): Bitmap {
         val bitmap = createBitmap(PNG_WIDTH_PX, PNG_HEIGHT_PX)
         val canvas = Canvas(bitmap)
         renderOnScaledCanvas(
             context,
             canvas,
             data,
+            universityProfile,
             PNG_WIDTH_PX.toFloat(),
             PNG_HEIGHT_PX.toFloat()
         )
         return bitmap
     }
 
-    fun drawPageOnPdfDocument(context: Context, document: PdfDocument, data: CoverPageData) {
+    fun drawPageOnPdfDocument(
+        context: Context,
+        document: PdfDocument,
+        data: CoverPageData,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET
+    ) {
         val pageInfo = PdfDocument.PageInfo.Builder(A4_WIDTH_PT, A4_HEIGHT_PT, 1).create()
         val page = document.startPage(pageInfo)
         try {
-            drawA4Page(context, page.canvas, data)
+            drawA4Page(context, page.canvas, data, universityProfile)
         } finally {
             document.finishPage(page)
         }
@@ -81,13 +96,14 @@ class CoverPageRenderer {
         context: Context,
         canvas: Canvas,
         data: CoverPageData,
+        universityProfile: UniversityProfile,
         targetWidthPx: Float,
         targetHeightPx: Float
     ) {
         canvas.drawColor(Color.WHITE)
         canvas.save()
         canvas.scale(targetWidthPx / A4_WIDTH_PT.toFloat(), targetHeightPx / A4_HEIGHT_PT.toFloat())
-        drawA4Page(context, canvas, data)
+        drawA4Page(context, canvas, data, universityProfile)
         canvas.restore()
     }
 
@@ -104,7 +120,7 @@ class CoverPageRenderer {
         val isMonochrome: Boolean
     )
 
-    private fun paletteFor(data: CoverPageData): BrandPalette {
+    private fun paletteFor(data: CoverPageData, universityProfile: UniversityProfile): BrandPalette {
         val isBw = data.templateId == CoverTemplateId.MINIMAL_EXECUTIVE
         if (isBw) {
             return BrandPalette(
@@ -120,17 +136,35 @@ class CoverPageRenderer {
                 isMonochrome = true
             )
         }
-        val accent = data.effectiveAccentPreset.colorArgb.toInt()
-        val gradientEnd = when (data.accentColorId) {
-            "su_indigo" -> 0xFF902080.toInt()
-            "su_magenta" -> 0xFF302080.toInt()
-            "su_teal" -> 0xFF1E4C8A.toInt()
+        val isOfficialSu = universityProfile.id == UniversityProfile.OFFICIAL_SU_ID
+        val profilePrimary = universityProfile.primaryColorArgb.toInt()
+        val profileSecondary = universityProfile.secondaryColorArgb.toInt()
+
+        val useProfileBrand = data.accentColorId == SuAccentPreset.PROFILE_BRAND_ID ||
+            (!isOfficialSu && SuAccentPreset.entries.none { it.id == data.accentColorId })
+
+        val accent = if (useProfileBrand) {
+            profilePrimary
+        } else {
+            data.effectiveAccentPreset.colorArgb.toInt()
+        }
+        val gradientEnd = when {
+            useProfileBrand -> profileSecondary
+            data.accentColorId == "su_indigo" -> 0xFF902080.toInt()
+            data.accentColorId == "su_magenta" -> 0xFF302080.toInt()
+            data.accentColorId == "su_teal" -> 0xFF1E4C8A.toInt()
+            !isOfficialSu -> profileSecondary
             else -> 0xFF424248.toInt()
+        }
+        val highlight = when {
+            isOfficialSu -> SuCatalog.BRAND_ORANGE_ARGB.toInt()
+            useProfileBrand -> if (profileSecondary != profilePrimary) profileSecondary else SuCatalog.BRAND_ORANGE_ARGB.toInt()
+            else -> profileSecondary
         }
         return BrandPalette(
             accent = accent,
             gradientEnd = gradientEnd,
-            orange = SuCatalog.BRAND_ORANGE_ARGB.toInt(),
+            orange = highlight,
             inkPrimary = Color.rgb(22, 24, 30),
             inkSecondary = Color.rgb(88, 94, 106),
             hairline = Color.rgb(216, 220, 230),
@@ -141,19 +175,44 @@ class CoverPageRenderer {
         )
     }
 
-    private fun drawA4Page(context: Context, canvas: Canvas, data: CoverPageData) {
+    private fun formatDepartmentDisplay(raw: String, isOfficialSu: Boolean): String {
+        val trimmed = raw.trim()
+        if (isOfficialSu) {
+            return SuCatalog.findDepartment(trimmed)?.name
+                ?: trimmed.takeIf { it.isNotBlank() }?.let { "Department of $it" }
+                ?: ""
+        }
+        if (trimmed.isBlank()) return ""
+        return if (trimmed.length <= 6 && !trimmed.contains(' ') && !trimmed.startsWith("Department", ignoreCase = true)) {
+            "Department of $trimmed"
+        } else {
+            trimmed
+        }
+    }
+
+    private fun drawA4Page(
+        context: Context,
+        canvas: Canvas,
+        data: CoverPageData,
+        universityProfile: UniversityProfile
+    ) {
         canvas.drawColor(Color.WHITE)
 
-        val p = paletteFor(data)
-        val deptObj = SuCatalog.findDepartment(data.departmentCode)
-        val deptDisplay = deptObj?.name ?: "Department of ${data.departmentCode}"
-        val facultyDisplay = deptObj?.faculty?.label ?: ""
-        val teacherDeptObj = SuCatalog.findDepartment(data.teacherDepartment)
-        val teacherDeptDisplay = teacherDeptObj?.name
-            ?: data.teacherDepartment.takeIf { it.isNotBlank() }?.let {
-                if (it.startsWith("Department", ignoreCase = true)) it else "Department of $it"
-            }
-            ?: deptDisplay
+        val p = paletteFor(data, universityProfile)
+        val isOfficialSu = universityProfile.id == UniversityProfile.OFFICIAL_SU_ID
+        val deptObj = if (isOfficialSu) SuCatalog.findDepartment(data.departmentCode) else null
+        val deptDisplay = formatDepartmentDisplay(data.departmentCode, isOfficialSu)
+        val facultyDisplay = if (isOfficialSu) deptObj?.faculty?.label.orEmpty() else ""
+        val teacherDeptDisplay = if (isOfficialSu) {
+            SuCatalog.findDepartment(data.teacherDepartment)?.name
+                ?: data.teacherDepartment.trim().takeIf { it.isNotBlank() }?.let {
+                    if (it.startsWith("Department", ignoreCase = true)) it else "Department of $it"
+                }
+                ?: deptDisplay
+        } else {
+            formatDepartmentDisplay(data.teacherDepartment, isOfficialSu = false)
+                .ifBlank { deptDisplay }
+        }
 
         val marginLeft = when (data.templateId) {
             CoverTemplateId.HERITAGE_CREST,
@@ -175,10 +234,10 @@ class CoverPageRenderer {
         val sigTopY = if (data.showSignatureBlock) footerTopY - sigBlockHeight - 8f else footerTopY
         val aboveSigY = if (data.showSignatureBlock) sigTopY - 10f else footerTopY - 8f
 
-        // 1. Background Chrome & Optional Crest Watermark
+        // 1. Background Chrome & Optional Crest/Monogram Watermark
         drawTemplateBackgroundChrome(canvas, data, p)
         if (data.showWatermark && data.showLogo) {
-            drawCenterWatermark(context, canvas, p.isMonochrome)
+            drawCenterWatermark(context, canvas, p, universityProfile)
         }
 
         // 2. Top Header Section (varies distinctively per template)
@@ -187,6 +246,7 @@ class CoverPageRenderer {
                 context = context,
                 canvas = canvas,
                 data = data,
+                universityProfile = universityProfile,
                 p = p,
                 deptDisplay = deptDisplay,
                 facultyDisplay = facultyDisplay,
@@ -197,6 +257,7 @@ class CoverPageRenderer {
                 context = context,
                 canvas = canvas,
                 data = data,
+                universityProfile = universityProfile,
                 p = p,
                 deptDisplay = deptDisplay,
                 facultyDisplay = facultyDisplay,
@@ -207,6 +268,7 @@ class CoverPageRenderer {
                 context = context,
                 canvas = canvas,
                 data = data,
+                universityProfile = universityProfile,
                 p = p,
                 deptDisplay = deptDisplay,
                 facultyDisplay = facultyDisplay,
@@ -217,6 +279,7 @@ class CoverPageRenderer {
                 context = context,
                 canvas = canvas,
                 data = data,
+                universityProfile = universityProfile,
                 p = p,
                 deptDisplay = deptDisplay,
                 facultyDisplay = facultyDisplay,
@@ -227,6 +290,7 @@ class CoverPageRenderer {
                 context = context,
                 canvas = canvas,
                 data = data,
+                universityProfile = universityProfile,
                 p = p,
                 deptDisplay = deptDisplay,
                 facultyDisplay = facultyDisplay,
@@ -236,8 +300,10 @@ class CoverPageRenderer {
         }
 
         // 3. Measure Bottom Submission Block FIRST so center card & bottom cards never collide
+        val universityTitle = universityProfile.name.trim().ifBlank { SuCatalog.UNIVERSITY_NAME }
         val submissionHeight = measureSubmissionBlockHeight(
             data = data,
+            universityName = universityTitle,
             teacherDeptDisplay = teacherDeptDisplay,
             studentDeptDisplay = deptDisplay,
             contentWidth = contentWidth
@@ -302,6 +368,7 @@ class CoverPageRenderer {
         drawSubmissionSection(
             canvas = canvas,
             data = data,
+            universityName = universityTitle,
             p = p,
             teacherDeptDisplay = teacherDeptDisplay,
             studentDeptDisplay = deptDisplay,
@@ -327,6 +394,7 @@ class CoverPageRenderer {
             drawCampusFooter(
                 canvas = canvas,
                 campus = data.campus,
+                universityProfile = universityProfile,
                 p = p,
                 templateId = data.templateId,
                 x = marginLeft,
@@ -490,21 +558,102 @@ class CoverPageRenderer {
         }
     }
 
-    private fun drawCenterWatermark(context: Context, canvas: Canvas, monochrome: Boolean) {
-        val logo = loadLogoBitmap(context, useBanner = false) ?: return
-        val w = 230f
-        val ratio = logo.height.toFloat() / logo.width.coerceAtLeast(1).toFloat()
-        val h = w * ratio
-        val left = (A4_WIDTH_PT - w) / 2f
-        val top = A4_HEIGHT_PT * 0.44f - h / 2f
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            alpha = 15 // ~6% subtle opacity
-            if (monochrome) {
-                val cm = ColorMatrix().apply { setSaturation(0f) }
-                colorFilter = ColorMatrixColorFilter(cm)
+    private fun drawCenterWatermark(
+        context: Context,
+        canvas: Canvas,
+        p: BrandPalette,
+        universityProfile: UniversityProfile
+    ) {
+        val logo = loadInstitutionLogoBitmap(context, universityProfile, useBanner = false)
+        val centerY = A4_HEIGHT_PT * 0.44f
+        if (logo != null) {
+            val w = 230f
+            val ratio = logo.height.toFloat() / logo.width.coerceAtLeast(1).toFloat()
+            val h = w * ratio
+            val left = (A4_WIDTH_PT - w) / 2f
+            val top = centerY - h / 2f
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                alpha = 15 // ~6% subtle opacity
+                if (p.isMonochrome) {
+                    val cm = ColorMatrix().apply { setSaturation(0f) }
+                    colorFilter = ColorMatrixColorFilter(cm)
+                }
             }
+            canvas.drawBitmap(logo, null, RectF(left, top, left + w, top + h), paint)
+        } else {
+            // Vector monogram seal watermark when a custom institution has no uploaded logo
+            val cx = A4_WIDTH_PT / 2f
+            val r = 92f
+            val ringP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (p.isMonochrome) p.inkPrimary else p.accent
+                alpha = 16
+                style = Paint.Style.STROKE
+                strokeWidth = 4f
+            }
+            val innerRingP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (p.isMonochrome) p.inkSecondary else p.accent
+                alpha = 14
+                style = Paint.Style.STROKE
+                strokeWidth = 1.5f
+            }
+            canvas.drawCircle(cx, centerY, r, ringP)
+            canvas.drawCircle(cx, centerY, r - 10f, innerRingP)
+            val code = universityProfile.sanitizedShortCode()
+            val textP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (p.isMonochrome) p.inkPrimary else p.accent
+                alpha = 14
+                textSize = if (code.length <= 3) 44f else 34f
+                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                textAlign = Paint.Align.CENTER
+            }
+            val fm = textP.fontMetrics
+            val baseline = centerY - (fm.ascent + fm.descent) / 2f
+            canvas.drawText(code, cx, baseline, textP)
         }
-        canvas.drawBitmap(logo, null, RectF(left, top, left + w, top + h), paint)
+    }
+
+    private fun drawVectorMonogramBadge(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        shortCode: String,
+        p: BrandPalette
+    ) {
+        val fillP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                cx - radius,
+                cy - radius,
+                cx + radius,
+                cy + radius,
+                if (p.isMonochrome) p.inkPrimary else p.accent,
+                if (p.isMonochrome) p.inkSecondary else p.gradientEnd,
+                Shader.TileMode.CLAMP
+            )
+        }
+        val ringP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(200, 255, 255, 255)
+            style = Paint.Style.STROKE
+            strokeWidth = 1.4f
+        }
+        canvas.drawCircle(cx, cy, radius, fillP)
+        canvas.drawCircle(cx, cy, radius - 3.2f, ringP)
+
+        val label = shortCode.take(5).ifBlank { "UNI" }
+        var size = radius * 0.72f
+        val textP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        while (size > 8f) {
+            textP.textSize = size
+            if (textP.measureText(label) <= radius * 1.48f) break
+            size -= 1.2f
+        }
+        val fm = textP.fontMetrics
+        val baseline = cy - (fm.ascent + fm.descent) / 2f
+        canvas.drawText(label, cx, baseline, textP)
     }
 
     // --- TEMPLATE 1: CAMPUS_HERO ---
@@ -512,6 +661,7 @@ class CoverPageRenderer {
         context: Context,
         canvas: Canvas,
         data: CoverPageData,
+        universityProfile: UniversityProfile,
         p: BrandPalette,
         deptDisplay: String,
         facultyDisplay: String,
@@ -531,7 +681,8 @@ class CoverPageRenderer {
         canvas.save()
         canvas.clipPath(heroPath)
 
-        val campusPhoto = loadCampusPhotoBitmap(context, data)
+        val campusPhoto = loadCampusPhotoBitmap(context, data, universityProfile)
+        val midGradColor = blendColors(p.accent, p.gradientEnd, 0.5f)
         if (campusPhoto != null && !campusPhoto.isRecycled) {
             drawBitmapCenterCrop(
                 canvas = canvas,
@@ -545,9 +696,9 @@ class CoverPageRenderer {
                     A4_WIDTH_PT.toFloat(),
                     heroHeight + 10f,
                     intArrayOf(
-                        Color.argb(200, 48, 32, 128),
-                        Color.argb(176, 90, 36, 133),
-                        Color.argb(166, 144, 32, 128)
+                        withAlpha(p.accent, 200),
+                        withAlpha(midGradColor, 176),
+                        withAlpha(p.gradientEnd, 166)
                     ),
                     floatArrayOf(0f, 0.55f, 1f),
                     Shader.TileMode.CLAMP
@@ -555,25 +706,20 @@ class CoverPageRenderer {
             }
             canvas.drawRect(0f, 0f, A4_WIDTH_PT.toFloat(), heroHeight + curveDepth, scrimPaint)
         } else {
-            // Architectural gradient banner fallback (#302080 -> #5A2485 -> #902080)
+            // Architectural gradient banner fallback using institution primary -> secondary colors
             val gradPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
                     0f,
                     0f,
                     A4_WIDTH_PT.toFloat(),
                     heroHeight + 12f,
-                    intArrayOf(
-                        0xFF302080.toInt(),
-                        0xFF5A2485.toInt(),
-                        0xFF902080.toInt()
-                    ),
+                    intArrayOf(p.accent, midGradColor, p.gradientEnd),
                     floatArrayOf(0f, 0.5f, 1f),
                     Shader.TileMode.CLAMP
                 )
             }
             canvas.drawRect(0f, 0f, A4_WIDTH_PT.toFloat(), heroHeight + curveDepth, gradPaint)
 
-            // Crisp architectural glass facets & orange sun glow lines
             val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE
                 alpha = 20
@@ -604,7 +750,7 @@ class CoverPageRenderer {
         }
         canvas.restore()
 
-        // Orange highlight curve along the bottom edge of hero
+        // Highlight curve along bottom edge of hero
         val curveStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = p.orange
             style = Paint.Style.STROKE
@@ -616,10 +762,13 @@ class CoverPageRenderer {
         }
         canvas.drawPath(curveEdgePath, curveStroke)
 
-        // Crisp white hero typography
+        val universityHeading = universityProfile.name.trim().ifBlank { SuCatalog.UNIVERSITY_NAME }
+            .uppercase(Locale.ENGLISH)
+        val taglineText = universityProfile.tagline.trim()
+
         val uniPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = 21f
+            textSize = if (universityHeading.length > 28) 18.5f else 21f
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
             letterSpacing = 0.04f
         }
@@ -637,22 +786,26 @@ class CoverPageRenderer {
         var ty = 34f
         ty = drawStaticText(
             canvas,
-            "SONARGAON UNIVERSITY",
+            universityHeading,
             uniPaint,
             marginX,
             ty,
             contentWidth,
             Layout.Alignment.ALIGN_CENTER
         ) + 3f
-        ty = drawStaticText(
-            canvas,
-            "\"${SuCatalog.UNIVERSITY_TAGLINE}\"",
-            tagPaint,
-            marginX,
-            ty,
-            contentWidth,
-            Layout.Alignment.ALIGN_CENTER
-        ) + 8f
+        if (taglineText.isNotBlank()) {
+            ty = drawStaticText(
+                canvas,
+                "\"$taglineText\"",
+                tagPaint,
+                marginX,
+                ty,
+                contentWidth,
+                Layout.Alignment.ALIGN_CENTER
+            ) + 8f
+        } else {
+            ty += 6f
+        }
 
         if (facultyDisplay.isNotBlank()) {
             val facPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -681,48 +834,51 @@ class CoverPageRenderer {
             ty += pillH + 7f
         }
 
-        drawStaticText(
-            canvas,
-            deptDisplay,
-            deptWhitePaint,
-            marginX,
-            ty,
-            contentWidth,
-            Layout.Alignment.ALIGN_CENTER
-        )
+        if (deptDisplay.isNotBlank()) {
+            drawStaticText(
+                canvas,
+                deptDisplay,
+                deptWhitePaint,
+                marginX,
+                ty,
+                contentWidth,
+                Layout.Alignment.ALIGN_CENTER
+            )
+        }
 
-        // Overlapping Medallion (88pt diameter) or Banner Pill on the bottom curve
+        // Overlapping Medallion (88pt diameter) or Banner Pill on bottom curve
         val medallionCenterY = heroHeight + 6f
         if (data.showLogo) {
-            if (data.useBannerHeader) {
-                val banner = loadLogoBitmap(context, useBanner = true)
-                if (banner != null) {
-                    val bW = 288f
-                    val bH = bW * (banner.height.toFloat() / banner.width.coerceAtLeast(1).toFloat())
-                    val pillW = bW + 24f
-                    val pillH = bH + 14f
-                    val pillX = (A4_WIDTH_PT - pillW) / 2f
-                    val pillY = medallionCenterY - pillH / 2f
-                    drawSoftShadowRoundRect(canvas, RectF(pillX, pillY, pillX + pillW, pillY + pillH), 14f)
-                    val whiteFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-                    val ringStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = p.orange
-                        style = Paint.Style.STROKE
-                        strokeWidth = 1.4f
-                    }
-                    val rect = RectF(pillX, pillY, pillX + pillW, pillY + pillH)
-                    canvas.drawRoundRect(rect, 14f, 14f, whiteFill)
-                    canvas.drawRoundRect(rect, 14f, 14f, ringStroke)
-                    val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                    canvas.drawBitmap(banner, null, RectF(pillX + 12f, pillY + 7f, pillX + 12f + bW, pillY + 7f + bH), bp)
-                    return pillY + pillH + 14f
-                }
+            val banner = if (data.useBannerHeader) {
+                loadInstitutionLogoBitmap(context, universityProfile, useBanner = true)
             } else {
-                val crest = loadLogoBitmap(context, useBanner = false)
+                null
+            }
+            if (banner != null) {
+                val bW = 288f
+                val bH = bW * (banner.height.toFloat() / banner.width.coerceAtLeast(1).toFloat())
+                val pillW = bW + 24f
+                val pillH = bH + 14f
+                val pillX = (A4_WIDTH_PT - pillW) / 2f
+                val pillY = medallionCenterY - pillH / 2f
+                drawSoftShadowRoundRect(canvas, RectF(pillX, pillY, pillX + pillW, pillY + pillH), 14f)
+                val whiteFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+                val ringStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = p.orange
+                    style = Paint.Style.STROKE
+                    strokeWidth = 1.4f
+                }
+                val rect = RectF(pillX, pillY, pillX + pillW, pillY + pillH)
+                canvas.drawRoundRect(rect, 14f, 14f, whiteFill)
+                canvas.drawRoundRect(rect, 14f, 14f, ringStroke)
+                val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                canvas.drawBitmap(banner, null, RectF(pillX + 12f, pillY + 7f, pillX + 12f + bW, pillY + 7f + bH), bp)
+                return pillY + pillH + 14f
+            } else {
+                val crest = loadInstitutionLogoBitmap(context, universityProfile, useBanner = false)
                 val diameter = 88f
                 val radius = diameter / 2f
                 val cx = A4_WIDTH_PT / 2f
-                // Subtle drop shadow circle
                 val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = Color.argb(38, 16, 18, 36)
                 }
@@ -751,6 +907,15 @@ class CoverPageRenderer {
                     val top = medallionCenterY - innerMaxH / 2f
                     val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
                     canvas.drawBitmap(crest, null, RectF(left, top, left + cW, top + innerMaxH), bp)
+                } else {
+                    drawVectorMonogramBadge(
+                        canvas = canvas,
+                        cx = cx,
+                        cy = medallionCenterY,
+                        radius = radius - 7f,
+                        shortCode = universityProfile.sanitizedShortCode(),
+                        p = p
+                    )
                 }
                 return medallionCenterY + radius + 14f
             }
@@ -806,6 +971,7 @@ class CoverPageRenderer {
         context: Context,
         canvas: Canvas,
         data: CoverPageData,
+        universityProfile: UniversityProfile,
         p: BrandPalette,
         deptDisplay: String,
         facultyDisplay: String,
@@ -813,29 +979,55 @@ class CoverPageRenderer {
         contentWidth: Float
     ): Float {
         var cy = 48f
+        var drewFullBanner = false
         if (data.showLogo) {
-            val logo = loadLogoBitmap(context, data.useBannerHeader)
-            if (logo != null) {
-                val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                if (data.useBannerHeader) {
-                    val bW = contentWidth.coerceAtMost(360f)
-                    val bH = bW * (logo.height.toFloat() / logo.width.coerceAtLeast(1).toFloat())
-                    val left = (A4_WIDTH_PT - bW) / 2f
-                    canvas.drawBitmap(logo, null, RectF(left, cy, left + bW, cy + bH), bp)
-                    cy += bH + 8f
-                } else {
+            val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            val banner = if (data.useBannerHeader) {
+                loadInstitutionLogoBitmap(context, universityProfile, useBanner = true)
+            } else {
+                null
+            }
+            if (banner != null) {
+                val bW = contentWidth.coerceAtMost(360f)
+                val bH = bW * (banner.height.toFloat() / banner.width.coerceAtLeast(1).toFloat())
+                val left = (A4_WIDTH_PT - bW) / 2f
+                canvas.drawBitmap(banner, null, RectF(left, cy, left + bW, cy + bH), bp)
+                cy += bH + 8f
+                drewFullBanner = true
+            } else {
+                val crest = loadInstitutionLogoBitmap(context, universityProfile, useBanner = false)
+                if (crest != null) {
                     val cH = 74f
-                    val cW = cH * (logo.width.toFloat() / logo.height.coerceAtLeast(1).toFloat())
+                    val cW = cH * (crest.width.toFloat() / crest.height.coerceAtLeast(1).toFloat())
                     val left = (A4_WIDTH_PT - cW) / 2f
-                    canvas.drawBitmap(logo, null, RectF(left, cy, left + cW, cy + cH), bp)
+                    canvas.drawBitmap(crest, null, RectF(left, cy, left + cW, cy + cH), bp)
                     cy += cH + 8f
+                } else {
+                    val r = 34f
+                    drawVectorMonogramBadge(
+                        canvas = canvas,
+                        cx = A4_WIDTH_PT / 2f,
+                        cy = cy + r,
+                        radius = r,
+                        shortCode = universityProfile.sanitizedShortCode(),
+                        p = p
+                    )
+                    cy += r * 2f + 10f
                 }
             }
         }
 
+        val uniTitle = universityProfile.name.trim().ifBlank { SuCatalog.UNIVERSITY_NAME }
+            .uppercase(Locale.ENGLISH)
+        val uniTagline = universityProfile.tagline.trim()
+
         val uniPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = p.accent
-            textSize = if (data.useBannerHeader && data.showLogo) 13.5f else 20f
+            textSize = when {
+                drewFullBanner -> 13.5f
+                uniTitle.length > 28 -> 17.5f
+                else -> 20f
+            }
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
             letterSpacing = 0.03f
         }
@@ -855,10 +1047,10 @@ class CoverPageRenderer {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
 
-        if (!(data.useBannerHeader && data.showLogo)) {
+        if (!drewFullBanner) {
             cy = drawStaticText(
                 canvas,
-                SuCatalog.UNIVERSITY_NAME.uppercase(Locale.ENGLISH),
+                uniTitle,
                 uniPaint,
                 marginX,
                 cy,
@@ -866,24 +1058,30 @@ class CoverPageRenderer {
                 Layout.Alignment.ALIGN_CENTER
             ) + 3f
         }
-        cy = drawStaticText(
-            canvas,
-            "\"${SuCatalog.UNIVERSITY_TAGLINE}\"",
-            tagPaint,
-            marginX,
-            cy,
-            contentWidth,
-            Layout.Alignment.ALIGN_CENTER
-        ) + 7f
-        cy = drawStaticText(
-            canvas,
-            deptDisplay,
-            deptPaint,
-            marginX,
-            cy,
-            contentWidth,
-            Layout.Alignment.ALIGN_CENTER
-        ) + 2f
+        if (uniTagline.isNotBlank()) {
+            cy = drawStaticText(
+                canvas,
+                "\"$uniTagline\"",
+                tagPaint,
+                marginX,
+                cy,
+                contentWidth,
+                Layout.Alignment.ALIGN_CENTER
+            ) + 7f
+        } else {
+            cy += 5f
+        }
+        if (deptDisplay.isNotBlank()) {
+            cy = drawStaticText(
+                canvas,
+                deptDisplay,
+                deptPaint,
+                marginX,
+                cy,
+                contentWidth,
+                Layout.Alignment.ALIGN_CENTER
+            ) + 2f
+        }
         if (facultyDisplay.isNotBlank()) {
             cy = drawStaticText(
                 canvas,
@@ -896,7 +1094,7 @@ class CoverPageRenderer {
             ) + 8f
         }
 
-        // Centered ornamental divider with orange diamond accent
+        // Centered ornamental divider with diamond accent
         val midX = A4_WIDTH_PT / 2f
         val lineP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = p.accent
@@ -993,6 +1191,7 @@ class CoverPageRenderer {
         context: Context,
         canvas: Canvas,
         data: CoverPageData,
+        universityProfile: UniversityProfile,
         p: BrandPalette,
         deptDisplay: String,
         facultyDisplay: String,
@@ -1000,55 +1199,98 @@ class CoverPageRenderer {
         contentWidth: Float
     ): Float {
         var cy = 40f
-        if (data.showLogo) {
-            val logo = loadLogoBitmap(context, data.useBannerHeader)
-            if (logo != null) {
-                val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                if (data.useBannerHeader) {
-                    val bW = (contentWidth * 0.72f).coerceAtMost(330f)
-                    val bH = bW * (logo.height.toFloat() / logo.width.coerceAtLeast(1).toFloat())
-                    canvas.drawBitmap(logo, null, RectF(marginX, cy, marginX + bW, cy + bH), bp)
-                    cy += bH + 10f
-                } else {
-                    val cH = 60f
-                    val cW = cH * (logo.width.toFloat() / logo.height.coerceAtLeast(1).toFloat())
-                    canvas.drawBitmap(logo, null, RectF(marginX, cy, marginX + cW, cy + cH), bp)
-                    val uniP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = p.accent
-                        textSize = 18f
-                        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                    }
-                    val tagP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = p.inkSecondary
-                        textSize = 9.2f
-                        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
-                    }
-                    val textX = marginX + cW + 12f
-                    val textW = (contentWidth - cW - 110f).coerceAtLeast(120f)
-                    val endU = drawStaticText(canvas, "SONARGAON UNIVERSITY", uniP, textX, cy + 8f, textW)
-                    drawStaticText(canvas, SuCatalog.UNIVERSITY_TAGLINE, tagP, textX, endU + 3f, textW)
-                    cy += maxOf(cH, 54f) + 10f
-                }
-            }
-        }
+        var drewFullBanner = false
+        val uniTitle = universityProfile.name.trim().ifBlank { SuCatalog.UNIVERSITY_NAME }
+            .uppercase(Locale.ENGLISH)
+        val uniTagline = universityProfile.tagline.trim()
 
-        if (!(data.showLogo && !data.useBannerHeader)) {
-            if (!data.showLogo) {
+        if (data.showLogo) {
+            val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            val banner = if (data.useBannerHeader) {
+                loadInstitutionLogoBitmap(context, universityProfile, useBanner = true)
+            } else {
+                null
+            }
+            if (banner != null) {
+                val bW = (contentWidth * 0.72f).coerceAtMost(330f)
+                val bH = bW * (banner.height.toFloat() / banner.width.coerceAtLeast(1).toFloat())
+                canvas.drawBitmap(banner, null, RectF(marginX, cy, marginX + bW, cy + bH), bp)
+                cy += bH + 10f
+                drewFullBanner = true
+            } else {
+                val crest = loadInstitutionLogoBitmap(context, universityProfile, useBanner = false)
+                val cH = 58f
+                val badgeW: Float
+                if (crest != null) {
+                    val cW = cH * (crest.width.toFloat() / crest.height.coerceAtLeast(1).toFloat())
+                    canvas.drawBitmap(crest, null, RectF(marginX, cy, marginX + cW, cy + cH), bp)
+                    badgeW = cW
+                } else {
+                    val r = 28f
+                    drawVectorMonogramBadge(
+                        canvas = canvas,
+                        cx = marginX + r,
+                        cy = cy + r,
+                        radius = r,
+                        shortCode = universityProfile.sanitizedShortCode(),
+                        p = p
+                    )
+                    badgeW = r * 2f
+                }
                 val uniP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = p.accent
-                    textSize = 20f
+                    textSize = if (uniTitle.length > 28) 15.5f else 18f
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 }
-                cy = drawStaticText(canvas, SuCatalog.UNIVERSITY_NAME.uppercase(Locale.ENGLISH), uniP, marginX, cy, contentWidth - 95f) + 4f
+                val tagP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = p.inkSecondary
+                    textSize = 9.2f
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
+                }
+                val textX = marginX + badgeW + 12f
+                val textW = (contentWidth - badgeW - 110f).coerceAtLeast(120f)
+                val endU = drawStaticText(canvas, uniTitle, uniP, textX, cy + 6f, textW)
+                val endTag = if (uniTagline.isNotBlank()) {
+                    drawStaticText(canvas, uniTagline, tagP, textX, endU + 3f, textW)
+                } else {
+                    endU
+                }
+                cy += maxOf(cH, endTag - cy) + 10f
+            }
+        } else {
+            val uniP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = p.accent
+                textSize = if (uniTitle.length > 28) 17f else 20f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            }
+            cy = drawStaticText(canvas, uniTitle, uniP, marginX, cy, contentWidth - 95f) + 4f
+            if (uniTagline.isNotBlank()) {
+                val tagP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = p.inkSecondary
+                    textSize = 9.2f
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
+                }
+                cy = drawStaticText(canvas, uniTagline, tagP, marginX, cy, contentWidth - 95f) + 4f
             }
         }
 
-        val deptP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = p.inkPrimary
-            textSize = 11.8f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        if (drewFullBanner && uniTagline.isNotBlank()) {
+            val tagP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = p.inkSecondary
+                textSize = 9.2f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
+            }
+            cy = drawStaticText(canvas, uniTagline, tagP, marginX, cy, contentWidth - 70f) + 4f
         }
-        cy = drawStaticText(canvas, deptDisplay, deptP, marginX, cy, contentWidth - 70f) + 2f
+
+        if (deptDisplay.isNotBlank()) {
+            val deptP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = p.inkPrimary
+                textSize = 11.8f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            }
+            cy = drawStaticText(canvas, deptDisplay, deptP, marginX, cy, contentWidth - 70f) + 2f
+        }
         if (facultyDisplay.isNotBlank()) {
             val facP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = p.inkSecondary
@@ -1181,13 +1423,13 @@ class CoverPageRenderer {
         context: Context,
         canvas: Canvas,
         data: CoverPageData,
+        universityProfile: UniversityProfile,
         p: BrandPalette,
         deptDisplay: String,
         facultyDisplay: String,
         marginX: Float,
         contentWidth: Float
     ): Float {
-        // Top tinted academic header strip inside double-rule frame
         val stripRect = RectF(27f, 27f, A4_WIDTH_PT - 27f, 136f)
         canvas.drawRect(stripRect, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.softFill })
         canvas.drawLine(
@@ -1208,34 +1450,58 @@ class CoverPageRenderer {
         var textX = marginX
         var textW = contentWidth
         if (data.showLogo) {
-            val logo = loadLogoBitmap(context, data.useBannerHeader)
-            if (logo != null) {
-                val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                if (data.useBannerHeader) {
-                    val bW = contentWidth.coerceAtMost(320f)
-                    val bH = bW * (logo.height.toFloat() / logo.width.coerceAtLeast(1).toFloat())
-                    val lx = (A4_WIDTH_PT - bW) / 2f
-                    canvas.drawBitmap(logo, null, RectF(lx, 36f, lx + bW, 36f + bH), bp)
+            val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            val banner = if (data.useBannerHeader) {
+                loadInstitutionLogoBitmap(context, universityProfile, useBanner = true)
+            } else {
+                null
+            }
+            if (banner != null) {
+                val bW = contentWidth.coerceAtMost(320f)
+                val bH = bW * (banner.height.toFloat() / banner.width.coerceAtLeast(1).toFloat())
+                val lx = (A4_WIDTH_PT - bW) / 2f
+                canvas.drawBitmap(banner, null, RectF(lx, 36f, lx + bW, 36f + bH), bp)
+                if (deptDisplay.isNotBlank()) {
                     val deptP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = p.inkPrimary
                         textSize = 11.2f
                         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                     }
                     drawStaticText(canvas, deptDisplay, deptP, marginX, 36f + bH + 8f, contentWidth, Layout.Alignment.ALIGN_CENTER)
-                    return 152f
-                } else {
-                    val cH = 66f
-                    val cW = cH * (logo.width.toFloat() / logo.height.coerceAtLeast(1).toFloat())
-                    canvas.drawBitmap(logo, null, RectF(marginX, 46f, marginX + cW, 46f + cH), bp)
-                    textX = marginX + cW + 14f
-                    textW = (contentWidth - cW - 14f).coerceAtLeast(120f)
                 }
+                return 152f
+            } else {
+                val crest = loadInstitutionLogoBitmap(context, universityProfile, useBanner = false)
+                val badgeW: Float
+                if (crest != null) {
+                    val cH = 66f
+                    val cW = cH * (crest.width.toFloat() / crest.height.coerceAtLeast(1).toFloat())
+                    canvas.drawBitmap(crest, null, RectF(marginX, 46f, marginX + cW, 46f + cH), bp)
+                    badgeW = cW
+                } else {
+                    val r = 31f
+                    drawVectorMonogramBadge(
+                        canvas = canvas,
+                        cx = marginX + r,
+                        cy = 48f + r,
+                        radius = r,
+                        shortCode = universityProfile.sanitizedShortCode(),
+                        p = p
+                    )
+                    badgeW = r * 2f
+                }
+                textX = marginX + badgeW + 14f
+                textW = (contentWidth - badgeW - 14f).coerceAtLeast(120f)
             }
         }
 
+        val uniTitle = universityProfile.name.trim().ifBlank { SuCatalog.UNIVERSITY_NAME }
+            .uppercase(Locale.ENGLISH)
+        val uniTagline = universityProfile.tagline.trim()
+
         val uniP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = p.accent
-            textSize = 17f
+            textSize = if (uniTitle.length > 28) 14.8f else 17f
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
         }
         val tagP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1255,9 +1521,15 @@ class CoverPageRenderer {
         }
 
         var ty = 44f
-        ty = drawStaticText(canvas, SuCatalog.UNIVERSITY_NAME.uppercase(Locale.ENGLISH), uniP, textX, ty, textW) + 2f
-        ty = drawStaticText(canvas, "\"${SuCatalog.UNIVERSITY_TAGLINE}\"", tagP, textX, ty, textW) + 5f
-        ty = drawStaticText(canvas, deptDisplay, deptP, textX, ty, textW) + 2f
+        ty = drawStaticText(canvas, uniTitle, uniP, textX, ty, textW) + 2f
+        if (uniTagline.isNotBlank()) {
+            ty = drawStaticText(canvas, "\"$uniTagline\"", tagP, textX, ty, textW) + 5f
+        } else {
+            ty += 4f
+        }
+        if (deptDisplay.isNotBlank()) {
+            ty = drawStaticText(canvas, deptDisplay, deptP, textX, ty, textW) + 2f
+        }
         if (facultyDisplay.isNotBlank()) {
             drawStaticText(canvas, facultyDisplay, facP, textX, ty, textW)
         }
@@ -1350,6 +1622,7 @@ class CoverPageRenderer {
         context: Context,
         canvas: Canvas,
         data: CoverPageData,
+        universityProfile: UniversityProfile,
         p: BrandPalette,
         deptDisplay: String,
         facultyDisplay: String,
@@ -1357,32 +1630,58 @@ class CoverPageRenderer {
         contentWidth: Float
     ): Float {
         var cy = 44f
+        var drewFullBanner = false
         if (data.showLogo) {
-            val logo = loadLogoBitmap(context, data.useBannerHeader)
-            if (logo != null) {
-                val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                    val cm = ColorMatrix().apply { setSaturation(0f) }
-                    colorFilter = ColorMatrixColorFilter(cm)
-                }
-                if (data.useBannerHeader) {
-                    val bW = contentWidth.coerceAtMost(340f)
-                    val bH = bW * (logo.height.toFloat() / logo.width.coerceAtLeast(1).toFloat())
-                    val left = (A4_WIDTH_PT - bW) / 2f
-                    canvas.drawBitmap(logo, null, RectF(left, cy, left + bW, cy + bH), bp)
-                    cy += bH + 8f
-                } else {
+            val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                val cm = ColorMatrix().apply { setSaturation(0f) }
+                colorFilter = ColorMatrixColorFilter(cm)
+            }
+            val banner = if (data.useBannerHeader) {
+                loadInstitutionLogoBitmap(context, universityProfile, useBanner = true)
+            } else {
+                null
+            }
+            if (banner != null) {
+                val bW = contentWidth.coerceAtMost(340f)
+                val bH = bW * (banner.height.toFloat() / banner.width.coerceAtLeast(1).toFloat())
+                val left = (A4_WIDTH_PT - bW) / 2f
+                canvas.drawBitmap(banner, null, RectF(left, cy, left + bW, cy + bH), bp)
+                cy += bH + 8f
+                drewFullBanner = true
+            } else {
+                val crest = loadInstitutionLogoBitmap(context, universityProfile, useBanner = false)
+                if (crest != null) {
                     val cH = 66f
-                    val cW = cH * (logo.width.toFloat() / logo.height.coerceAtLeast(1).toFloat())
+                    val cW = cH * (crest.width.toFloat() / crest.height.coerceAtLeast(1).toFloat())
                     val left = (A4_WIDTH_PT - cW) / 2f
-                    canvas.drawBitmap(logo, null, RectF(left, cy, left + cW, cy + cH), bp)
+                    canvas.drawBitmap(crest, null, RectF(left, cy, left + cW, cy + cH), bp)
                     cy += cH + 8f
+                } else {
+                    val r = 30f
+                    drawVectorMonogramBadge(
+                        canvas = canvas,
+                        cx = A4_WIDTH_PT / 2f,
+                        cy = cy + r,
+                        radius = r,
+                        shortCode = universityProfile.sanitizedShortCode(),
+                        p = p
+                    )
+                    cy += r * 2f + 10f
                 }
             }
         }
 
+        val uniTitle = universityProfile.name.trim().ifBlank { SuCatalog.UNIVERSITY_NAME }
+            .uppercase(Locale.ENGLISH)
+        val uniTagline = universityProfile.tagline.trim()
+
         val uniP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = p.inkPrimary
-            textSize = if (data.useBannerHeader && data.showLogo) 13.5f else 19f
+            textSize = when {
+                drewFullBanner -> 13.5f
+                uniTitle.length > 28 -> 16.8f
+                else -> 19f
+            }
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
             letterSpacing = 0.05f
         }
@@ -1397,11 +1696,17 @@ class CoverPageRenderer {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
 
-        if (!(data.useBannerHeader && data.showLogo)) {
-            cy = drawStaticText(canvas, SuCatalog.UNIVERSITY_NAME.uppercase(Locale.ENGLISH), uniP, marginX, cy, contentWidth, Layout.Alignment.ALIGN_CENTER) + 3f
+        if (!drewFullBanner) {
+            cy = drawStaticText(canvas, uniTitle, uniP, marginX, cy, contentWidth, Layout.Alignment.ALIGN_CENTER) + 3f
         }
-        cy = drawStaticText(canvas, "\"${SuCatalog.UNIVERSITY_TAGLINE}\"", tagP, marginX, cy, contentWidth, Layout.Alignment.ALIGN_CENTER) + 7f
-        cy = drawStaticText(canvas, deptDisplay, deptP, marginX, cy, contentWidth, Layout.Alignment.ALIGN_CENTER) + 2f
+        if (uniTagline.isNotBlank()) {
+            cy = drawStaticText(canvas, "\"$uniTagline\"", tagP, marginX, cy, contentWidth, Layout.Alignment.ALIGN_CENTER) + 7f
+        } else {
+            cy += 5f
+        }
+        if (deptDisplay.isNotBlank()) {
+            cy = drawStaticText(canvas, deptDisplay, deptP, marginX, cy, contentWidth, Layout.Alignment.ALIGN_CENTER) + 2f
+        }
         if (facultyDisplay.isNotBlank()) {
             val facP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = p.inkSecondary
@@ -1411,7 +1716,6 @@ class CoverPageRenderer {
             cy = drawStaticText(canvas, facultyDisplay, facP, marginX, cy, contentWidth, Layout.Alignment.ALIGN_CENTER) + 8f
         }
 
-        // Thick + thin editorial rule
         val thickP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.inkPrimary; strokeWidth = 1.6f }
         val thinP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.inkSecondary; strokeWidth = 0.5f }
         canvas.drawLine(marginX, cy + 2f, A4_WIDTH_PT - marginX, cy + 2f, thickP)
@@ -1658,6 +1962,7 @@ class CoverPageRenderer {
 
     private fun measureSubmissionBlockHeight(
         data: CoverPageData,
+        universityName: String,
         teacherDeptDisplay: String,
         studentDeptDisplay: String,
         contentWidth: Float
@@ -1675,7 +1980,7 @@ class CoverPageRenderer {
         if (!groupActive) {
             val colWidth = (contentWidth - 14f) / 2f
             val innerW = (colWidth - 24f).coerceAtLeast(80f)
-            val teacherLines = buildTeacherBodyLines(data, teacherDeptDisplay)
+            val teacherLines = buildTeacherBodyLines(data, universityName, teacherDeptDisplay)
             val student = data.primaryStudent
             val studentLines = buildSingleStudentLines(student, studentDeptDisplay)
 
@@ -1702,10 +2007,15 @@ class CoverPageRenderer {
             append(data.teacherName.trim().ifBlank { "Course Instructor Name" })
             append(" · ")
             append(data.teacherDesignation)
-            append("\n")
-            append(teacherDeptDisplay)
-            append(", ")
-            append(SuCatalog.UNIVERSITY_NAME)
+            if (teacherDeptDisplay.isNotBlank()) {
+                append("\n")
+                append(teacherDeptDisplay)
+                append(", ")
+                append(universityName)
+            } else {
+                append("\n")
+                append(universityName)
+            }
         }
         val teacherSummaryL = buildLayout(teacherSummary, dummyTextPaint, innerFullW, lineMult = 1.18f)
         val submittedToH = 29f + teacherSummaryL.height + 10f
@@ -1732,6 +2042,7 @@ class CoverPageRenderer {
     private fun drawSubmissionSection(
         canvas: Canvas,
         data: CoverPageData,
+        universityName: String,
         p: BrandPalette,
         teacherDeptDisplay: String,
         studentDeptDisplay: String,
@@ -1784,7 +2095,7 @@ class CoverPageRenderer {
                 innerW
             )
             val teacherBodyL = buildLayout(
-                buildTeacherBodyLines(data, teacherDeptDisplay),
+                buildTeacherBodyLines(data, universityName, teacherDeptDisplay),
                 bodyPaint,
                 innerW,
                 lineMult = 1.24f
@@ -1869,10 +2180,15 @@ class CoverPageRenderer {
                 append(data.teacherName.trim().ifBlank { "Course Instructor Name" })
                 append("  ·  ")
                 append(data.teacherDesignation)
-                append("\n")
-                append(teacherDeptDisplay)
-                append(", ")
-                append(SuCatalog.UNIVERSITY_NAME)
+                if (teacherDeptDisplay.isNotBlank()) {
+                    append("\n")
+                    append(teacherDeptDisplay)
+                    append(", ")
+                    append(universityName)
+                } else {
+                    append("\n")
+                    append(universityName)
+                }
             }
             val teacherL = buildLayout(teacherLine, bodyPaint, innerFullW, lineMult = 1.18f)
             val submittedToH = 29f + teacherL.height + 10f
@@ -2045,6 +2361,7 @@ class CoverPageRenderer {
     private fun drawCampusFooter(
         canvas: Canvas,
         campus: String,
+        universityProfile: UniversityProfile,
         p: BrandPalette,
         templateId: CoverTemplateId,
         x: Float,
@@ -2057,8 +2374,17 @@ class CoverPageRenderer {
         }
         canvas.drawLine(x, y, x + width, y, rulePaint)
 
-        val campusName = campus.ifBlank { SuCatalog.CAMPUSES.first() }
-        val exactAddress = SuCatalog.campusAddressFor(campusName)
+        val isOfficialSu = universityProfile.id == UniversityProfile.OFFICIAL_SU_ID
+        val campusName = if (isOfficialSu) {
+            campus.ifBlank { SuCatalog.CAMPUSES.first() }
+        } else {
+            campus.trim().ifBlank { universityProfile.name.trim().ifBlank { "Campus" } }
+        }
+        val exactAddress = if (isOfficialSu) {
+            SuCatalog.campusAddressFor(campusName)
+        } else {
+            universityProfile.address.trim()
+        }
 
         val campusPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = if (p.isMonochrome) p.inkPrimary else p.accent
@@ -2079,15 +2405,17 @@ class CoverPageRenderer {
             width,
             Layout.Alignment.ALIGN_CENTER
         )
-        drawStaticText(
-            canvas,
-            exactAddress,
-            addressPaint,
-            x,
-            nextY + 2f,
-            width,
-            Layout.Alignment.ALIGN_CENTER
-        )
+        if (exactAddress.isNotBlank()) {
+            drawStaticText(
+                canvas,
+                exactAddress,
+                addressPaint,
+                x,
+                nextY + 2f,
+                width,
+                Layout.Alignment.ALIGN_CENTER
+            )
+        }
     }
 
     private fun drawSoftShadowRoundRect(canvas: Canvas, rect: RectF, radius: Float) {
@@ -2137,21 +2465,29 @@ class CoverPageRenderer {
         }
     }
 
-    private fun buildTeacherBodyLines(data: CoverPageData, teacherDeptDisplay: String): String =
+    private fun buildTeacherBodyLines(
+        data: CoverPageData,
+        universityName: String,
+        teacherDeptDisplay: String
+    ): String =
         buildString {
             append(data.teacherDesignation.ifBlank { "Lecturer" })
+            if (teacherDeptDisplay.isNotBlank()) {
+                append("\n")
+                append(teacherDeptDisplay)
+            }
             append("\n")
-            append(teacherDeptDisplay)
-            append("\n")
-            append(SuCatalog.UNIVERSITY_NAME)
+            append(universityName)
         }
 
     private fun buildSingleStudentLines(student: StudentEntry, deptDisplay: String): String =
         buildString {
             append("ID: ")
             append(student.studentId.trim().ifBlank { "—" })
-            append("\n")
-            append(deptDisplay)
+            if (deptDisplay.isNotBlank()) {
+                append("\n")
+                append(deptDisplay)
+            }
             val batchSec = listOfNotNull(
                 student.batch.trim().takeIf { it.isNotBlank() }?.let { "Batch: $it" },
                 student.section.trim().takeIf { it.isNotBlank() }?.let { "Sec: $it" }
@@ -2247,7 +2583,31 @@ class CoverPageRenderer {
         return Color.rgb(r, g, b)
     }
 
-    private fun loadLogoBitmap(context: Context, useBanner: Boolean): Bitmap? = synchronized(assetLock) {
+    private fun blendColors(startColor: Int, endColor: Int, ratioToEnd: Float): Int {
+        val ratio = ratioToEnd.coerceIn(0f, 1f)
+        val inv = 1f - ratio
+        val r = (Color.red(startColor) * inv + Color.red(endColor) * ratio).toInt().coerceIn(0, 255)
+        val g = (Color.green(startColor) * inv + Color.green(endColor) * ratio).toInt().coerceIn(0, 255)
+        val b = (Color.blue(startColor) * inv + Color.blue(endColor) * ratio).toInt().coerceIn(0, 255)
+        return Color.rgb(r, g, b)
+    }
+
+    private fun withAlpha(color: Int, alpha: Int): Int =
+        Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
+
+    private fun loadInstitutionLogoBitmap(
+        context: Context,
+        universityProfile: UniversityProfile,
+        useBanner: Boolean
+    ): Bitmap? {
+        if (universityProfile.id == UniversityProfile.OFFICIAL_SU_ID) {
+            return loadSuDrawableLogoBitmap(context, useBanner)
+        }
+        val path = if (useBanner) universityProfile.bannerLogoPath else universityProfile.crestLogoPath
+        return loadFileBitmapCached(path, 1200, 1200)
+    }
+
+    private fun loadSuDrawableLogoBitmap(context: Context, useBanner: Boolean): Bitmap? = synchronized(assetLock) {
         val current = if (useBanner) cachedBanner else cachedCrest
         if (current != null && !current.isRecycled) return@synchronized current
         val resId = if (useBanner) R.drawable.su_banner_logo else R.drawable.su_logo
@@ -2257,19 +2617,36 @@ class CoverPageRenderer {
         }
     }
 
-    private fun loadCampusPhotoBitmap(context: Context, data: CoverPageData): Bitmap? {
+    private fun loadCampusPhotoBitmap(
+        context: Context,
+        data: CoverPageData,
+        universityProfile: UniversityProfile
+    ): Bitmap? {
+        val isOfficialSu = universityProfile.id == UniversityProfile.OFFICIAL_SU_ID
         val resolved = data.campusPhotoPreset.resolveForCampus(data.campus)
         return when (resolved) {
             CampusPhotoPreset.NONE -> null
-            CampusPhotoPreset.PERMANENT ->
+            CampusPhotoPreset.CUSTOM_GALLERY -> loadFileBitmapCached(data.campusPhotoPath, 1400, 1000)
+            CampusPhotoPreset.PERMANENT -> if (isOfficialSu) {
                 loadBundledCampusDrawable(context, R.drawable.su_campus_permanent)
-            CampusPhotoPreset.PANTHAPATH ->
+            } else {
+                loadFileBitmapCached(universityProfile.campusPhotoPath, 1400, 1000)
+            }
+            CampusPhotoPreset.PANTHAPATH -> if (isOfficialSu) {
                 loadBundledCampusDrawable(context, R.drawable.su_campus_panthapath)
-            CampusPhotoPreset.MOHAKHALI ->
+            } else {
+                loadFileBitmapCached(universityProfile.campusPhotoPath, 1400, 1000)
+            }
+            CampusPhotoPreset.MOHAKHALI -> if (isOfficialSu) {
                 loadBundledCampusDrawable(context, R.drawable.su_campus_mohakhali)
-            CampusPhotoPreset.CUSTOM_GALLERY -> loadCustomCampusFile(data.campusPhotoPath)
-            CampusPhotoPreset.AUTO_BY_CAMPUS ->
+            } else {
+                loadFileBitmapCached(universityProfile.campusPhotoPath, 1400, 1000)
+            }
+            CampusPhotoPreset.AUTO_BY_CAMPUS -> if (isOfficialSu) {
                 loadBundledCampusDrawable(context, R.drawable.su_campus_panthapath)
+            } else {
+                loadFileBitmapCached(universityProfile.campusPhotoPath, 1400, 1000)
+            }
         }
     }
 
@@ -2288,17 +2665,16 @@ class CoverPageRenderer {
             }
         }
 
-    private fun loadCustomCampusFile(customPath: String): Bitmap? = synchronized(assetLock) {
-        val trimmed = customPath.trim()
+    private fun loadFileBitmapCached(path: String?, reqW: Int, reqH: Int): Bitmap? = synchronized(assetLock) {
+        val trimmed = path?.trim().orEmpty()
         if (trimmed.isBlank()) return@synchronized null
-        if (trimmed == cachedCustomPhotoPath && cachedCustomPhotoBitmap?.isRecycled == false) {
-            return@synchronized cachedCustomPhotoBitmap
-        }
         val file = File(trimmed)
         if (!file.exists()) return@synchronized null
-        return@synchronized decodeSampledFile(file, 1400, 1000)?.also { decoded ->
-            cachedCustomPhotoPath = trimmed
-            cachedCustomPhotoBitmap = decoded
+        val key = "${file.absolutePath}@${file.lastModified()}@$reqW"
+        val cached = cachedFileBitmaps[key]
+        if (cached != null && !cached.isRecycled) return@synchronized cached
+        return@synchronized decodeSampledFile(file, reqW, reqH)?.also { decoded ->
+            cachedFileBitmaps[key] = decoded
         }
     }
 

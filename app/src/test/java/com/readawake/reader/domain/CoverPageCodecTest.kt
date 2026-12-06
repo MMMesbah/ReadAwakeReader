@@ -126,4 +126,45 @@ class CoverPageCodecTest {
             CampusPhotoPreset.NONE.resolveForCampus("Permanent Campus")
         )
     }
+
+    @Test
+    fun `multi-university filename builder prefixes sanitized short code`() {
+        val diuPdf = CoverPageCodec.buildExportFilename(
+            universityShortCode = "diu",
+            kind = "Cover",
+            courseCode = "CSE101",
+            studentId = "230101",
+            extension = "pdf"
+        )
+        assertEquals("DIU_Cover_CSE101_230101.pdf", diuPdf)
+
+        val nsuMerged = CoverPageCodec.buildExportFilename(
+            universityShortCode = " nsu/bd ",
+            kind = "Submission",
+            courseCode = "EEE 202",
+            studentId = "22-015",
+            extension = ".pdf"
+        )
+        assertEquals("NSU_BD_Submission_EEE_202_22-015.pdf", nsuMerged)
+
+        val fallbackShort = CoverPageCodec.buildExportFilename(
+            universityShortCode = "   ",
+            kind = "Cover",
+            courseCode = "BBA101",
+            studentId = "1001",
+            extension = "png"
+        )
+        assertEquals("SU_Cover_BBA101_1001.png", fallbackShort)
+    }
+
+    @Test
+    fun `departments json round trip handles normal list and invalid inputs`() {
+        val departments = listOf("CSE", "EEE", "BBA", "English")
+        val json = CoverPageCodec.encodeDepartmentsJson(departments)
+        assertEquals(departments, CoverPageCodec.decodeDepartmentsJson(json))
+
+        assertEquals(emptyList<String>(), CoverPageCodec.decodeDepartmentsJson(null))
+        assertEquals(emptyList<String>(), CoverPageCodec.decodeDepartmentsJson(""))
+        assertEquals(emptyList<String>(), CoverPageCodec.decodeDepartmentsJson("not-json"))
+    }
 }

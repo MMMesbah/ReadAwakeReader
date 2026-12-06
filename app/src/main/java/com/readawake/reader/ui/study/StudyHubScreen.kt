@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -36,14 +34,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AutoAwesomeMotion
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
@@ -54,7 +50,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -63,6 +58,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,28 +88,25 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.readawake.reader.R
 import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.HighlightColor
 import com.readawake.reader.domain.AppWindowSizeClass
-import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.domain.StudentProfile
 import com.readawake.reader.domain.StudyHubItem
 import com.readawake.reader.domain.StudyHubTypeFilter
 import com.readawake.reader.domain.SuCatalog
+import com.readawake.reader.domain.UniversityProfile
+import com.readawake.reader.ui.cover.UniversityMiniBadge
 import com.readawake.reader.ui.flashcards.FlashcardEditorDialog
 import com.readawake.reader.ui.theme.toBackgroundColor
 import com.readawake.reader.ui.theme.toSwatchColor
 import java.text.DateFormat
-import java.time.format.DateTimeFormatter
 import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -121,7 +114,7 @@ import kotlinx.coroutines.launch
 fun StudyHubScreen(
     viewModel: StudyHubViewModel,
     onOpenBookAtLocation: (bookId: Long, pageOrChapterIndex: Int) -> Unit,
-    onOpenCoverStudio: (coverId: Long?, duplicate: Boolean) -> Unit = { _, _ -> },
+    onOpenStudioTab: (() -> Unit)? = null,
     onNavigateBack: (() -> Unit)? = null,
     onOpenFlashcards: (() -> Unit)? = null,
     onOpenStatistics: (() -> Unit)? = null,
@@ -139,7 +132,6 @@ fun StudyHubScreen(
     var bookMenuExpanded by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<StudyHubItem?>(null) }
     var flashcardSourceItem by remember { mutableStateOf<StudyHubItem?>(null) }
-    var coverPendingDelete by remember { mutableStateOf<CoverPageData?>(null) }
     var showProfileDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var pendingExportFormat by remember { mutableStateOf(StudyExportFormat.MARKDOWN) }
@@ -320,7 +312,7 @@ fun StudyHubScreen(
                 }
             }
 
-            // 2. Academic Utilities — Flagship SU Cover Page Studio Card
+            // 2. Academic Utilities — Compact Quick-Launch to Studio Tab
             item(key = "header_academic_utilities") {
                 BentoSectionHeader(
                     title = "Academic Utilities",
@@ -331,12 +323,10 @@ fun StudyHubScreen(
 
             item(key = "su_cover_studio_card") {
                 Box(modifier = constrainedModifier) {
-                    FeaturedSuStudioCard(
-                        covers = uiState.coverHistory,
-                        onNewCover = { onOpenCoverStudio(null, false) },
-                        onEditCover = { cover -> onOpenCoverStudio(cover.id, false) },
-                        onDuplicateCover = { cover -> onOpenCoverStudio(cover.id, true) },
-                        onDeleteCover = { cover -> coverPendingDelete = cover }
+                    CompactCoverStudioQuickLaunchCard(
+                        activeUniversity = uiState.activeUniversity,
+                        savedCoversCount = uiState.coverHistory.size,
+                        onOpenStudio = onOpenStudioTab ?: {}
                     )
                 }
             }
@@ -565,34 +555,6 @@ fun StudyHubScreen(
                 }
             }
         }
-    }
-
-    val pendingDeleteCover = coverPendingDelete
-    if (pendingDeleteCover != null) {
-        val coverName = listOfNotNull(
-            pendingDeleteCover.courseCode.takeIf { it.isNotBlank() },
-            pendingDeleteCover.resolvedDocumentTypeTitle
-        ).joinToString(" · ")
-        AlertDialog(
-            onDismissRequest = { coverPendingDelete = null },
-            title = { Text("Delete Cover Page?") },
-            text = { Text("Remove \"$coverName\" from Cover Page History?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteCoverPage(pendingDeleteCover.id)
-                        coverPendingDelete = null
-                    }
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { coverPendingDelete = null }) {
-                    Text("Cancel")
-                }
-            }
-        )
     }
 
     if (showProfileDialog) {
@@ -876,7 +838,7 @@ private fun StudyHubHeroHeaderCard(
                     )
                     HeroStatPill(
                         icon = Icons.Outlined.Description,
-                        label = "$savedCoversCount SU covers"
+                        label = "$savedCoversCount covers"
                     )
                 }
             }
@@ -918,230 +880,58 @@ private fun HeroStatPill(
 }
 
 @Composable
-private fun FeaturedSuStudioCard(
-    covers: List<CoverPageData>,
-    onNewCover: () -> Unit,
-    onEditCover: (CoverPageData) -> Unit,
-    onDuplicateCover: (CoverPageData) -> Unit,
-    onDeleteCover: (CoverPageData) -> Unit
+private fun CompactCoverStudioQuickLaunchCard(
+    activeUniversity: UniversityProfile,
+    savedCoversCount: Int,
+    onOpenStudio: () -> Unit
 ) {
-    val dateFormatter = remember { DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH) }
-
-    Card(
+    Surface(
+        onClick = onOpenStudio,
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        tonalElevation = 1.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Box(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f),
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.22f)
+                            Color(activeUniversity.primaryColorArgb).copy(alpha = 0.09f),
+                            MaterialTheme.colorScheme.surface
                         )
                     )
                 )
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
+            UniversityMiniBadge(profile = activeUniversity, size = 44.dp)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Assignment Cover Studio",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${activeUniversity.name} · $savedCoversCount saved",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            FilledTonalButton(
+                onClick = onOpenStudio,
+                shape = RoundedCornerShape(50),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) {
-                        Surface(
-                            color = Color.White,
-                            shape = CircleShape,
-                            shadowElevation = 2.dp,
-                            modifier = Modifier.size(46.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(5.dp)) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.su_logo),
-                                    contentDescription = "Sonargaon University Logo",
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "SU Cover Page Studio",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "5 A4 Templates · Campus Photo · PDF Merge",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Button(
-                        onClick = onNewCover,
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Create Cover", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-
-                if (covers.isNotEmpty()) {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(covers.take(10), key = { it.id }) { cover ->
-                            val title = listOfNotNull(
-                                cover.courseCode.trim().takeIf { it.isNotBlank() },
-                                cover.resolvedDocumentTypeTitle
-                            ).joinToString(" · ")
-                            val topic = cover.topicTitle.trim().ifBlank { cover.courseTitle.trim() }
-                                .ifBlank { "${cover.departmentCode} · ${cover.semester}" }
-
-                            Surface(
-                                onClick = { onEditCover(cover) },
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.width(236.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(10.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(4.dp)
-                                            .height(64.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(Color(cover.effectiveAccentPreset.colorArgb))
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Text(
-                                                text = cover.templateId.label,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            Text(
-                                                text = cover.submissionDate.format(dateFormatter),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1
-                                            )
-                                        }
-                                        Text(
-                                            text = title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = topic,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Row(
-                                            horizontalArrangement = Arrangement.End,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            IconButton(
-                                                onClick = { onEditCover(cover) },
-                                                modifier = Modifier.size(28.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Edit,
-                                                    contentDescription = "Edit cover",
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { onDuplicateCover(cover) },
-                                                modifier = Modifier.size(28.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.ContentCopy,
-                                                    contentDescription = "Duplicate cover",
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { onDeleteCover(cover) },
-                                                modifier = Modifier.size(28.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.DeleteOutline,
-                                                    contentDescription = "Delete cover",
-                                                    tint = MaterialTheme.colorScheme.error,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "One-tap A4 cover pages for all 15 Sonargaon University departments · Auto-fills your Student Profile",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                        )
-                    }
-                }
+                Text("Open Studio", maxLines = 1)
             }
         }
     }

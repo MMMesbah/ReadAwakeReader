@@ -16,9 +16,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HighlightEntity::class,
         PdfAnnotationEntity::class,
         FlashcardEntity::class,
-        CoverPageEntity::class
+        CoverPageEntity::class,
+        UniversityProfileEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(BookConverters::class)
@@ -30,6 +31,7 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
     abstract fun pdfAnnotationDao(): PdfAnnotationDao
     abstract fun flashcardDao(): FlashcardDao
     abstract fun coverPageDao(): CoverPageDao
+    abstract fun universityProfileDao(): UniversityProfileDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -226,6 +228,35 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `university_profiles` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `shortCode` TEXT NOT NULL,
+                        `tagline` TEXT NOT NULL,
+                        `address` TEXT NOT NULL,
+                        `semesterSystem` TEXT NOT NULL,
+                        `primaryColorArgb` INTEGER NOT NULL,
+                        `secondaryColorArgb` INTEGER NOT NULL,
+                        `crestLogoPath` TEXT,
+                        `bannerLogoPath` TEXT,
+                        `campusPhotoPath` TEXT,
+                        `customDepartmentsJson` TEXT NOT NULL,
+                        `isOfficialPreset` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "ALTER TABLE `cover_pages` ADD COLUMN `universityProfileId` TEXT NOT NULL DEFAULT 'su_official'"
+                )
+            }
+        }
+
         @Volatile
         private var instance: ReadAwakeDatabase? = null
 
@@ -243,7 +274,8 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
                         MIGRATION_4_5,
                         MIGRATION_5_6,
                         MIGRATION_6_7,
-                        MIGRATION_7_8
+                        MIGRATION_7_8,
+                        MIGRATION_8_9
                     )
                     .build()
                     .also { instance = it }

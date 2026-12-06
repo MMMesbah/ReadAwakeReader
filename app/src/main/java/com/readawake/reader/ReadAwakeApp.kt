@@ -7,6 +7,7 @@ import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.CoverPageRepository
 import com.readawake.reader.data.repository.StudyRepository
+import com.readawake.reader.data.repository.UniversityProfileRepository
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 
 class AppContainer(application: Application) {
@@ -24,6 +25,10 @@ class AppContainer(application: Application) {
     )
     val coverPageRepository: CoverPageRepository = CoverPageRepository(
         coverPageDao = database.coverPageDao()
+    )
+    val universityProfileRepository: UniversityProfileRepository = UniversityProfileRepository(
+        context = application,
+        dao = database.universityProfileDao()
     )
     val preferencesRepository: UserPreferencesRepository = UserPreferencesRepository(application)
     val backupManager: BackupManager = BackupManager(

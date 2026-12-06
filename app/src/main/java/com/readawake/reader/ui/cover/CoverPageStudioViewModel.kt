@@ -17,13 +17,16 @@ import com.readawake.reader.data.cover.ExportedCoverResult
 import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.CoverPageRepository
+import com.readawake.reader.data.repository.UniversityProfileRepository
 import com.readawake.reader.domain.CampusPhotoPreset
 import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.CoverTemplateId
 import com.readawake.reader.domain.StudentEntry
 import com.readawake.reader.domain.StudentProfile
+import com.readawake.reader.domain.SuAccentPreset
 import com.readawake.reader.domain.SuCatalog
 import com.readawake.reader.domain.SuDocumentType
+import com.readawake.reader.domain.UniversityProfile
 import java.io.File
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -35,6 +38,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
@@ -51,6 +55,8 @@ sealed interface CoverStudioEvent {
 
 data class CoverStudioUiState(
     val coverData: CoverPageData = CoverPageData(),
+    val activeUniversity: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET,
+    val availableUniversities: List<UniversityProfile> = listOf(UniversityProfile.OFFICIAL_SU_PRESET),
     val savedProfile: StudentProfile = StudentProfile(),
     val previewBitmap: Bitmap? = null,
     val isBusy: Boolean = false,
@@ -64,10 +70,12 @@ data class CoverStudioUiState(
 class CoverPageStudioViewModel(
     private val application: Application,
     private val coverPageRepository: CoverPageRepository,
+    private val universityProfileRepository: UniversityProfileRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val bookRepository: BookRepository,
     private val initialCoverId: Long?,
-    private val duplicateMode: Boolean
+    private val duplicateMode: Boolean,
+    private val initialTemplateId: CoverTemplateId? = null
 ) : ViewModel() {
 
     private val renderer = CoverPageRenderer()
@@ -86,42 +94,62 @@ class CoverPageStudioViewModel(
         }
 
         viewModelScope.launch {
+            universityProfileRepository.observeAllProfiles().collect { profiles ->
+                val currentProfileId = coverDataFlow.value.universityProfileId
+                val active = profiles.firstOrNull { it.id == currentProfileId }
+                    ?: UniversityProfile.OFFICIAL_SU_PRESET
+                _uiState.update {
+                    it.copy(
+                        availableUniversities = profiles,
+                        activeUniversity = active
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
             val loaded = if (initialCoverId != null && initialCoverId > 0L) {
                 coverPageRepository.getById(initialCoverId)
             } else {
                 null
             }
-            val profile = preferencesRepository.studentProfileFlow.first()
+            val studentProfile = preferencesRepository.studentProfileFlow.first()
+            val activeUniId = loaded?.universityProfileId
+                ?: preferencesRepository.activeUniversityProfileIdFlow.first()
+            val uni = universityProfileRepository.getProfileById(activeUniId)
 
             val initial = when {
-                loaded != null && duplicateMode -> loaded.copy(
-                    id = 0L,
-                    createdAt = System.currentTimeMillis(),
-                    submissionDate = LocalDate.now()
-                )
-                loaded != null -> loaded
-                profile.hasIdentity() -> {
-                    val dept = profile.departmentCode.ifBlank { SuCatalog.DEFAULT_DEPARTMENT_CODE }
-                    CoverPageData(
-                        departmentCode = dept,
-                        teacherDepartment = dept,
-                        semester = SuCatalog.defaultSemesterFor(dept),
-                        campus = profile.campus.ifBlank { SuCatalog.CAMPUSES.first() },
-                        students = listOf(profile.toStudentEntry())
+                loaded != null && duplicateMode -> {
+                    val tpl = initialTemplateId ?: loaded.templateId
+                    loaded.copy(
+                        id = 0L,
+                        createdAt = System.currentTimeMillis(),
+                        submissionDate = LocalDate.now(),
+                        universityProfileId = uni.id,
+                        templateId = tpl
                     )
                 }
-                else -> CoverPageData()
+                loaded != null -> loaded.copy(universityProfileId = uni.id)
+                else -> buildInitialCoverForUniversity(
+                    uni = uni,
+                    studentProfile = studentProfile,
+                    templateOverride = initialTemplateId
+                )
             }
             updateCoverData { initial }
         }
 
         viewModelScope.launch {
             @Suppress("OPT_IN_USAGE")
-            coverDataFlow
+            combine(coverDataFlow, universityProfileRepository.observeAllProfiles()) { data, profiles ->
+                val active = profiles.firstOrNull { it.id == data.universityProfileId }
+                    ?: UniversityProfile.OFFICIAL_SU_PRESET
+                data to active
+            }
                 .debounce(70L)
-                .mapLatest { data ->
+                .mapLatest { (data, uni) ->
                     withContext(Dispatchers.Default) {
-                        renderer.renderPreviewBitmap(application, data)
+                        renderer.renderPreviewBitmap(application, data, uni)
                     }
                 }
                 .collect { bitmap ->
@@ -130,10 +158,63 @@ class CoverPageStudioViewModel(
         }
     }
 
+    private fun buildInitialCoverForUniversity(
+        uni: UniversityProfile,
+        studentProfile: StudentProfile,
+        templateOverride: CoverTemplateId?
+    ): CoverPageData {
+        val tpl = templateOverride ?: CoverTemplateId.HERITAGE_CREST
+        val studentList = if (studentProfile.hasIdentity()) {
+            listOf(studentProfile.toStudentEntry())
+        } else {
+            listOf(StudentEntry())
+        }
+        return if (uni.isOfficialPreset) {
+            val dept = studentProfile.departmentCode.ifBlank { SuCatalog.DEFAULT_DEPARTMENT_CODE }
+            CoverPageData(
+                universityProfileId = uni.id,
+                templateId = tpl,
+                useBannerHeader = tpl.defaultBannerHeader,
+                showWatermark = tpl.defaultWatermark,
+                showSignatureBlock = tpl.defaultSignatureBlock,
+                accentColorId = SuAccentPreset.SU_INDIGO.id,
+                departmentCode = dept,
+                teacherDepartment = dept,
+                semester = SuCatalog.defaultSemesterFor(dept),
+                campus = studentProfile.campus.ifBlank { SuCatalog.CAMPUSES.first() },
+                students = studentList
+            )
+        } else {
+            val defaultDept = uni.customDepartments.firstOrNull().orEmpty()
+            CoverPageData(
+                universityProfileId = uni.id,
+                templateId = tpl,
+                useBannerHeader = tpl.defaultBannerHeader && !uni.bannerLogoPath.isNullOrBlank(),
+                showWatermark = tpl.defaultWatermark,
+                showSignatureBlock = tpl.defaultSignatureBlock,
+                accentColorId = SuAccentPreset.PROFILE_BRAND_ID,
+                departmentCode = defaultDept,
+                teacherDepartment = defaultDept,
+                semester = uni.defaultSemester(),
+                campus = "",
+                students = studentList
+            )
+        }
+    }
+
     private inline fun updateCoverData(transform: (CoverPageData) -> CoverPageData) {
         val updated = transform(coverDataFlow.value)
         coverDataFlow.value = updated
-        _uiState.update { it.copy(coverData = updated) }
+        val matchedUni = _uiState.value.availableUniversities
+            .firstOrNull { it.id == updated.universityProfileId }
+            ?: _uiState.value.activeUniversity.takeIf { it.id == updated.universityProfileId }
+            ?: UniversityProfile.OFFICIAL_SU_PRESET
+        _uiState.update {
+            it.copy(
+                coverData = updated,
+                activeUniversity = matchedUni
+            )
+        }
     }
 
     fun setDocumentType(type: SuDocumentType) {
@@ -160,11 +241,18 @@ class CoverPageStudioViewModel(
 
     fun setDepartment(departmentCode: String) {
         updateCoverData { current ->
-            val validSemesters = SuCatalog.semesterOptionsFor(departmentCode)
+            val uni = _uiState.value.activeUniversity
+            val validSemesters = if (uni.isOfficialPreset) {
+                SuCatalog.semesterOptionsFor(departmentCode)
+            } else {
+                uni.semesterOptions()
+            }
             val nextSemester = if (current.semester in validSemesters) {
                 current.semester
-            } else {
+            } else if (uni.isOfficialPreset) {
                 SuCatalog.defaultSemesterFor(departmentCode)
+            } else {
+                uni.defaultSemester()
             }
             val nextTeacherDept = if (
                 current.teacherDepartment.isBlank() ||
@@ -179,6 +267,146 @@ class CoverPageStudioViewModel(
                 semester = nextSemester,
                 teacherDepartment = nextTeacherDept
             )
+        }
+    }
+
+    fun setDepartmentCode(departmentCode: String) {
+        updateCoverData { current ->
+            val nextTeacherDept = if (
+                current.teacherDepartment.isBlank() ||
+                current.teacherDepartment == current.departmentCode
+            ) {
+                departmentCode
+            } else {
+                current.teacherDepartment
+            }
+            current.copy(
+                departmentCode = departmentCode,
+                teacherDepartment = nextTeacherDept
+            )
+        }
+    }
+
+    fun switchUniversityProfile(profileId: String) {
+        viewModelScope.launch {
+            val targetUni = universityProfileRepository.getProfileById(profileId)
+            preferencesRepository.setActiveUniversityProfileId(targetUni.id)
+            updateCoverData { current ->
+                if (targetUni.isOfficialPreset) {
+                    val dept = if (SuCatalog.findDepartment(current.departmentCode) != null) {
+                        current.departmentCode
+                    } else {
+                        _uiState.value.savedProfile.departmentCode.ifBlank { SuCatalog.DEFAULT_DEPARTMENT_CODE }
+                    }
+                    val validSems = SuCatalog.semesterOptionsFor(dept)
+                    val nextSem = if (current.semester in validSems) {
+                        current.semester
+                    } else {
+                        SuCatalog.defaultSemesterFor(dept)
+                    }
+                    val nextCampus = if (current.campus in SuCatalog.CAMPUSES) {
+                        current.campus
+                    } else {
+                        _uiState.value.savedProfile.campus.ifBlank { SuCatalog.CAMPUSES.first() }
+                    }
+                    val nextAccent = if (current.accentColorId == SuAccentPreset.PROFILE_BRAND_ID) {
+                        SuAccentPreset.SU_INDIGO.id
+                    } else {
+                        current.accentColorId
+                    }
+                    current.copy(
+                        universityProfileId = targetUni.id,
+                        accentColorId = nextAccent,
+                        departmentCode = dept,
+                        teacherDepartment = current.teacherDepartment.ifBlank { dept },
+                        semester = nextSem,
+                        campus = nextCampus
+                    )
+                } else {
+                    val validSems = targetUni.semesterOptions()
+                    val nextSem = if (current.semester in validSems) {
+                        current.semester
+                    } else {
+                        targetUni.defaultSemester()
+                    }
+                    val nextDept = if (targetUni.customDepartments.isNotEmpty() &&
+                        current.departmentCode !in targetUni.customDepartments &&
+                        (current.universityProfileId == UniversityProfile.OFFICIAL_SU_ID || current.departmentCode.isBlank())
+                    ) {
+                        targetUni.customDepartments.first()
+                    } else {
+                        current.departmentCode
+                    }
+                    val nextCampus = if (current.campus in SuCatalog.CAMPUSES) "" else current.campus
+                    current.copy(
+                        universityProfileId = targetUni.id,
+                        accentColorId = SuAccentPreset.PROFILE_BRAND_ID,
+                        departmentCode = nextDept,
+                        semester = nextSem,
+                        campus = nextCampus
+                    )
+                }
+            }
+            _events.tryEmit(CoverStudioEvent.Message("Switched to ${targetUni.name}"))
+        }
+    }
+
+    fun saveUniversityProfile(submission: UniversityProfileEditorSubmission) {
+        viewModelScope.launch {
+            val saved = universityProfileRepository.saveProfileWithAssets(
+                existingId = submission.existingId,
+                createdAt = submission.createdAt,
+                name = submission.name,
+                shortCode = submission.shortCode,
+                tagline = submission.tagline,
+                address = submission.address,
+                semesterSystem = submission.semesterSystem,
+                primaryColorArgb = submission.primaryColorArgb,
+                secondaryColorArgb = submission.secondaryColorArgb,
+                customDepartments = submission.customDepartments,
+                existingCrestPath = submission.existingCrestPath,
+                existingBannerPath = submission.existingBannerPath,
+                existingCampusPhotoPath = submission.existingCampusPhotoPath,
+                newCrestUri = submission.newCrestUri,
+                newBannerUri = submission.newBannerUri,
+                newCampusPhotoUri = submission.newCampusPhotoUri,
+                clearCrest = submission.clearCrest,
+                clearBanner = submission.clearBanner,
+                clearCampusPhoto = submission.clearCampusPhoto
+            )
+            preferencesRepository.setActiveUniversityProfileId(saved.id)
+            updateCoverData { current ->
+                current.copy(
+                    universityProfileId = saved.id,
+                    accentColorId = SuAccentPreset.PROFILE_BRAND_ID,
+                    semester = if (current.semester in saved.semesterOptions()) {
+                        current.semester
+                    } else {
+                        saved.defaultSemester()
+                    },
+                    departmentCode = if (saved.customDepartments.isNotEmpty() &&
+                        (current.universityProfileId == UniversityProfile.OFFICIAL_SU_ID || current.departmentCode.isBlank())
+                    ) {
+                        saved.customDepartments.first()
+                    } else {
+                        current.departmentCode
+                    },
+                    campus = if (current.campus in SuCatalog.CAMPUSES) "" else current.campus
+                )
+            }
+            _events.tryEmit(CoverStudioEvent.Message("Saved ${saved.name} (${saved.sanitizedShortCode()})"))
+        }
+    }
+
+    fun deleteUniversityProfile(profileId: String) {
+        if (profileId == UniversityProfile.OFFICIAL_SU_ID) return
+        viewModelScope.launch {
+            universityProfileRepository.deleteProfile(profileId)
+            if (coverDataFlow.value.universityProfileId == profileId) {
+                preferencesRepository.setActiveUniversityProfileId(UniversityProfile.OFFICIAL_SU_ID)
+                switchUniversityProfile(UniversityProfile.OFFICIAL_SU_ID)
+            }
+            _events.tryEmit(CoverStudioEvent.Message("University profile removed."))
         }
     }
 
@@ -264,22 +492,27 @@ class CoverPageStudioViewModel(
             _events.tryEmit(CoverStudioEvent.Message("No saved student profile yet."))
             return
         }
+        val activeUni = _uiState.value.activeUniversity
         val dept = profile.departmentCode.ifBlank { SuCatalog.DEFAULT_DEPARTMENT_CODE }
         updateCoverData { current ->
             val list = current.students.ifEmpty { listOf(StudentEntry()) }.toMutableList()
             list[0] = profile.toStudentEntry()
-            val validSemesters = SuCatalog.semesterOptionsFor(dept)
-            val nextSemester = if (current.semester in validSemesters) {
-                current.semester
+            if (activeUni.isOfficialPreset) {
+                val validSemesters = SuCatalog.semesterOptionsFor(dept)
+                val nextSemester = if (current.semester in validSemesters) {
+                    current.semester
+                } else {
+                    SuCatalog.defaultSemesterFor(dept)
+                }
+                current.copy(
+                    departmentCode = dept,
+                    semester = nextSemester,
+                    campus = profile.campus.ifBlank { current.campus },
+                    students = list
+                )
             } else {
-                SuCatalog.defaultSemesterFor(dept)
+                current.copy(students = list)
             }
-            current.copy(
-                departmentCode = dept,
-                semester = nextSemester,
-                campus = profile.campus.ifBlank { current.campus },
-                students = list
-            )
         }
         _events.tryEmit(CoverStudioEvent.Message("Student profile applied."))
     }
@@ -444,7 +677,8 @@ class CoverPageStudioViewModel(
             try {
                 persistCoverInternal()
                 val snapshot = _uiState.value.coverData
-                val result = CoverPageExporter.exportCoverPdf(application, renderer, snapshot)
+                val uni = _uiState.value.activeUniversity
+                val result = CoverPageExporter.exportCoverPdf(application, renderer, snapshot, uni)
                 result.fold(
                     onSuccess = { exported ->
                         _uiState.update { it.copy(lastGeneratedPdf = exported) }
@@ -474,7 +708,8 @@ class CoverPageStudioViewModel(
             try {
                 persistCoverInternal()
                 val snapshot = _uiState.value.coverData
-                val result = CoverPageExporter.exportCoverPng(application, renderer, snapshot)
+                val uni = _uiState.value.activeUniversity
+                val result = CoverPageExporter.exportCoverPng(application, renderer, snapshot, uni)
                 result.fold(
                     onSuccess = { exported ->
                         _events.tryEmit(
@@ -507,6 +742,7 @@ class CoverPageStudioViewModel(
             try {
                 persistCoverInternal()
                 val snapshot = _uiState.value.coverData
+                val uni = _uiState.value.activeUniversity
                 val result = CoverPagePdfMerger.mergeCoverWithExistingPdf(
                     context = application,
                     renderer = renderer,
@@ -516,7 +752,8 @@ class CoverPageStudioViewModel(
                         _uiState.update {
                             it.copy(mergeProgressCurrent = current, mergeProgressTotal = total)
                         }
-                    }
+                    },
+                    universityProfile = uni
                 )
                 result.fold(
                     onSuccess = { exported ->
@@ -553,10 +790,11 @@ class CoverPageStudioViewModel(
             _uiState.update { it.copy(isBusy = true) }
             try {
                 val snapshot = _uiState.value.coverData
+                val uni = _uiState.value.activeUniversity
                 val res = if (asPdf) {
-                    CoverPageExporter.prepareSharePdfUri(application, renderer, snapshot)
+                    CoverPageExporter.prepareSharePdfUri(application, renderer, snapshot, uni)
                 } else {
-                    CoverPageExporter.prepareSharePngUri(application, renderer, snapshot)
+                    CoverPageExporter.prepareSharePngUri(application, renderer, snapshot, uni)
                 }
                 res.fold(
                     onSuccess = { (uri, fileName) ->
@@ -594,7 +832,8 @@ class CoverPageStudioViewModel(
         CoverPagePrintHelper.printCoverPage(
             context = activityContext,
             renderer = renderer,
-            data = _uiState.value.coverData
+            data = _uiState.value.coverData,
+            universityProfile = _uiState.value.activeUniversity
         ).onFailure { err ->
             _events.tryEmit(
                 CoverStudioEvent.Message("Print failed: ${err.localizedMessage ?: "Unknown error"}")
@@ -643,20 +882,24 @@ class CoverPageStudioViewModel(
     class Factory(
         private val application: Application,
         private val coverPageRepository: CoverPageRepository,
+        private val universityProfileRepository: UniversityProfileRepository,
         private val preferencesRepository: UserPreferencesRepository,
         private val bookRepository: BookRepository,
         private val initialCoverId: Long?,
-        private val duplicateMode: Boolean
+        private val duplicateMode: Boolean,
+        private val initialTemplateId: CoverTemplateId? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return CoverPageStudioViewModel(
                 application = application,
                 coverPageRepository = coverPageRepository,
+                universityProfileRepository = universityProfileRepository,
                 preferencesRepository = preferencesRepository,
                 bookRepository = bookRepository,
                 initialCoverId = initialCoverId,
-                duplicateMode = duplicateMode
+                duplicateMode = duplicateMode,
+                initialTemplateId = initialTemplateId
             ) as T
         }
     }

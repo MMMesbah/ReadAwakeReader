@@ -118,6 +118,7 @@ import com.readawake.reader.domain.CoverTemplateId
 import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.domain.SuAccentPreset
 import com.readawake.reader.domain.SuCatalog
+import com.readawake.reader.domain.UniversityProfile
 import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
@@ -151,6 +152,16 @@ fun CoverPageStudioScreen(
     var departmentPickerTarget by remember { mutableStateOf(DepartmentPickerTarget.NONE) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showShareMenu by remember { mutableStateOf(false) }
+    var showUniversityPicker by remember { mutableStateOf(false) }
+    var showUniversityEditor by remember { mutableStateOf(false) }
+    var editingUniversity by remember { mutableStateOf<UniversityProfile?>(null) }
+
+    val activeUniversity = uiState.activeUniversity
+    val accentSubtitle = if (data.accentColorId == SuAccentPreset.PROFILE_BRAND_ID && !activeUniversity.isOfficialPreset) {
+        "${activeUniversity.sanitizedShortCode()} Brand"
+    } else {
+        data.effectiveAccentPreset.label
+    }
 
     val mergePdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -214,13 +225,13 @@ fun CoverPageStudioScreen(
                 title = {
                     Column {
                         Text(
-                            text = "SU Cover Page Studio",
+                            text = "Cover Page Studio",
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${data.templateId.label} · ${data.effectiveAccentPreset.label}",
+                            text = "${activeUniversity.sanitizedShortCode()} · ${data.templateId.label} · $accentSubtitle",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -301,6 +312,21 @@ fun CoverPageStudioScreen(
                 }
             }
 
+            // Active University Switcher Pill at the top of CoverPageStudioScreen
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = layoutSpec.horizontalPaddingDp.dp,
+                        vertical = 6.dp
+                    )
+            ) {
+                ActiveUniversitySwitcherPill(
+                    activeProfile = activeUniversity,
+                    onClick = { showUniversityPicker = true }
+                )
+            }
+
             if (!isSplitPane) {
                 // Compact Phone Mode: Segmented Edit Form / Live Preview Switcher
                 Box(
@@ -332,6 +358,7 @@ fun CoverPageStudioScreen(
                 if (compactTabIndex == 0) {
                     StudioFormColumn(
                         data = data,
+                        activeProfile = activeUniversity,
                         savedProfile = uiState.savedProfile,
                         isUltraCompact = layoutSpec.isUltraCompactPhone,
                         horizontalPaddingDp = layoutSpec.horizontalPaddingDp,
@@ -377,6 +404,7 @@ fun CoverPageStudioScreen(
                         )
                         DesignCustomizationCard(
                             data = data,
+                            activeProfile = activeUniversity,
                             onSelectTemplate = viewModel::selectTemplate,
                             onSelectAccent = viewModel::selectAccentColor,
                             onToggleBanner = viewModel::setUseBannerHeader,
@@ -407,6 +435,7 @@ fun CoverPageStudioScreen(
                     val formWeight = if (layoutSpec.windowSizeClass == AppWindowSizeClass.EXPANDED) 1.08f else 1f
                     StudioFormColumn(
                         data = data,
+                        activeProfile = activeUniversity,
                         savedProfile = uiState.savedProfile,
                         isUltraCompact = false,
                         horizontalPaddingDp = layoutSpec.horizontalPaddingDp,
@@ -445,6 +474,7 @@ fun CoverPageStudioScreen(
                     ) {
                         DesignCustomizationCard(
                             data = data,
+                            activeProfile = activeUniversity,
                             onSelectTemplate = viewModel::selectTemplate,
                             onSelectAccent = viewModel::selectAccentColor,
                             onToggleBanner = viewModel::setUseBannerHeader,
@@ -472,6 +502,42 @@ fun CoverPageStudioScreen(
                 }
             }
         }
+    }
+
+    if (showUniversityPicker) {
+        UniversityProfilePickerSheet(
+            profiles = uiState.availableUniversities,
+            activeProfileId = activeUniversity.id,
+            onSelectProfile = { chosen ->
+                viewModel.switchUniversityProfile(chosen.id)
+                showUniversityPicker = false
+            },
+            onAddProfile = {
+                showUniversityPicker = false
+                editingUniversity = null
+                showUniversityEditor = true
+            },
+            onEditProfile = { profile ->
+                showUniversityPicker = false
+                editingUniversity = profile
+                showUniversityEditor = true
+            },
+            onDeleteProfile = { profile ->
+                viewModel.deleteUniversityProfile(profile.id)
+            },
+            onDismiss = { showUniversityPicker = false }
+        )
+    }
+
+    if (showUniversityEditor) {
+        UniversityProfileEditorDialog(
+            initialProfile = editingUniversity,
+            onDismiss = { showUniversityEditor = false },
+            onSave = { submission ->
+                viewModel.saveUniversityProfile(submission)
+                showUniversityEditor = false
+            }
+        )
     }
 
     if (departmentPickerTarget != DepartmentPickerTarget.NONE) {
@@ -535,6 +601,7 @@ fun CoverPageStudioScreen(
 @Composable
 private fun StudioFormColumn(
     data: CoverPageData,
+    activeProfile: UniversityProfile,
     savedProfile: com.readawake.reader.domain.StudentProfile,
     isUltraCompact: Boolean,
     horizontalPaddingDp: Int,
@@ -565,6 +632,7 @@ private fun StudioFormColumn(
             item(key = "compact_design_bar") {
                 DesignCustomizationCard(
                     data = data,
+                    activeProfile = activeProfile,
                     onSelectTemplate = viewModel::selectTemplate,
                     onSelectAccent = viewModel::selectAccentColor,
                     onToggleBanner = viewModel::setUseBannerHeader,
@@ -581,7 +649,11 @@ private fun StudioFormColumn(
         }
 
         item(key = "section_doc_course") {
-            val deptCode = SuCatalog.findDepartment(data.departmentCode)?.code ?: data.departmentCode
+            val deptCode = if (activeProfile.isOfficialPreset) {
+                SuCatalog.findDepartment(data.departmentCode)?.code ?: data.departmentCode
+            } else {
+                data.departmentCode.ifBlank { activeProfile.sanitizedShortCode() }
+            }
             ExpandableStudioSectionCard(
                 stepNumber = "1",
                 title = "Document & Course",
@@ -591,11 +663,13 @@ private fun StudioFormColumn(
             ) {
                 DocumentCourseSectionContent(
                     data = data,
+                    activeProfile = activeProfile,
                     isUltraCompact = isUltraCompact,
                     onSelectDocType = viewModel::setDocumentType,
                     onCustomDocTypeChange = viewModel::setCustomDocumentType,
                     onAssignmentNoChange = viewModel::setAssignmentNo,
                     onOpenDepartmentPicker = onOpenDeptPicker,
+                    onDepartmentCodeChange = viewModel::setDepartmentCode,
                     onSemesterChange = viewModel::setSemester,
                     onCourseCodeChange = viewModel::setCourseCode,
                     onCourseTitleChange = viewModel::setCourseTitle,
@@ -615,6 +689,7 @@ private fun StudioFormColumn(
             ) {
                 SubmittedToSectionContent(
                     data = data,
+                    activeProfile = activeProfile,
                     onTeacherNameChange = viewModel::setTeacherName,
                     onTeacherDesignationChange = viewModel::setTeacherDesignation,
                     onTeacherDepartmentChange = viewModel::setTeacherDepartment,
@@ -631,7 +706,9 @@ private fun StudioFormColumn(
                 listOfNotNull(
                     primary.studentName.takeIf { it.isNotBlank() },
                     primary.studentId.takeIf { it.isNotBlank() }
-                ).joinToString(" · ").ifBlank { data.campus }
+                ).joinToString(" · ").ifBlank {
+                    data.campus.ifBlank { activeProfile.name }
+                }
             }
             ExpandableStudioSectionCard(
                 stepNumber = "3",
@@ -642,6 +719,7 @@ private fun StudioFormColumn(
             ) {
                 SubmittedBySectionContent(
                     data = data,
+                    activeProfile = activeProfile,
                     savedProfile = savedProfile,
                     isUltraCompact = isUltraCompact,
                     onCampusChange = viewModel::setCampus,
@@ -714,6 +792,7 @@ private fun LiveA4PaperPreviewCard(
 @Composable
 private fun DesignCustomizationCard(
     data: CoverPageData,
+    activeProfile: UniversityProfile,
     onSelectTemplate: (CoverTemplateId) -> Unit,
     onSelectAccent: (String) -> Unit,
     onToggleBanner: (Boolean) -> Unit,
@@ -726,6 +805,28 @@ private fun DesignCustomizationCard(
     modifier: Modifier = Modifier,
     onOpenPreviewClick: (() -> Unit)? = null
 ) {
+    val activeAccentArgb = if (!activeProfile.isOfficialPreset && data.accentColorId == SuAccentPreset.PROFILE_BRAND_ID) {
+        activeProfile.primaryColorArgb
+    } else {
+        data.effectiveAccentPreset.colorArgb
+    }
+    val accentOptions = remember(activeProfile.id, activeProfile.primaryColorArgb) {
+        buildList {
+            if (!activeProfile.isOfficialPreset) {
+                add(
+                    Triple(
+                        SuAccentPreset.PROFILE_BRAND_ID,
+                        "${activeProfile.sanitizedShortCode()} Brand",
+                        activeProfile.primaryColorArgb
+                    )
+                )
+            }
+            SuAccentPreset.entries.forEach { preset ->
+                add(Triple(preset.id, preset.label, preset.colorArgb))
+            }
+        }
+    }
+
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -772,25 +873,25 @@ private fun DesignCustomizationCard(
                 CoverTemplateId.entries.forEach { tpl ->
                     TemplateThumbnailCard(
                         templateId = tpl,
-                        accentColor = Color(data.effectiveAccentPreset.colorArgb),
+                        accentColor = Color(activeAccentArgb),
                         selected = data.templateId == tpl,
                         onClick = { onSelectTemplate(tpl) }
                     )
                 }
             }
 
-            // Accent Presets
+            // Accent Presets (includes Institution Brand color for custom universities)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                SuAccentPreset.entries.forEach { preset ->
-                    val selected = data.accentColorId == preset.id
+                accentOptions.forEach { (id, label, colorArgb) ->
+                    val selected = data.accentColorId == id
                     val isMinimal = data.templateId == CoverTemplateId.MINIMAL_EXECUTIVE
                     Surface(
-                        onClick = { onSelectAccent(preset.id) },
+                        onClick = { onSelectAccent(id) },
                         enabled = !isMinimal,
                         shape = RoundedCornerShape(12.dp),
                         color = if (selected && !isMinimal) {
@@ -801,7 +902,7 @@ private fun DesignCustomizationCard(
                         modifier = Modifier.border(
                             width = if (selected && !isMinimal) 1.5.dp else 1.dp,
                             color = if (selected && !isMinimal) {
-                                Color(preset.colorArgb)
+                                Color(colorArgb)
                             } else {
                                 Color.Transparent
                             },
@@ -817,7 +918,7 @@ private fun DesignCustomizationCard(
                                 modifier = Modifier
                                     .size(18.dp)
                                     .clip(CircleShape)
-                                    .background(Color(preset.colorArgb))
+                                    .background(Color(colorArgb))
                             ) {
                                 if (selected) {
                                     Icon(
@@ -830,7 +931,7 @@ private fun DesignCustomizationCard(
                             }
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = preset.label,
+                                text = label,
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -840,9 +941,10 @@ private fun DesignCustomizationCard(
                 }
             }
 
-            // Visual Campus Hero Photo Picker Row
+            // Visual Campus Hero Photo Picker Row (adapts dynamically to SU vs Custom University)
             CampusPhotoPresetSelectorSection(
                 selectedPreset = data.campusPhotoPreset,
+                activeProfile = activeProfile,
                 campus = data.campus,
                 customPhotoPath = data.campusPhotoPath,
                 isCampusHeroTemplate = data.templateId == CoverTemplateId.CAMPUS_HERO,
@@ -880,7 +982,7 @@ private fun DesignCustomizationCard(
                 FilterChip(
                     selected = data.showCampusFooter,
                     onClick = { onToggleCampusFooter(!data.showCampusFooter) },
-                    label = { Text("Show Campus Footer", maxLines = 1) }
+                    label = { Text("Show Address Footer", maxLines = 1) }
                 )
             }
         }
@@ -890,6 +992,7 @@ private fun DesignCustomizationCard(
 @Composable
 private fun CampusPhotoPresetSelectorSection(
     selectedPreset: CampusPhotoPreset,
+    activeProfile: UniversityProfile,
     campus: String,
     customPhotoPath: String,
     isCampusHeroTemplate: Boolean,
@@ -897,13 +1000,17 @@ private fun CampusPhotoPresetSelectorSection(
     onPickCustomPhoto: () -> Unit,
     onSwitchToCampusHero: () -> Unit
 ) {
+    val isOfficialSu = activeProfile.isOfficialPreset
     val matchedPreset = remember(campus) {
         CampusPhotoPreset.AUTO_BY_CAMPUS.resolveForCampus(campus)
     }
     val permanentThumb by rememberSampledDrawableThumbnail(R.drawable.su_campus_permanent)
     val panthapathThumb by rememberSampledDrawableThumbnail(R.drawable.su_campus_panthapath)
     val mohakhaliThumb by rememberSampledDrawableThumbnail(R.drawable.su_campus_mohakhali)
+    val uniProfileThumb by rememberSampledFileThumbnail(activeProfile.campusPhotoPath.orEmpty())
     val customThumb by rememberSampledFileThumbnail(customPhotoPath)
+    val gradStart = Color(activeProfile.primaryColorArgb)
+    val gradEnd = Color(activeProfile.secondaryColorArgb)
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -946,69 +1053,103 @@ private fun CampusPhotoPresetSelectorSection(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
         ) {
-            // 1. Auto by Campus
-            CampusPhotoPresetCard(
-                label = "Auto",
-                subLabel = matchedPreset.label,
-                selected = selectedPreset == CampusPhotoPreset.AUTO_BY_CAMPUS,
-                onClick = { onSelectPreset(CampusPhotoPreset.AUTO_BY_CAMPUS) }
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF302080), Color(0xFF5A2485), Color(0xFF902080))
-                            )
-                        )
+            if (isOfficialSu) {
+                // 1. Auto by Campus
+                CampusPhotoPresetCard(
+                    label = "Auto",
+                    subLabel = matchedPreset.label,
+                    selected = selectedPreset == CampusPhotoPreset.AUTO_BY_CAMPUS,
+                    onClick = { onSelectPreset(CampusPhotoPreset.AUTO_BY_CAMPUS) }
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
-                        contentDescription = "Auto by campus",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF302080), Color(0xFF5A2485), Color(0xFF902080))
+                                )
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = "Auto by campus",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
+                // 2. Permanent Campus
+                CampusPhotoPresetCard(
+                    label = "Permanent",
+                    selected = selectedPreset == CampusPhotoPreset.PERMANENT,
+                    onClick = { onSelectPreset(CampusPhotoPreset.PERMANENT) }
+                ) {
+                    CampusThumbnailImage(
+                        bitmap = permanentThumb,
+                        contentDescription = "Permanent Campus"
                     )
+                }
+
+                // 3. Panthapath Campus
+                CampusPhotoPresetCard(
+                    label = "Panthapath",
+                    selected = selectedPreset == CampusPhotoPreset.PANTHAPATH,
+                    onClick = { onSelectPreset(CampusPhotoPreset.PANTHAPATH) }
+                ) {
+                    CampusThumbnailImage(
+                        bitmap = panthapathThumb,
+                        contentDescription = "Panthapath Campus"
+                    )
+                }
+
+                // 4. Mohakhali Campus
+                CampusPhotoPresetCard(
+                    label = "Mohakhali",
+                    selected = selectedPreset == CampusPhotoPreset.MOHAKHALI,
+                    onClick = { onSelectPreset(CampusPhotoPreset.MOHAKHALI) }
+                ) {
+                    CampusThumbnailImage(
+                        bitmap = mohakhaliThumb,
+                        contentDescription = "Mohakhali Campus"
+                    )
+                }
+            } else {
+                // 1. Custom University Profile Photo (maps cleanly to AUTO_BY_CAMPUS)
+                val isProfileSelected = selectedPreset != CampusPhotoPreset.CUSTOM_GALLERY &&
+                    selectedPreset != CampusPhotoPreset.NONE
+                CampusPhotoPresetCard(
+                    label = "University Photo",
+                    selected = isProfileSelected,
+                    onClick = { onSelectPreset(CampusPhotoPreset.AUTO_BY_CAMPUS) }
+                ) {
+                    val bmp = uniProfileThumb
+                    if (bmp != null && !bmp.isRecycled) {
+                        CampusThumbnailImage(
+                            bitmap = bmp,
+                            contentDescription = "${activeProfile.name} Campus Photo"
+                        )
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Brush.linearGradient(listOf(gradStart, gradEnd)))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = "University profile default",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 }
             }
 
-            // 2. Permanent Campus
-            CampusPhotoPresetCard(
-                label = "Permanent",
-                selected = selectedPreset == CampusPhotoPreset.PERMANENT,
-                onClick = { onSelectPreset(CampusPhotoPreset.PERMANENT) }
-            ) {
-                CampusThumbnailImage(
-                    bitmap = permanentThumb,
-                    contentDescription = "Permanent Campus"
-                )
-            }
-
-            // 3. Panthapath Campus
-            CampusPhotoPresetCard(
-                label = "Panthapath",
-                selected = selectedPreset == CampusPhotoPreset.PANTHAPATH,
-                onClick = { onSelectPreset(CampusPhotoPreset.PANTHAPATH) }
-            ) {
-                CampusThumbnailImage(
-                    bitmap = panthapathThumb,
-                    contentDescription = "Panthapath Campus"
-                )
-            }
-
-            // 4. Mohakhali Campus
-            CampusPhotoPresetCard(
-                label = "Mohakhali",
-                selected = selectedPreset == CampusPhotoPreset.MOHAKHALI,
-                onClick = { onSelectPreset(CampusPhotoPreset.MOHAKHALI) }
-            ) {
-                CampusThumbnailImage(
-                    bitmap = mohakhaliThumb,
-                    contentDescription = "Mohakhali Campus"
-                )
-            }
-
-            // 5. Upload Custom Photo
+            // Upload Photo (cover-specific override)
             CampusPhotoPresetCard(
                 label = "Upload Photo",
                 selected = selectedPreset == CampusPhotoPreset.CUSTOM_GALLERY,
@@ -1065,7 +1206,7 @@ private fun CampusPhotoPresetSelectorSection(
                 }
             }
 
-            // 6. No Photo (SU Gradient Swatch)
+            // No Photo (Brand Gradient Swatch)
             CampusPhotoPresetCard(
                 label = "No Photo",
                 selected = selectedPreset == CampusPhotoPreset.NONE,
@@ -1074,15 +1215,15 @@ private fun CampusPhotoPresetSelectorSection(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawRect(
                         brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF302080),
-                                Color(0xFF5A2485),
-                                Color(0xFF902080)
-                            )
+                            colors = if (isOfficialSu) {
+                                listOf(Color(0xFF302080), Color(0xFF5A2485), Color(0xFF902080))
+                            } else {
+                                listOf(gradStart, gradEnd)
+                            }
                         )
                     )
                     drawLine(
-                        color = Color(SuCatalog.BRAND_ORANGE_ARGB).copy(alpha = 0.72f),
+                        color = if (isOfficialSu) Color(SuCatalog.BRAND_ORANGE_ARGB).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.55f),
                         start = Offset(size.width * 0.65f, 0f),
                         end = Offset(size.width * 0.44f, size.height),
                         strokeWidth = 2.5f

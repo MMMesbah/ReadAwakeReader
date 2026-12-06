@@ -40,6 +40,8 @@ enum class SuAccentPreset(
     PRINT_BLACK("print_black", "Print Black", 0xFF1A1A1AL);
 
     companion object {
+        const val PROFILE_BRAND_ID = "profile_brand"
+
         fun fromId(id: String?): SuAccentPreset =
             entries.firstOrNull { it.id == id } ?: SU_INDIGO
     }

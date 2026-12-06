@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.readawake.reader.domain.CoverPageCodec
 import com.readawake.reader.domain.CoverPageData
+import com.readawake.reader.domain.UniversityProfile
 import java.io.File
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
@@ -29,11 +30,13 @@ object CoverPageExporter {
     suspend fun exportCoverPdf(
         context: Context,
         renderer: CoverPageRenderer,
-        data: CoverPageData
+        data: CoverPageData,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET
     ): Result<ExportedCoverResult> = withContext(Dispatchers.IO) {
         runCatching {
-            val fileName = CoverPageCodec.buildExportFileName(
-                prefix = "SU_Cover",
+            val fileName = CoverPageCodec.buildExportFilename(
+                universityShortCode = universityProfile.sanitizedShortCode(),
+                kind = "Cover",
                 courseCode = data.courseCode,
                 studentId = data.primaryStudent.studentId,
                 extension = "pdf"
@@ -41,7 +44,7 @@ object CoverPageExporter {
             val cacheFile = tempExportFile(context, fileName)
             val document = PdfDocument()
             try {
-                renderer.drawPageOnPdfDocument(context, document, data)
+                renderer.drawPageOnPdfDocument(context, document, data, universityProfile)
                 cacheFile.outputStream().use { document.writeTo(it) }
             } finally {
                 document.close()
@@ -71,17 +74,19 @@ object CoverPageExporter {
     suspend fun exportCoverPng(
         context: Context,
         renderer: CoverPageRenderer,
-        data: CoverPageData
+        data: CoverPageData,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET
     ): Result<ExportedCoverResult> = withContext(Dispatchers.IO) {
         runCatching {
-            val fileName = CoverPageCodec.buildExportFileName(
-                prefix = "SU_Cover",
+            val fileName = CoverPageCodec.buildExportFilename(
+                universityShortCode = universityProfile.sanitizedShortCode(),
+                kind = "Cover",
                 courseCode = data.courseCode,
                 studentId = data.primaryStudent.studentId,
                 extension = "png"
             )
             val cacheFile = tempExportFile(context, fileName)
-            val bitmap = renderer.renderHighResPngBitmap(context, data)
+            val bitmap = renderer.renderHighResPngBitmap(context, data, universityProfile)
             try {
                 cacheFile.outputStream().use { out ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
@@ -115,11 +120,13 @@ object CoverPageExporter {
     suspend fun prepareSharePdfUri(
         context: Context,
         renderer: CoverPageRenderer,
-        data: CoverPageData
+        data: CoverPageData,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET
     ): Result<Pair<Uri, String>> = withContext(Dispatchers.IO) {
         runCatching {
-            val fileName = CoverPageCodec.buildExportFileName(
-                prefix = "SU_Cover",
+            val fileName = CoverPageCodec.buildExportFilename(
+                universityShortCode = universityProfile.sanitizedShortCode(),
+                kind = "Cover",
                 courseCode = data.courseCode,
                 studentId = data.primaryStudent.studentId,
                 extension = "pdf"
@@ -127,7 +134,7 @@ object CoverPageExporter {
             val cacheFile = tempExportFile(context, fileName)
             val document = PdfDocument()
             try {
-                renderer.drawPageOnPdfDocument(context, document, data)
+                renderer.drawPageOnPdfDocument(context, document, data, universityProfile)
                 cacheFile.outputStream().use { document.writeTo(it) }
             } finally {
                 document.close()
@@ -139,17 +146,19 @@ object CoverPageExporter {
     suspend fun prepareSharePngUri(
         context: Context,
         renderer: CoverPageRenderer,
-        data: CoverPageData
+        data: CoverPageData,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET
     ): Result<Pair<Uri, String>> = withContext(Dispatchers.IO) {
         runCatching {
-            val fileName = CoverPageCodec.buildExportFileName(
-                prefix = "SU_Cover",
+            val fileName = CoverPageCodec.buildExportFilename(
+                universityShortCode = universityProfile.sanitizedShortCode(),
+                kind = "Cover",
                 courseCode = data.courseCode,
                 studentId = data.primaryStudent.studentId,
                 extension = "png"
             )
             val cacheFile = tempExportFile(context, fileName)
-            val bitmap = renderer.renderHighResPngBitmap(context, data)
+            val bitmap = renderer.renderHighResPngBitmap(context, data, universityProfile)
             try {
                 cacheFile.outputStream().use { out ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)

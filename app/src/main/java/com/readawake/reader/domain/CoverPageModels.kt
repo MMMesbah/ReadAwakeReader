@@ -100,7 +100,8 @@ data class CoverPageData(
     val campusPhotoPreset: CampusPhotoPreset = CampusPhotoPreset.AUTO_BY_CAMPUS,
     val campusPhotoPath: String = "",
     val showWatermark: Boolean = true,
-    val showSignatureBlock: Boolean = false
+    val showSignatureBlock: Boolean = false,
+    val universityProfileId: String = UniversityProfile.OFFICIAL_SU_ID
 ) {
     val resolvedDocumentTypeTitle: String
         get() {

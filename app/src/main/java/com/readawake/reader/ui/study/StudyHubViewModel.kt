@@ -13,6 +13,7 @@ import com.readawake.reader.data.preferences.UserPreferencesRepository
 import com.readawake.reader.data.repository.BookRepository
 import com.readawake.reader.data.repository.CoverPageRepository
 import com.readawake.reader.data.repository.StudyRepository
+import com.readawake.reader.data.repository.UniversityProfileRepository
 import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.ReadingStatisticsCalculator
 import com.readawake.reader.domain.StudentProfile
@@ -21,6 +22,7 @@ import com.readawake.reader.domain.StudyHubFilterEngine
 import com.readawake.reader.domain.StudyHubItem
 import com.readawake.reader.domain.StudyHubTypeFilter
 import com.readawake.reader.domain.StudySortOrder
+import com.readawake.reader.domain.UniversityProfile
 import java.text.DateFormat
 import java.time.LocalDate
 import java.util.Date
@@ -58,6 +60,7 @@ data class StudyHubUiState(
     val availableBooks: List<BookEntity> = emptyList(),
     val availableDecks: List<String> = emptyList(),
     val coverHistory: List<CoverPageData> = emptyList(),
+    val activeUniversity: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET,
     val studentProfile: StudentProfile = StudentProfile(),
     val dueFlashcardsCount: Int = 0,
     val totalFlashcardsCount: Int = 0,
@@ -78,6 +81,7 @@ class StudyHubViewModel(
     bookRepository: BookRepository,
     private val studyRepository: StudyRepository,
     private val coverPageRepository: CoverPageRepository,
+    universityProfileRepository: UniversityProfileRepository,
     private val preferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
@@ -179,20 +183,41 @@ class StudyHubViewModel(
         )
     }
 
-    val uiState: StateFlow<StudyHubUiState> = combine(
-        baseStateFlow,
+    private data class StudioProfileBundle(
+        val covers: List<CoverPageData>,
+        val studentProfile: StudentProfile,
+        val activeUniversity: UniversityProfile
+    )
+
+    private val studioBundleFlow = combine(
         coverPageRepository.observeHistory(),
         preferencesRepository.studentProfileFlow,
+        universityProfileRepository.observeAllProfiles(),
+        preferencesRepository.activeUniversityProfileIdFlow
+    ) { covers, profile, universities, activeUniId ->
+        val activeUni = universities.firstOrNull { it.id == activeUniId }
+            ?: UniversityProfile.OFFICIAL_SU_PRESET
+        StudioProfileBundle(
+            covers = covers,
+            studentProfile = profile,
+            activeUniversity = activeUni
+        )
+    }
+
+    val uiState: StateFlow<StudyHubUiState> = combine(
+        baseStateFlow,
+        studioBundleFlow,
         studyRepository.observeAllSessions(),
         preferencesRepository.settingsFlow
-    ) { baseState, covers, profile, sessions, settings ->
+    ) { baseState, bundle, sessions, settings ->
         val statsSummary = ReadingStatisticsCalculator.calculate(
             sessions = sessions,
             books = baseState.availableBooks
         )
         baseState.copy(
-            coverHistory = covers,
-            studentProfile = profile,
+            coverHistory = bundle.covers,
+            activeUniversity = bundle.activeUniversity,
+            studentProfile = bundle.studentProfile,
             todayReadingMinutes = (statsSummary.todaySeconds / 60L).toInt(),
             dailyGoalMinutes = settings.dailyGoalMinutes,
             currentStreakDays = statsSummary.currentStreakDays
@@ -365,6 +390,7 @@ class StudyHubViewModel(
         private val bookRepository: BookRepository,
         private val studyRepository: StudyRepository,
         private val coverPageRepository: CoverPageRepository,
+        private val universityProfileRepository: UniversityProfileRepository,
         private val preferencesRepository: UserPreferencesRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
@@ -373,6 +399,7 @@ class StudyHubViewModel(
                 bookRepository = bookRepository,
                 studyRepository = studyRepository,
                 coverPageRepository = coverPageRepository,
+                universityProfileRepository = universityProfileRepository,
                 preferencesRepository = preferencesRepository
             ) as T
         }

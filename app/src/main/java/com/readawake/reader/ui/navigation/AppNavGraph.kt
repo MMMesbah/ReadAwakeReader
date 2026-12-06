@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.AutoAwesomeMosaic
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Style
@@ -56,11 +58,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.readawake.reader.AppContainer
 import com.readawake.reader.domain.AdaptiveLayoutSpec
+import com.readawake.reader.domain.CoverTemplateId
 import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.ui.bookshelf.BookshelfScreen
 import com.readawake.reader.ui.bookshelf.BookshelfViewModel
 import com.readawake.reader.ui.cover.CoverPageStudioScreen
 import com.readawake.reader.ui.cover.CoverPageStudioViewModel
+import com.readawake.reader.ui.cover.StudioHomeScreen
+import com.readawake.reader.ui.cover.StudioHomeViewModel
 import com.readawake.reader.ui.flashcards.FlashcardRevisionScreen
 import com.readawake.reader.ui.flashcards.FlashcardsScreen
 import com.readawake.reader.ui.flashcards.FlashcardsViewModel
@@ -78,16 +83,22 @@ object Routes {
     const val SETTINGS = "settings"
     const val STATISTICS = "statistics"
     const val STUDY_HUB = "study_hub"
+    const val STUDIO = "studio"
     const val FLASHCARDS = "flashcards"
     const val FLASHCARD_REVIEW = "flashcards/review?deck={deck}&dueOnly={dueOnly}"
     const val READER = "reader/{bookId}?page={page}"
-    const val COVER_PAGE_STUDIO = "cover_page_studio?coverId={coverId}&duplicate={duplicate}"
+    const val COVER_PAGE_STUDIO = "cover_page_studio?coverId={coverId}&duplicate={duplicate}&template={template}"
 
     fun readerRoute(bookId: Long, page: Int = -1): String = "reader/$bookId?page=$page"
 
-    fun coverPageStudioRoute(coverId: Long? = null, duplicate: Boolean = false): String {
+    fun coverPageStudioRoute(
+        coverId: Long? = null,
+        duplicate: Boolean = false,
+        templateName: String? = null
+    ): String {
         val safeId = coverId ?: -1L
-        return "cover_page_studio?coverId=$safeId&duplicate=$duplicate"
+        val tpl = templateName.orEmpty()
+        return "cover_page_studio?coverId=$safeId&duplicate=$duplicate&template=$tpl"
     }
 
     fun flashcardReviewRoute(deckName: String?, dueOnly: Boolean): String {
@@ -113,13 +124,19 @@ private enum class TopLevelTab(
     ),
     STUDY_HUB(
         route = Routes.STUDY_HUB,
-        label = "Study Hub",
+        label = "Study",
         selectedIcon = Icons.Filled.Bookmarks,
         unselectedIcon = Icons.Outlined.Bookmarks
     ),
+    STUDIO(
+        route = Routes.STUDIO,
+        label = "Studio",
+        selectedIcon = Icons.Filled.AutoAwesomeMosaic,
+        unselectedIcon = Icons.Outlined.AutoAwesomeMosaic
+    ),
     FLASHCARDS(
         route = Routes.FLASHCARDS,
-        label = "Flashcards",
+        label = "Cards",
         selectedIcon = Icons.Filled.Style,
         unselectedIcon = Icons.Outlined.Style
     ),
@@ -263,6 +280,8 @@ fun AppNavGraph(
                                         label = {
                                             Text(
                                                 text = tab.label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                softWrap = false,
                                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -333,6 +352,7 @@ private fun AppNavHost(
                     bookRepository = container.bookRepository,
                     studyRepository = container.studyRepository,
                     coverPageRepository = container.coverPageRepository,
+                    universityProfileRepository = container.universityProfileRepository,
                     preferencesRepository = container.preferencesRepository
                 )
             )
@@ -341,14 +361,43 @@ private fun AppNavHost(
                 onOpenBookAtLocation = { bookId, page ->
                     navController.navigate(Routes.readerRoute(bookId, page))
                 },
-                onOpenCoverStudio = { coverId, duplicate ->
-                    navController.navigate(Routes.coverPageStudioRoute(coverId, duplicate))
+                onOpenStudioTab = {
+                    onNavigateToTab(Routes.STUDIO)
                 },
                 onOpenFlashcards = {
                     onNavigateToTab(Routes.FLASHCARDS)
                 },
                 onOpenStatistics = {
                     onNavigateToTab(Routes.STATISTICS)
+                },
+                onOpenSettings = {
+                    navController.navigate(Routes.SETTINGS)
+                }
+            )
+        }
+
+        composable(Routes.STUDIO) {
+            val vm: StudioHomeViewModel = viewModel(
+                factory = StudioHomeViewModel.Factory(
+                    universityProfileRepository = container.universityProfileRepository,
+                    coverPageRepository = container.coverPageRepository,
+                    preferencesRepository = container.preferencesRepository
+                )
+            )
+            StudioHomeScreen(
+                viewModel = vm,
+                onCreateCover = { tpl ->
+                    navController.navigate(
+                        Routes.coverPageStudioRoute(templateName = tpl?.name)
+                    )
+                },
+                onEditCover = { coverId ->
+                    navController.navigate(Routes.coverPageStudioRoute(coverId = coverId))
+                },
+                onDuplicateCover = { coverId ->
+                    navController.navigate(
+                        Routes.coverPageStudioRoute(coverId = coverId, duplicate = true)
+                    )
                 },
                 onOpenSettings = {
                     navController.navigate(Routes.SETTINGS)
@@ -366,21 +415,30 @@ private fun AppNavHost(
                 navArgument("duplicate") {
                     type = NavType.BoolType
                     defaultValue = false
+                },
+                navArgument("template") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             )
         ) { backStackEntry ->
             val rawCoverId = backStackEntry.arguments?.getLong("coverId") ?: -1L
             val initialCoverId = rawCoverId.takeIf { it > 0L }
             val duplicate = backStackEntry.arguments?.getBoolean("duplicate") ?: false
+            val templateRaw = backStackEntry.arguments?.getString("template")
+            val initialTemplate = CoverTemplateId.entries.firstOrNull { it.name == templateRaw }
             val vm: CoverPageStudioViewModel = viewModel(
-                key = "cover_studio_${rawCoverId}_$duplicate",
+                key = "cover_studio_${rawCoverId}_${duplicate}_${templateRaw.orEmpty()}",
                 factory = CoverPageStudioViewModel.Factory(
                     application = application,
                     coverPageRepository = container.coverPageRepository,
+                    universityProfileRepository = container.universityProfileRepository,
                     preferencesRepository = container.preferencesRepository,
                     bookRepository = container.bookRepository,
                     initialCoverId = initialCoverId,
-                    duplicateMode = duplicate
+                    duplicateMode = duplicate,
+                    initialTemplateId = initialTemplate
                 )
             )
             CoverPageStudioScreen(

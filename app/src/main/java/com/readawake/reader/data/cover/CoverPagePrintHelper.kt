@@ -14,6 +14,7 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import com.readawake.reader.domain.CoverPageCodec
 import com.readawake.reader.domain.CoverPageData
+import com.readawake.reader.domain.UniversityProfile
 import java.io.FileOutputStream
 
 object CoverPagePrintHelper {
@@ -21,15 +22,17 @@ object CoverPagePrintHelper {
     fun printCoverPage(
         context: Context,
         renderer: CoverPageRenderer,
-        data: CoverPageData
+        data: CoverPageData,
+        universityProfile: UniversityProfile = UniversityProfile.OFFICIAL_SU_PRESET
     ): Result<Unit> = runCatching {
         val activity = context.findActivity()
             ?: error("Unable to locate active screen for printing.")
         val printManager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager
             ?: error("Android Print Service is unavailable on this device.")
 
-        val docName = CoverPageCodec.buildExportFileName(
-            prefix = "SU_Cover",
+        val docName = CoverPageCodec.buildExportFilename(
+            universityShortCode = universityProfile.sanitizedShortCode(),
+            kind = "Cover",
             courseCode = data.courseCode,
             studentId = data.primaryStudent.studentId,
             extension = "pdf"
@@ -71,7 +74,7 @@ object CoverPagePrintHelper {
                 }
                 val pdf = PdfDocument()
                 try {
-                    renderer.drawPageOnPdfDocument(activity.applicationContext, pdf, data)
+                    renderer.drawPageOnPdfDocument(activity.applicationContext, pdf, data, universityProfile)
                     if (cancellationSignal?.isCanceled == true) {
                         callback.onWriteCancelled()
                         return

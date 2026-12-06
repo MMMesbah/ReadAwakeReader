@@ -1,5 +1,6 @@
 package com.readawake.reader.domain
 
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -78,6 +79,44 @@ object CoverPageCodec {
 
     fun decodeCampusPhotoPreset(raw: String?): CampusPhotoPreset =
         CampusPhotoPreset.fromName(raw)
+
+    fun encodeDepartmentsJson(departments: List<String>): String {
+        val array = JSONArray()
+        departments.map { it.trim() }.filter { it.isNotBlank() }.distinct().forEach {
+            array.put(it)
+        }
+        return array.toString()
+    }
+
+    fun decodeDepartmentsJson(json: String?): List<String> {
+        if (json.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(json)
+            buildList(array.length()) {
+                for (i in 0 until array.length()) {
+                    val value = array.optString(i, "").trim()
+                    if (value.isNotBlank()) add(value)
+                }
+            }
+        }.getOrElse { emptyList() }
+    }
+
+    fun buildExportFilename(
+        universityShortCode: String = "SU",
+        kind: String = "Cover",
+        courseCode: String,
+        studentId: String,
+        extension: String
+    ): String {
+        val safeShort = sanitizeSegment(universityShortCode).uppercase(Locale.ENGLISH).ifBlank { "SU" }
+        val safeKind = sanitizeSegment(kind).ifBlank { "Cover" }
+        return buildExportFileName(
+            prefix = "${safeShort}_${safeKind}",
+            courseCode = courseCode,
+            studentId = studentId,
+            extension = extension
+        )
+    }
 
     fun buildExportFileName(
         prefix: String,

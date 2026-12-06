@@ -13,6 +13,7 @@ import com.readawake.reader.domain.CoverPageCodec
 import com.readawake.reader.domain.PdfFitMode
 import com.readawake.reader.domain.PdfScrollMode
 import com.readawake.reader.domain.StudentProfile
+import com.readawake.reader.domain.UniversityProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -59,6 +60,9 @@ class UserPreferencesRepository(private val context: Context) {
 
         // SU Cover Page Studio student profile
         val SU_STUDENT_PROFILE_JSON = stringPreferencesKey("su_student_profile_json")
+
+        // Multi-University Cover Studio active university profile
+        val ACTIVE_UNIVERSITY_PROFILE_ID = stringPreferencesKey("active_university_profile_id")
     }
 
     val settingsFlow: Flow<ReaderSettings> = context.readerDataStore.data.map { prefs ->
@@ -223,6 +227,19 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun saveStudentProfile(profile: StudentProfile) {
         context.readerDataStore.edit { prefs ->
             prefs[Keys.SU_STUDENT_PROFILE_JSON] = CoverPageCodec.encodeStudentProfileJson(profile)
+        }
+    }
+
+    val activeUniversityProfileIdFlow: Flow<String> = context.readerDataStore.data.map { prefs ->
+        prefs[Keys.ACTIVE_UNIVERSITY_PROFILE_ID]
+            ?.takeIf { it.isNotBlank() }
+            ?: UniversityProfile.OFFICIAL_SU_ID
+    }
+
+    suspend fun setActiveUniversityProfileId(profileId: String) {
+        context.readerDataStore.edit { prefs ->
+            prefs[Keys.ACTIVE_UNIVERSITY_PROFILE_ID] =
+                profileId.trim().ifBlank { UniversityProfile.OFFICIAL_SU_ID }
         }
     }
 }

@@ -8,6 +8,7 @@ import com.readawake.reader.domain.CoverPageCodec
 import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.CoverTemplateId
 import com.readawake.reader.domain.SuDocumentType
+import com.readawake.reader.domain.UniversityProfile
 import java.time.LocalDate
 
 @Entity(
@@ -41,7 +42,8 @@ data class CoverPageEntity(
     val campusPhotoPath: String = "",
     val showWatermark: Boolean = false,
     val showSignatureBlock: Boolean = false,
-    val campusPhotoPreset: String = CampusPhotoPreset.AUTO_BY_CAMPUS.name
+    val campusPhotoPreset: String = CampusPhotoPreset.AUTO_BY_CAMPUS.name,
+    val universityProfileId: String = UniversityProfile.OFFICIAL_SU_ID
 ) {
     fun toDomain(): CoverPageData = CoverPageData(
         id = id,
@@ -71,7 +73,8 @@ data class CoverPageEntity(
         campusPhotoPreset = CoverPageCodec.decodeCampusPhotoPreset(campusPhotoPreset),
         campusPhotoPath = campusPhotoPath,
         showWatermark = showWatermark,
-        showSignatureBlock = showSignatureBlock
+        showSignatureBlock = showSignatureBlock,
+        universityProfileId = universityProfileId.ifBlank { UniversityProfile.OFFICIAL_SU_ID }
     )
 
     companion object {
@@ -103,7 +106,8 @@ data class CoverPageEntity(
                 campusPhotoPath = data.campusPhotoPath,
                 showWatermark = data.showWatermark,
                 showSignatureBlock = data.showSignatureBlock,
-                campusPhotoPreset = CoverPageCodec.encodeCampusPhotoPreset(data.campusPhotoPreset)
+                campusPhotoPreset = CoverPageCodec.encodeCampusPhotoPreset(data.campusPhotoPreset),
+                universityProfileId = data.universityProfileId.ifBlank { UniversityProfile.OFFICIAL_SU_ID }
             )
     }
 }
