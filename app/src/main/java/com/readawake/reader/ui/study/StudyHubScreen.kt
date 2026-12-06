@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -28,11 +30,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AutoAwesomeMotion
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
@@ -40,12 +46,15 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,13 +77,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.readawake.reader.R
 import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.HighlightColor
+import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.domain.StudyHubItem
 import com.readawake.reader.domain.StudyHubTypeFilter
@@ -82,13 +95,16 @@ import com.readawake.reader.ui.flashcards.FlashcardEditorDialog
 import com.readawake.reader.ui.theme.toBackgroundColor
 import com.readawake.reader.ui.theme.toSwatchColor
 import java.text.DateFormat
+import java.time.format.DateTimeFormatter
 import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudyHubScreen(
     viewModel: StudyHubViewModel,
     onOpenBookAtLocation: (bookId: Long, pageOrChapterIndex: Int) -> Unit,
+    onOpenCoverStudio: (coverId: Long?, duplicate: Boolean) -> Unit = { _, _ -> },
     onNavigateBack: (() -> Unit)? = null,
     onOpenFlashcards: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null
@@ -103,6 +119,7 @@ fun StudyHubScreen(
     var bookMenuExpanded by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<StudyHubItem?>(null) }
     var flashcardSourceItem by remember { mutableStateOf<StudyHubItem?>(null) }
+    var coverPendingDelete by remember { mutableStateOf<CoverPageData?>(null) }
     var showExportDialog by remember { mutableStateOf(false) }
     var pendingExportFormat by remember { mutableStateOf(StudyExportFormat.MARKDOWN) }
     var pendingExportScope by remember { mutableStateOf(StudyExportScope.CURRENT_VIEW) }
@@ -380,53 +397,74 @@ fun StudyHubScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            if (uiState.items.isEmpty()) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp)
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.AutoAwesomeMotion,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                            modifier = Modifier.size(56.dp)
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = if (uiState.totalCount == 0) {
-                                "Your Study Hub is empty"
-                            } else {
-                                "No matching highlights or bookmarks"
-                            },
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = if (uiState.totalCount == 0) {
-                                "Bookmark pages or long-press paragraphs in EPUB/TXT books to highlight and take study notes."
-                            } else {
-                                "Try clearing your search or changing filters."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    start = horizontalPad,
+                    end = horizontalPad,
+                    top = 8.dp,
+                    bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                item(key = "su_cover_studio_card") {
+                    Box(modifier = constrainedModifier) {
+                        SuCoverStudioCard(
+                            covers = uiState.coverHistory,
+                            onNewCover = { onOpenCoverStudio(null, false) },
+                            onEditCover = { cover -> onOpenCoverStudio(cover.id, false) },
+                            onDuplicateCover = { cover -> onOpenCoverStudio(cover.id, true) },
+                            onDeleteCover = { cover -> coverPendingDelete = cover }
                         )
                     }
                 }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(
-                        start = horizontalPad,
-                        end = horizontalPad,
-                        top = 8.dp,
-                        bottom = 24.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxSize()
-                ) {
+
+                if (uiState.items.isEmpty()) {
+                    item(key = "study_hub_empty_state") {
+                        Card(
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                            modifier = constrainedModifier.padding(top = 6.dp)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AutoAwesomeMotion,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(52.dp)
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = if (uiState.totalCount == 0) {
+                                        "No Highlights or Bookmarks Yet"
+                                    } else {
+                                        "No matching highlights or bookmarks"
+                                    },
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = if (uiState.totalCount == 0) {
+                                        "Bookmark pages or long-press paragraphs in EPUB/TXT books to highlight and take study notes."
+                                    } else {
+                                        "Try clearing your search or changing filters."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                } else {
                     items(uiState.items, key = { it.key }) { item ->
                         Box(modifier = constrainedModifier) {
                             StudyHubItemCard(
@@ -445,6 +483,34 @@ fun StudyHubScreen(
                 }
             }
         }
+    }
+
+    val pendingDeleteCover = coverPendingDelete
+    if (pendingDeleteCover != null) {
+        val coverName = listOfNotNull(
+            pendingDeleteCover.courseCode.takeIf { it.isNotBlank() },
+            pendingDeleteCover.resolvedDocumentTypeTitle
+        ).joinToString(" · ")
+        AlertDialog(
+            onDismissRequest = { coverPendingDelete = null },
+            title = { Text("Delete Cover Page?") },
+            text = { Text("Remove \"$coverName\" from Cover Page History?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteCoverPage(pendingDeleteCover.id)
+                        coverPendingDelete = null
+                    }
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { coverPendingDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     val pendingEdit = editingItem
@@ -888,4 +954,193 @@ private fun shareStudyItem(context: Context, item: StudyHubItem) {
         putExtra(Intent.EXTRA_TEXT, text)
     }
     context.startActivity(Intent.createChooser(intent, "Share Study Note"))
+}
+
+@Composable
+private fun SuCoverStudioCard(
+    covers: List<CoverPageData>,
+    onNewCover: () -> Unit,
+    onEditCover: (CoverPageData) -> Unit,
+    onDuplicateCover: (CoverPageData) -> Unit,
+    onDeleteCover: (CoverPageData) -> Unit
+) {
+    var historyExpanded by remember { mutableStateOf(covers.size in 1..2) }
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH) }
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    color = Color.White,
+                    shape = CircleShape,
+                    shadowElevation = 1.dp,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(5.dp)) {
+                        Image(
+                            painter = painterResource(id = R.drawable.su_logo),
+                            contentDescription = "Sonargaon University Logo",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "SU Cover Page Studio",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Sonargaon University · A4 Print & Merge",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Button(onClick = onNewCover) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("New Cover Page", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+
+                if (covers.isNotEmpty()) {
+                    FilledTonalButton(onClick = { historyExpanded = !historyExpanded }) {
+                        Text(
+                            text = "Saved Covers (${covers.size})",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = if (historyExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = historyExpanded && covers.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    covers.take(8).forEach { cover ->
+                        val title = listOfNotNull(
+                            cover.courseCode.trim().takeIf { it.isNotBlank() },
+                            cover.resolvedDocumentTypeTitle
+                        ).joinToString(" · ")
+                        val topic = cover.topicTitle.trim().ifBlank { cover.courseTitle.trim() }
+                            .ifBlank { "${cover.departmentCode} · ${cover.semester}" }
+                        val meta = "${cover.templateId.label} · ${cover.submissionDate.format(dateFormatter)}"
+
+                        Surface(
+                            onClick = { onEditCover(cover) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(cover.effectiveAccentPreset.colorArgb))
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = topic,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = meta,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onEditCover(cover) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Edit,
+                                        contentDescription = "Re-open / Edit",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onDuplicateCover(cover) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ContentCopy,
+                                        contentDescription = "Duplicate & Edit",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onDeleteCover(cover) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        contentDescription = "Delete cover",
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

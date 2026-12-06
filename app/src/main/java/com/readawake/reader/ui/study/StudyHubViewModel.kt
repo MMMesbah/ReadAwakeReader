@@ -10,7 +10,9 @@ import com.readawake.reader.data.local.BookEntity
 import com.readawake.reader.data.local.BookFormat
 import com.readawake.reader.data.local.HighlightColor
 import com.readawake.reader.data.repository.BookRepository
+import com.readawake.reader.data.repository.CoverPageRepository
 import com.readawake.reader.data.repository.StudyRepository
+import com.readawake.reader.domain.CoverPageData
 import com.readawake.reader.domain.StudyExportFormatter
 import com.readawake.reader.domain.StudyHubFilterEngine
 import com.readawake.reader.domain.StudyHubItem
@@ -51,6 +53,7 @@ data class StudyHubUiState(
     val allItems: List<StudyHubItem> = emptyList(),
     val availableBooks: List<BookEntity> = emptyList(),
     val availableDecks: List<String> = emptyList(),
+    val coverHistory: List<CoverPageData> = emptyList(),
     val totalCount: Int = 0,
     val searchQuery: String = "",
     val typeFilter: StudyHubTypeFilter = StudyHubTypeFilter.ALL,
@@ -61,7 +64,8 @@ data class StudyHubUiState(
 
 class StudyHubViewModel(
     bookRepository: BookRepository,
-    private val studyRepository: StudyRepository
+    private val studyRepository: StudyRepository,
+    private val coverPageRepository: CoverPageRepository
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -91,7 +95,7 @@ class StudyHubViewModel(
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val events: SharedFlow<String> = _events.asSharedFlow()
 
-    val uiState: StateFlow<StudyHubUiState> = combine(
+    private val baseStateFlow = combine(
         bookRepository.observeAllBooks(),
         studyRepository.observeAllBookmarks(),
         studyRepository.observeAllHighlights(),
@@ -153,6 +157,13 @@ class StudyHubViewModel(
             selectedColor = criteria.color,
             sortOrder = criteria.sort
         )
+    }
+
+    val uiState: StateFlow<StudyHubUiState> = combine(
+        baseStateFlow,
+        coverPageRepository.observeHistory()
+    ) { baseState, covers ->
+        baseState.copy(coverHistory = covers)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -303,13 +314,21 @@ class StudyHubViewModel(
         }
     }
 
+    fun deleteCoverPage(coverId: Long) {
+        viewModelScope.launch {
+            coverPageRepository.deleteById(coverId)
+            _events.tryEmit("Removed saved cover page.")
+        }
+    }
+
     class Factory(
         private val bookRepository: BookRepository,
-        private val studyRepository: StudyRepository
+        private val studyRepository: StudyRepository,
+        private val coverPageRepository: CoverPageRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return StudyHubViewModel(bookRepository, studyRepository) as T
+            return StudyHubViewModel(bookRepository, studyRepository, coverPageRepository) as T
         }
     }
 }

@@ -23,7 +23,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -39,8 +41,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,10 +87,12 @@ fun FlashcardsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val layoutSpec = LocalAdaptiveLayoutSpec.current
     val horizontalPad = layoutSpec.horizontalPaddingDp.dp
+    val today = remember { LocalDate.now().toEpochDay() }
 
     var selectedDeckFilter by remember { mutableStateOf<String?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var editingCard by remember { mutableStateOf<FlashcardEntity?>(null) }
+    var cardPendingDelete by remember { mutableStateOf<FlashcardEntity?>(null) }
     var pendingCsvCards by remember { mutableStateOf<List<FlashcardEntity>>(emptyList()) }
 
     val csvExportLauncher = rememberLauncherForActivityResult(
@@ -113,6 +118,20 @@ fun FlashcardsScreen(
         }
     }
 
+    // Automatically exit deck view if its last card was deleted
+    LaunchedEffect(selectedDeckFilter, activeDeckCards) {
+        if (selectedDeckFilter != null && activeDeckCards.isEmpty()) {
+            selectedDeckFilter = null
+        }
+    }
+
+    val headerCardCount = activeDeckCards.size
+    val headerDueCount = if (selectedDeckFilter == null) {
+        uiState.totalDueCount
+    } else {
+        activeDeckCards.count { it.nextReviewEpochDay <= today }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -125,13 +144,15 @@ fun FlashcardsScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = "${uiState.allCards.size} cards · ${uiState.totalDueCount} due today",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (uiState.allCards.isNotEmpty()) {
+                            Text(
+                                text = "$headerCardCount ${if (headerCardCount == 1) "card" else "cards"} · $headerDueCount due today",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
@@ -183,18 +204,20 @@ fun FlashcardsScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showCreateDialog = true },
-                shape = RoundedCornerShape(18.dp),
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = {
-                    Text(
-                        text = "New Card",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            )
+            if (uiState.allCards.isNotEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = { showCreateDialog = true },
+                    shape = RoundedCornerShape(18.dp),
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = {
+                        Text(
+                            text = "New Card",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
@@ -206,24 +229,43 @@ fun FlashcardsScreen(
                     .padding(innerPadding)
                     .padding(32.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.widthIn(max = 320.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.Style,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
                         modifier = Modifier.size(60.dp)
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = "No flashcards yet",
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Tap \"+ New Card\" or turn any Highlight or Study Note into a flashcard to review with SM-2 spaced repetition.",
+                        text = "Create cards manually or turn any Highlight or Study Note into a flashcard for SM-2 spaced repetition.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Button(
+                        onClick = { showCreateDialog = true },
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Create Your First Card")
+                    }
                 }
             }
         } else if (selectedDeckFilter == null) {
@@ -276,7 +318,10 @@ fun FlashcardsScreen(
                                 )
                             }
                             if (uiState.totalDueCount > 0) {
-                                Button(onClick = { onStartReview(null, true) }) {
+                                Button(
+                                    onClick = { onStartReview(null, true) },
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
                                     Icon(
                                         imageVector = Icons.Outlined.PlayArrow,
                                         contentDescription = null,
@@ -290,7 +335,10 @@ fun FlashcardsScreen(
                                     )
                                 }
                             } else {
-                                FilledTonalButton(onClick = { onStartReview(null, false) }) {
+                                FilledTonalButton(
+                                    onClick = { onStartReview(null, false) },
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
                                     Text(
                                         text = "Practice All",
                                         maxLines = 1,
@@ -318,8 +366,6 @@ fun FlashcardsScreen(
                 }
             }
         } else {
-            // Inside a selected deck: show cards and allow editing/deleting/reviewing
-            val today = LocalDate.now().toEpochDay()
             val constrainedModifier = if (layoutSpec.maxFormContentWidthDp < Int.MAX_VALUE) {
                 Modifier.widthIn(max = layoutSpec.maxFormContentWidthDp.dp).fillMaxWidth()
             } else {
@@ -339,17 +385,23 @@ fun FlashcardsScreen(
                     .padding(innerPadding)
             ) {
                 item {
-                    val dueInDeck = activeDeckCards.count { it.nextReviewEpochDay <= today }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = constrainedModifier
                     ) {
                         Button(
-                            onClick = { onStartReview(selectedDeckFilter, dueInDeck > 0) },
+                            onClick = { onStartReview(selectedDeckFilter, headerDueCount > 0) },
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.weight(1f)
                         ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (dueInDeck > 0) "Review Due ($dueInDeck)" else "Practice Deck",
+                                text = if (headerDueCount > 0) "Review Due ($headerDueCount)" else "Practice Deck",
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -363,7 +415,7 @@ fun FlashcardsScreen(
                             card = card,
                             todayEpochDay = today,
                             onEdit = { editingCard = card },
-                            onDelete = { viewModel.deleteCard(card.id) }
+                            onDelete = { cardPendingDelete = card }
                         )
                     }
                 }
@@ -401,6 +453,32 @@ fun FlashcardsScreen(
             }
         )
     }
+
+    val pendingDelete = cardPendingDelete
+    if (pendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = { cardPendingDelete = null },
+            title = { Text("Delete Flashcard") },
+            text = {
+                Text("Delete \"${pendingDelete.front.take(80)}\"? This cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteCard(pendingDelete.id)
+                        cardPendingDelete = null
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { cardPendingDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -411,9 +489,9 @@ private fun DeckSummaryCard(
     onExportDeck: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenDeck)
@@ -446,7 +524,7 @@ private fun DeckSummaryCard(
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
-                            text = "${deck.dueCount} due today",
+                            text = "${deck.dueCount} due",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -481,7 +559,10 @@ private fun DeckSummaryCard(
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
-                    FilledTonalButton(onClick = onReviewDeck) {
+                    FilledTonalButton(
+                        onClick = onReviewDeck,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
                         Text(
                             text = if (deck.dueCount > 0) "Study Due" else "Practice",
                             maxLines = 1,
@@ -505,13 +586,13 @@ private fun FlashcardRowCard(
     val dueLabel = if (isDue) {
         "Due today"
     } else {
-        "Next: ${LocalDate.ofEpochDay(card.nextReviewEpochDay)}"
+        "Next review: ${LocalDate.ofEpochDay(card.nextReviewEpochDay)}"
     }
 
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -538,7 +619,12 @@ private fun FlashcardRowCard(
                     Icon(Icons.Outlined.Edit, contentDescription = "Edit card", modifier = Modifier.size(18.dp))
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete card", modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Outlined.DeleteOutline,
+                        contentDescription = "Delete card",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -571,12 +657,15 @@ fun FlashcardEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
                 OutlinedTextField(
                     value = deckName,
                     onValueChange = { deckName = it },
                     label = { Text("Deck / Subject") },
-                    placeholder = { Text("e.g. Biology or Book Title") },
+                    placeholder = { Text("e.g. Accounting or Book Title") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -621,7 +710,7 @@ fun FlashcardEditorDialog(
         confirmButton = {
             TextButton(
                 enabled = canSave,
-                onClick = { onSave(deckName, frontText, backText) }
+                onClick = { onSave(deckName.trim(), frontText.trim(), backText.trim()) }
             ) {
                 Text("Save")
             }

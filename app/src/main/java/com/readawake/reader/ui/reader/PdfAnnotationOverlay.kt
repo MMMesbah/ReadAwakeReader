@@ -130,12 +130,21 @@ fun PdfAnnotationCanvasOverlay(
 
                 val tool = latestTool
                 if (tool == PdfDrawToolOption.ERASER) {
-                    val downNorm = toNorm(down.position)
-                    latestAnnotations
-                        .lastOrNull { (entity, pts) ->
-                            PdfAnnotationCodec.isPointNearStroke(downNorm, pts, entity.toolType)
-                        }
-                        ?.let { (entity, _) -> latestOnErase(entity) }
+                    val erasedIds = mutableSetOf<Long>()
+
+                    fun eraseAt(norm: NormalizedPoint) {
+                        latestAnnotations
+                            .lastOrNull { (entity, pts) ->
+                                entity.id !in erasedIds &&
+                                    PdfAnnotationCodec.isPointNearStroke(norm, pts, entity.toolType)
+                            }
+                            ?.let { (entity, _) ->
+                                erasedIds.add(entity.id)
+                                latestOnErase(entity)
+                            }
+                    }
+
+                    eraseAt(toNorm(down.position))
                     down.consume()
 
                     while (true) {
@@ -144,12 +153,7 @@ fun PdfAnnotationCanvasOverlay(
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) break
                         change.consume()
-                        val norm = toNorm(change.position)
-                        latestAnnotations
-                            .lastOrNull { (entity, pts) ->
-                                PdfAnnotationCodec.isPointNearStroke(norm, pts, entity.toolType)
-                            }
-                            ?.let { (entity, _) -> latestOnErase(entity) }
+                        eraseAt(toNorm(change.position))
                     }
                 } else {
                     val startNorm = toNorm(down.position)
@@ -307,9 +311,21 @@ private fun DrawScope.drawFreehandPath(
         return
     }
     val path = Path().apply {
-        moveTo(points[0].x * size.width, points[0].y * size.height)
-        for (i in 1 until points.size) {
-            lineTo(points[i].x * size.width, points[i].y * size.height)
+        val x0 = points[0].x * size.width
+        val y0 = points[0].y * size.height
+        moveTo(x0, y0)
+        if (points.size == 2) {
+            lineTo(points[1].x * size.width, points[1].y * size.height)
+        } else {
+            for (i in 1 until points.size - 1) {
+                val px = points[i].x * size.width
+                val py = points[i].y * size.height
+                val nx = points[i + 1].x * size.width
+                val ny = points[i + 1].y * size.height
+                quadraticTo(px, py, (px + nx) / 2f, (py + ny) / 2f)
+            }
+            val last = points.last()
+            lineTo(last.x * size.width, last.y * size.height)
         }
     }
     drawPath(
@@ -443,49 +459,58 @@ fun PdfAnnotationToolbar(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PdfAnnotationSwatches.forEach { argb ->
-                        val isSelected = selectedColorArgb == argb
-                        Box(
+            if (selectedTool == PdfDrawToolOption.ERASER) {
+                Text(
+                    text = "Tap or drag over any mark to erase it",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PdfAnnotationSwatches.forEach { argb ->
+                            val isSelected = selectedColorArgb == argb
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(argb.toInt()))
+                                    .border(
+                                        width = if (isSelected) 2.5.dp else 1.dp,
+                                        color = if (isSelected) palette.accent else palette.divider,
+                                        shape = CircleShape
+                                    )
+                                    .clickable { onSelectColor(argb) }
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.widthIn(min = 140.dp, max = 260.dp)
+                    ) {
+                        Text(
+                            text = "Size",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textSecondary,
+                            maxLines = 1
+                        )
+                        Slider(
+                            value = strokeWidthNormalized.coerceIn(0.003f, 0.020f),
+                            onValueChange = onStrokeWidthChange,
+                            valueRange = 0.003f..0.020f,
                             modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(Color(argb.toInt()))
-                                .border(
-                                    width = if (isSelected) 2.5.dp else 1.dp,
-                                    color = if (isSelected) palette.accent else palette.divider,
-                                    shape = CircleShape
-                                )
-                                .clickable { onSelectColor(argb) }
+                                .weight(1f)
+                                .height(26.dp)
+                                .padding(start = 6.dp)
                         )
                     }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.widthIn(min = 140.dp, max = 260.dp)
-                ) {
-                    Text(
-                        text = "Size",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textSecondary,
-                        maxLines = 1
-                    )
-                    Slider(
-                        value = strokeWidthNormalized.coerceIn(0.003f, 0.020f),
-                        onValueChange = onStrokeWidthChange,
-                        valueRange = 0.003f..0.020f,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(26.dp)
-                            .padding(start = 6.dp)
-                    )
                 }
             }
         }

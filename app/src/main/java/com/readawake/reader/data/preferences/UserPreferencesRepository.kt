@@ -9,8 +9,10 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.readawake.reader.domain.CoverPageCodec
 import com.readawake.reader.domain.PdfFitMode
 import com.readawake.reader.domain.PdfScrollMode
+import com.readawake.reader.domain.StudentProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -54,6 +56,9 @@ class UserPreferencesRepository(private val context: Context) {
         val PDF_FIT_MODE = stringPreferencesKey("pdf_fit_mode")
         val PDF_SCROLL_MODE = stringPreferencesKey("pdf_scroll_mode")
         val REMEMBER_PDF_ZOOM = booleanPreferencesKey("remember_pdf_zoom")
+
+        // SU Cover Page Studio student profile
+        val SU_STUDENT_PROFILE_JSON = stringPreferencesKey("su_student_profile_json")
     }
 
     val settingsFlow: Flow<ReaderSettings> = context.readerDataStore.data.map { prefs ->
@@ -209,5 +214,15 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setRememberPdfZoom(enabled: Boolean) {
         context.readerDataStore.edit { it[Keys.REMEMBER_PDF_ZOOM] = enabled }
+    }
+
+    val studentProfileFlow: Flow<StudentProfile> = context.readerDataStore.data.map { prefs ->
+        CoverPageCodec.decodeStudentProfileJson(prefs[Keys.SU_STUDENT_PROFILE_JSON])
+    }
+
+    suspend fun saveStudentProfile(profile: StudentProfile) {
+        context.readerDataStore.edit { prefs ->
+            prefs[Keys.SU_STUDENT_PROFILE_JSON] = CoverPageCodec.encodeStudentProfileJson(profile)
+        }
     }
 }

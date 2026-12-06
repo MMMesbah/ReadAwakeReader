@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="shared_covers"
+        path="cover_exports/" />
+    <files-path
+        name="saved_covers"
+        path="cover_exports/" />
+    <files-path
+        name="books"
+        path="books/" />
+    <external-files-path
+        name="external_saved_covers"
+        path="ReadAwake/" />
+</paths>

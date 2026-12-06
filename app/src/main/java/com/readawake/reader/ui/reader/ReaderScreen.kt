@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -219,6 +220,20 @@ fun ReaderScreen(
     var isAutoScrollBarVisible by remember { mutableStateOf(false) }
     var isAutoScrolling by remember { mutableStateOf(false) }
     var viewportHeightPx by remember { mutableIntStateOf(1600) }
+
+    BackHandler(
+        enabled = isPdfAnnotating || isStudyWorkspaceOpen || showThemeQuickBar || isAutoScrollBarVisible
+    ) {
+        when {
+            isPdfAnnotating -> isPdfAnnotating = false
+            isStudyWorkspaceOpen -> isStudyWorkspaceOpen = false
+            showThemeQuickBar -> showThemeQuickBar = false
+            isAutoScrollBarVisible -> {
+                isAutoScrollBarVisible = false
+                isAutoScrolling = false
+            }
+        }
+    }
 
     val isCurrentBookmarked = remember(bookmarks, uiState.currentPage) {
         bookmarks.any { it.pageIndex == uiState.currentPage }
@@ -842,7 +857,6 @@ fun ReaderScreen(
                     },
                     onToggleBookmark = viewModel::toggleBookmarkAtCurrentPage,
                     onToggleStudyWorkspace = { isStudyWorkspaceOpen = !isStudyWorkspaceOpen },
-                    onOpenBookmarksSheet = { showBookmarksSheet = true },
                     onOpenToc = {
                         coroutineScope.launch { drawerState.open() }
                     },
@@ -852,7 +866,7 @@ fun ReaderScreen(
 
             // Quick PDF View Controls Pill (Fit / Scroll / Rotate 90° CW)
             androidx.compose.animation.AnimatedVisibility(
-                visible = isPdf && controlsVisible && !showThemeQuickBar,
+                visible = isPdf && controlsVisible && !showThemeQuickBar && !isPdfAnnotating,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier
@@ -1673,7 +1687,6 @@ private fun ReaderTopBar(
     onBack: () -> Unit,
     onToggleBookmark: () -> Unit,
     onToggleStudyWorkspace: () -> Unit,
-    onOpenBookmarksSheet: () -> Unit,
     onOpenToc: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -1720,12 +1733,6 @@ private fun ReaderTopBar(
                     imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                     contentDescription = if (isBookmarked) "Remove bookmark" else "Add bookmark",
                     tint = if (isBookmarked) palette.accent else palette.textPrimary
-                )
-            }
-            IconButton(onClick = onOpenBookmarksSheet, modifier = Modifier.size(actionSize)) {
-                Icon(
-                    imageVector = Icons.Outlined.Bookmarks,
-                    contentDescription = "Bookmarks & Notes"
                 )
             }
             if (isEpub) {
@@ -2401,7 +2408,7 @@ private fun TtsMiniPlayer(
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "${"%.2f".format(ttsState.speechRate)}x",
+                    text = "${String.format(java.util.Locale.US, "%.2f", ttsState.speechRate)}x",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = palette.accent
@@ -2750,7 +2757,7 @@ private fun ReaderSettingsSheetContent(
 
             SliderSettingRow(
                 label = "Line Spacing",
-                valueText = "${"%.2f".format(settings.lineSpacingMultiplier)}x",
+                valueText = "${String.format(java.util.Locale.US, "%.2f", settings.lineSpacingMultiplier)}x",
                 value = settings.lineSpacingMultiplier,
                 range = 1.1f..2.2f,
                 palette = palette,

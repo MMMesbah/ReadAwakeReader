@@ -5,12 +5,17 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -55,6 +60,8 @@ fun TxtReaderContent(
     val lineHeight = (settings.fontSizeSp * settings.lineSpacingMultiplier).sp
     val textAlign = if (settings.justifiedAlignment) TextAlign.Justify else TextAlign.Start
     val marginDp = settings.horizontalMarginDp.dp
+    val statusTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val layoutSpec = LocalAdaptiveLayoutSpec.current
     val lineWidthModifier = if (layoutSpec.readerMaxLineWidthDp < Int.MAX_VALUE) {
         Modifier
@@ -102,74 +109,83 @@ fun TxtReaderContent(
                 detectTapGestures(onTap = { onToggleControls() })
             }
     ) {
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = marginDp,
-                end = marginDp,
-                top = 72.dp,
-                bottom = 96.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(
-                items = txtBook.paragraphs,
-                key = { it.index }
-            ) { paragraph ->
-                val pageHighlights = highlightsByPage[paragraph.pageIndex].orEmpty()
-                val blockRange = paragraphBlockRanges[paragraph.index]
-                    ?: (0 until paragraph.text.length)
-                val spans = remember(blockRange, pageHighlights) {
-                    HighlightAnchorHelper.sliceHighlightsForBlock(blockRange, pageHighlights)
-                }
-                val annotated = remember(paragraph.text, spans, palette.isDark) {
-                    buildAnnotatedString {
-                        append(paragraph.text)
-                        val len = paragraph.text.length
-                        for (span in spans) {
-                            val s = span.localStart.coerceIn(0, len)
-                            val e = span.localEnd.coerceIn(s, len)
-                            if (s < e) {
-                                addStyle(
-                                    style = SpanStyle(
-                                        background = span.highlight.colorKey.toBackgroundColor(palette.isDark)
-                                    ),
-                                    start = s,
-                                    end = e
-                                )
+        if (txtBook.paragraphs.isEmpty()) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Text(
+                    text = "This text file is empty.",
+                    color = palette.textSecondary
+                )
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = marginDp,
+                    end = marginDp,
+                    top = statusTopInset + 72.dp,
+                    bottom = navBottomInset + 104.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(
+                    items = txtBook.paragraphs,
+                    key = { it.index }
+                ) { paragraph ->
+                    val pageHighlights = highlightsByPage[paragraph.pageIndex].orEmpty()
+                    val blockRange = paragraphBlockRanges[paragraph.index]
+                        ?: (0 until paragraph.text.length)
+                    val spans = remember(blockRange, pageHighlights) {
+                        HighlightAnchorHelper.sliceHighlightsForBlock(blockRange, pageHighlights)
+                    }
+                    val annotated = remember(paragraph.text, spans, palette.isDark) {
+                        buildAnnotatedString {
+                            append(paragraph.text)
+                            val len = paragraph.text.length
+                            for (span in spans) {
+                                val s = span.localStart.coerceIn(0, len)
+                                val e = span.localEnd.coerceIn(s, len)
+                                if (s < e) {
+                                    addStyle(
+                                        style = SpanStyle(
+                                            background = span.highlight.colorKey.toBackgroundColor(palette.isDark)
+                                        ),
+                                        start = s,
+                                        end = e
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                HighlightableReaderText(
-                    text = annotated,
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontSize = fontSize,
-                        lineHeight = lineHeight,
-                        textAlign = textAlign,
-                        textIndent = TextIndent(firstLine = indentSp),
-                        color = palette.textPrimary
-                    ),
-                    spans = spans,
-                    onToggleControls = onToggleControls,
-                    onClickHighlight = onClickExistingHighlight,
-                    onLongPressBlock = {
-                        if (paragraph.text.isNotBlank()) {
-                            onRequestCreateHighlight(
-                                HighlightCreationTarget(
-                                    chapterOrPageIndex = paragraph.pageIndex,
-                                    blockRange = blockRange,
-                                    blockText = paragraph.text
+                    HighlightableReaderText(
+                        text = annotated,
+                        style = TextStyle(
+                            fontFamily = FontFamily.Serif,
+                            fontSize = fontSize,
+                            lineHeight = lineHeight,
+                            textAlign = textAlign,
+                            textIndent = TextIndent(firstLine = indentSp),
+                            color = palette.textPrimary
+                        ),
+                        spans = spans,
+                        onToggleControls = onToggleControls,
+                        onClickHighlight = onClickExistingHighlight,
+                        onLongPressBlock = {
+                            if (paragraph.text.isNotBlank()) {
+                                onRequestCreateHighlight(
+                                    HighlightCreationTarget(
+                                        chapterOrPageIndex = paragraph.pageIndex,
+                                        blockRange = blockRange,
+                                        blockText = paragraph.text
+                                    )
                                 )
-                            )
-                        }
-                    },
-                    modifier = lineWidthModifier
-                )
+                            }
+                        },
+                        modifier = lineWidthModifier
+                    )
+                }
             }
         }
     }

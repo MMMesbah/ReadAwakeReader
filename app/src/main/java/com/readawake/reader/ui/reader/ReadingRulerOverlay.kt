@@ -8,17 +8,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.outlined.CenterFocusWeak
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -27,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.readawake.reader.data.preferences.ReadingRulerStyle
@@ -198,7 +205,10 @@ fun ReadingRulerOverlay(
                 shadowElevation = 8.dp,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 84.dp, start = 16.dp, end = 16.dp)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
+                    .padding(top = 68.dp, start = 16.dp, end = 16.dp)
+                    .widthIn(max = 480.dp)
                     .fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
@@ -212,15 +222,40 @@ fun ReadingRulerOverlay(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        Row {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(
+                                onClick = {
+                                    liveFraction = 0.50f
+                                    onPositionFractionChange(0.50f)
+                                    onPositionDragFinished(0.50f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CenterFocusWeak,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Center")
+                            }
+                            IconButton(
+                                onClick = onToggleQuickControls,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = "Hide ruler controls",
+                                    tint = palette.accent
+                                )
+                            }
                             IconButton(
                                 onClick = onDisableRuler,
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(34.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
                                     contentDescription = "Turn off reading ruler",
-                                    tint = palette.textSecondary
+                                    tint = MaterialTheme.colorScheme.error
                                 )
                             }
                         }
@@ -242,7 +277,9 @@ fun ReadingRulerOverlay(
                                             ReadingRulerStyle.FOCUS_STRIP -> "Focus"
                                             ReadingRulerStyle.UNDERLINE_GUIDE -> "Underline"
                                             ReadingRulerStyle.TOP_DIMMER -> "Dim Top"
-                                        }
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 modifier = Modifier.weight(1f)

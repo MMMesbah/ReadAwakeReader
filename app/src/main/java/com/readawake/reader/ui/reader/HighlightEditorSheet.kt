@@ -1,5 +1,9 @@
 package com.readawake.reader.ui.reader
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,11 +25,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +74,7 @@ fun CreateHighlightSheetContent(
     onDismiss: () -> Unit,
     onSave: (startOffset: Int, endOffset: Int, selectedText: String, color: HighlightColor, note: String) -> Unit
 ) {
+    val context = LocalContext.current
     val words = remember(target.blockText) {
         HighlightAnchorHelper.computeWordRanges(target.blockText)
     }
@@ -107,6 +116,7 @@ fun CreateHighlightSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
+            .imePadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
         Row(
@@ -117,11 +127,25 @@ fun CreateHighlightSheetContent(
             Text(
                 text = "Highlight & Note",
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = palette.textPrimary
             )
-            if (words.size > 1) {
-                TextButton(onClick = { wordRange = 0f..maxWordIndex.toFloat() }) {
-                    Text("Full Paragraph")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { copyTextToClipboard(context, selectedExcerpt) },
+                    enabled = selectedExcerpt.isNotBlank()
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = "Copy selected text",
+                        tint = palette.accent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                if (words.size > 1) {
+                    TextButton(onClick = { wordRange = 0f..maxWordIndex.toFloat() }) {
+                        Text("Full")
+                    }
                 }
             }
         }
@@ -139,9 +163,9 @@ fun CreateHighlightSheetContent(
                 text = previewAnnotated,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.textPrimary,
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(12.dp)
+                maxLines = 8,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(12.dp)
             )
         }
 
@@ -191,23 +215,25 @@ fun CreateHighlightSheetContent(
         ) {
             OutlinedButton(
                 onClick = onDismiss,
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Text("Cancel")
             }
             Button(
                 enabled = selectedExcerpt.isNotBlank(),
+                shape = RoundedCornerShape(14.dp),
                 onClick = {
                     val (absStart, absEnd) = HighlightAnchorHelper.toChapterOffsets(
                         blockRange = target.blockRange,
                         localStart = localStart,
                         localEnd = localEnd
                     )
-                    onSave(absStart, absEnd, selectedExcerpt, selectedColor, noteText)
+                    onSave(absStart, absEnd, selectedExcerpt, selectedColor, noteText.trim())
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Save Highlight")
+                Text("Save")
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -223,6 +249,7 @@ fun EditHighlightSheetContent(
     onDelete: (highlightId: Long) -> Unit,
     onTurnIntoFlashcard: (HighlightEntity) -> Unit
 ) {
+    val context = LocalContext.current
     var selectedColor by remember(highlight.id) { mutableStateOf(highlight.colorKey) }
     var noteText by remember(highlight.id) { mutableStateOf(highlight.note) }
 
@@ -231,6 +258,7 @@ fun EditHighlightSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
+            .imePadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
         Row(
@@ -241,16 +269,28 @@ fun EditHighlightSheetContent(
             Text(
                 text = "Edit Highlight",
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = palette.textPrimary
             )
-            TextButton(onClick = { onDelete(highlight.id) }) {
-                Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Delete")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { copyTextToClipboard(context, highlight.selectedText) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = "Copy highlight",
+                        tint = palette.accent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                TextButton(onClick = { onDelete(highlight.id) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
             }
         }
 
@@ -298,7 +338,8 @@ fun EditHighlightSheetContent(
 
         Spacer(modifier = Modifier.height(12.dp))
         FilledTonalButton(
-            onClick = { onTurnIntoFlashcard(highlight.copy(colorKey = selectedColor, note = noteText)) },
+            onClick = { onTurnIntoFlashcard(highlight.copy(colorKey = selectedColor, note = noteText.trim())) },
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
@@ -317,12 +358,14 @@ fun EditHighlightSheetContent(
         ) {
             OutlinedButton(
                 onClick = onDismiss,
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Text("Cancel")
             }
             Button(
-                onClick = { onUpdate(highlight.id, selectedColor, noteText) },
+                onClick = { onUpdate(highlight.id, selectedColor, noteText.trim()) },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Text("Update")
@@ -380,4 +423,11 @@ private fun HighlightColorSelectorRow(
             }
         }
     }
+}
+
+private fun copyTextToClipboard(context: Context, text: String) {
+    if (text.isBlank()) return
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText("ReadAwake Highlight", text))
+    Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
 }

@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BookmarkEntity::class,
         HighlightEntity::class,
         PdfAnnotationEntity::class,
-        FlashcardEntity::class
+        FlashcardEntity::class,
+        CoverPageEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(BookConverters::class)
@@ -28,6 +29,7 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
     abstract fun highlightDao(): HighlightDao
     abstract fun pdfAnnotationDao(): PdfAnnotationDao
     abstract fun flashcardDao(): FlashcardDao
+    abstract fun coverPageDao(): CoverPageDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -162,6 +164,43 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `cover_pages` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `documentType` TEXT NOT NULL,
+                        `customDocumentType` TEXT NOT NULL,
+                        `assignmentNo` TEXT NOT NULL,
+                        `courseCode` TEXT NOT NULL,
+                        `courseTitle` TEXT NOT NULL,
+                        `topicTitle` TEXT NOT NULL,
+                        `departmentCode` TEXT NOT NULL,
+                        `semester` TEXT NOT NULL,
+                        `submissionDateEpochDay` INTEGER NOT NULL,
+                        `teacherName` TEXT NOT NULL,
+                        `teacherDesignation` TEXT NOT NULL,
+                        `teacherDepartment` TEXT NOT NULL,
+                        `isGroupAssignment` INTEGER NOT NULL,
+                        `studentsJson` TEXT NOT NULL,
+                        `campus` TEXT NOT NULL,
+                        `templateId` TEXT NOT NULL,
+                        `accentColorId` TEXT NOT NULL,
+                        `useBannerHeader` INTEGER NOT NULL,
+                        `showLogo` INTEGER NOT NULL,
+                        `showCampusFooter` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_cover_pages_updatedAt` ON `cover_pages` (`updatedAt`)"
+                )
+            }
+        }
+
         @Volatile
         private var instance: ReadAwakeDatabase? = null
 
@@ -172,7 +211,13 @@ abstract class ReadAwakeDatabase : RoomDatabase() {
                     ReadAwakeDatabase::class.java,
                     "readawake_reader.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6
+                    )
                     .build()
                     .also { instance = it }
             }

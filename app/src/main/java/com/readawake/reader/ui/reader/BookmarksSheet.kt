@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.readawake.reader.data.local.BookmarkEntity
@@ -70,6 +71,7 @@ fun BookmarksSheetContent(
 ) {
     val context = LocalContext.current
     var editingBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
+    var bookmarkPendingDelete by remember { mutableStateOf<BookmarkEntity?>(null) }
     var addingNoteForCurrentPage by remember { mutableStateOf(false) }
 
     Column(
@@ -86,6 +88,7 @@ fun BookmarksSheetContent(
             Text(
                 text = "Bookmarks & Notes",
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = palette.textPrimary
             )
             FilledTonalButton(
@@ -96,7 +99,8 @@ fun BookmarksSheetContent(
                     } else {
                         addingNoteForCurrentPage = true
                     }
-                }
+                },
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.BookmarkAdd,
@@ -135,7 +139,8 @@ fun BookmarksSheetContent(
                     Text(
                         text = "Tap the bookmark icon in the top bar or \"Add Note\" above to save study notes.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textSecondary
+                        color = palette.textSecondary,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -163,7 +168,7 @@ fun BookmarksSheetContent(
                             )
                         },
                         onTurnIntoFlashcard = { onTurnIntoFlashcard(bookmark) },
-                        onDelete = { onDeleteBookmark(bookmark.id) }
+                        onDelete = { bookmarkPendingDelete = bookmark }
                     )
                 }
             }
@@ -178,7 +183,7 @@ fun BookmarksSheetContent(
             locationLabel = formatBookmarkLocation(isEpub, pendingEdit.pageIndex, pendingEdit.chapterTitle),
             onDismiss = { editingBookmark = null },
             onSave = { updatedNote ->
-                onUpdateBookmarkNote(pendingEdit.id, updatedNote)
+                onUpdateBookmarkNote(pendingEdit.id, updatedNote.trim())
                 editingBookmark = null
             }
         )
@@ -191,8 +196,34 @@ fun BookmarksSheetContent(
             locationLabel = formatBookmarkLocation(isEpub, currentPage, currentChapterTitle),
             onDismiss = { addingNoteForCurrentPage = false },
             onSave = { noteText ->
-                onSaveNoteForPage(currentPage, currentChapterTitle, noteText)
+                onSaveNoteForPage(currentPage, currentChapterTitle, noteText.trim())
                 addingNoteForCurrentPage = false
+            }
+        )
+    }
+
+    val pendingDelete = bookmarkPendingDelete
+    if (pendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = { bookmarkPendingDelete = null },
+            title = { Text("Delete Bookmark") },
+            text = {
+                Text("Remove bookmark for ${formatBookmarkLocation(isEpub, pendingDelete.pageIndex, pendingDelete.chapterTitle)}?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteBookmark(pendingDelete.id)
+                        bookmarkPendingDelete = null
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { bookmarkPendingDelete = null }) {
+                    Text("Cancel")
+                }
             }
         )
     }
@@ -239,12 +270,13 @@ private fun BookmarkItemCard(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     if (bookmark.chapterTitle.isNotBlank()) {
                         Text(
                             text = bookmark.chapterTitle,
                             style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium,
                             color = palette.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -256,39 +288,6 @@ private fun BookmarkItemCard(
                         color = palette.textSecondary
                     )
                 }
-
-                IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = "Edit note",
-                        tint = palette.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(onClick = onShare, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        imageVector = Icons.Outlined.Share,
-                        contentDescription = "Share bookmark",
-                        tint = palette.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(onClick = onTurnIntoFlashcard, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        imageVector = Icons.Outlined.Style,
-                        contentDescription = "Turn into flashcard",
-                        tint = palette.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = "Delete bookmark",
-                        tint = palette.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
             }
 
             if (bookmark.note.isNotBlank()) {
@@ -298,6 +297,48 @@ private fun BookmarkItemCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.textPrimary
                 )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            HorizontalDivider(color = palette.divider.copy(alpha = 0.5f))
+
+            Row(
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = "Edit note",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = onTurnIntoFlashcard, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.Style,
+                        contentDescription = "Turn into flashcard",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = onShare, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.Share,
+                        contentDescription = "Share bookmark",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = "Delete bookmark",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }

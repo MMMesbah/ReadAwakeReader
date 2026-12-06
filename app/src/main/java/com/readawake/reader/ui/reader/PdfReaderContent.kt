@@ -13,12 +13,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -64,6 +68,7 @@ import com.readawake.reader.domain.PdfViewingMath
 import com.readawake.reader.engine.pdf.PdfDocumentController
 import com.readawake.reader.ui.theme.ReadingPalette
 import com.readawake.reader.ui.theme.pdfColorFilterFor
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -105,6 +110,9 @@ fun PdfReaderContent(
     var lastReportedPage by remember(controller) {
         mutableIntStateOf(listState.firstVisibleItemIndex.coerceAtLeast(0))
     }
+
+    val statusTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val isDualPage = scrollMode == PdfScrollMode.DUAL_PAGE
     val targetRenderWidth = remember(viewportWidthPx, densityDpi, isDualPage) {
@@ -306,8 +314,8 @@ fun PdfReaderContent(
                     userScrollEnabled = !isAnnotating,
                     horizontalAlignment = Alignment.CenterHorizontally,
                     contentPadding = PaddingValues(
-                        top = zoomPaddingDp,
-                        bottom = zoomPaddingDp,
+                        top = statusTopInset + 64.dp + zoomPaddingDp,
+                        bottom = navBottomInset + 92.dp + zoomPaddingDp,
                         start = 8.dp,
                         end = 8.dp
                     ),
@@ -352,11 +360,21 @@ fun PdfReaderContent(
                                 state = rememberScrollState(),
                                 enabled = !isAnnotating && zoomScale <= 1.02f
                             )
-                            .padding(horizontal = 8.dp, vertical = 12.dp)
+                            .padding(
+                                start = 8.dp,
+                                end = 8.dp,
+                                top = statusTopInset + 64.dp,
+                                bottom = navBottomInset + 88.dp
+                            )
                     } else {
                         Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .padding(
+                                start = 8.dp,
+                                end = 8.dp,
+                                top = statusTopInset + 12.dp,
+                                bottom = navBottomInset + 12.dp
+                            )
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -399,11 +417,21 @@ fun PdfReaderContent(
                                 state = rememberScrollState(),
                                 enabled = !isAnnotating && zoomScale <= 1.02f
                             )
-                            .padding(horizontal = 12.dp, vertical = 12.dp)
+                            .padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                top = statusTopInset + 64.dp,
+                                bottom = navBottomInset + 88.dp
+                            )
                     } else {
                         Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                top = statusTopInset + 12.dp,
+                                bottom = navBottomInset + 12.dp
+                            )
                     }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -483,7 +511,7 @@ fun PdfReaderContent(
                     .padding(top = if (controlsVisible) 108.dp else 16.dp, end = 16.dp)
             ) {
                 Text(
-                    text = "${"%.1f".format(zoomScale)}x · Reset",
+                    text = "${String.format(Locale.US, "%.1f", zoomScale)}x · Reset",
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }

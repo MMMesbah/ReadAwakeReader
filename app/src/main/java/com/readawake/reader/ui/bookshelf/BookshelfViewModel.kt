@@ -42,7 +42,7 @@ class BookshelfViewModel(
     private val selectedFilter = MutableStateFlow(BookshelfFilter.ALL)
     private val isImporting = MutableStateFlow(false)
 
-    private val _events = MutableSharedFlow<BookshelfEvent>()
+    private val _events = MutableSharedFlow<BookshelfEvent>(extraBufferCapacity = 4)
     val events = _events.asSharedFlow()
 
     val uiState: StateFlow<BookshelfUiState> = combine(
@@ -99,6 +99,7 @@ class BookshelfViewModel(
     }
 
     fun importBook(uri: Uri) {
+        if (isImporting.value) return
         viewModelScope.launch {
             isImporting.value = true
             try {

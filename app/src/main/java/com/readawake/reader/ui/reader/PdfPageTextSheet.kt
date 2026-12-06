@@ -1,11 +1,16 @@
 package com.readawake.reader.ui.reader
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,10 +55,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.readawake.reader.data.local.HighlightEntity
@@ -100,6 +107,7 @@ fun PdfPageTextSheetContent(
                 Text(
                     text = "Page ${pageIndex + 1} Text",
                     style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
                     color = palette.textPrimary
                 )
                 Text(
@@ -112,6 +120,7 @@ fun PdfPageTextSheetContent(
             if (state is PdfPageTextUiState.Ready && state.pageText.hasSelectableText) {
                 FilledTonalButton(
                     onClick = { onCopyFullPage(state.pageText.fullText) },
+                    shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Icon(
@@ -159,7 +168,8 @@ fun PdfPageTextSheetContent(
                         Text(
                             text = state.message,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSecondary
+                            color = palette.textSecondary,
+                            textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         TextButton(onClick = onRetry) {
@@ -254,10 +264,14 @@ private fun ScannedPdfEmptyNotice(
             Text(
                 text = "No selectable text on this page — use the Highlighter drawing tool to mark scanned pages",
                 style = MaterialTheme.typography.bodyLarge,
-                color = palette.textPrimary
+                color = palette.textPrimary,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(16.dp))
-            FilledTonalButton(onClick = onSwitchToDrawingHighlighter) {
+            FilledTonalButton(
+                onClick = onSwitchToDrawingHighlighter,
+                shape = RoundedCornerShape(14.dp)
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Brush,
                     contentDescription = null,
@@ -324,6 +338,7 @@ private fun TappableParagraphHighlightPane(
     onClickExistingHighlight: (HighlightEntity) -> Unit,
     onTurnBlockToFlashcard: (String) -> Unit
 ) {
+    val context = LocalContext.current
     LazyColumn(
         contentPadding = PaddingValues(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -340,6 +355,7 @@ private fun TappableParagraphHighlightPane(
                 block = block,
                 spans = spans,
                 palette = palette,
+                onCopy = { copyPdfBlockToClipboard(context, block.text) },
                 onHighlight = {
                     onSelectBlockToHighlight(
                         HighlightCreationTarget(
@@ -362,6 +378,7 @@ private fun PdfParagraphMarkCard(
     block: PdfTextBlock,
     spans: List<BlockHighlightSpan>,
     palette: ReadingPalette,
+    onCopy: () -> Unit,
     onHighlight: () -> Unit,
     onEditHighlight: (HighlightEntity) -> Unit,
     onFlashcard: () -> Unit
@@ -398,8 +415,9 @@ private fun PdfParagraphMarkCard(
 
             if (spans.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     spans.distinctBy { it.highlight.id }.forEach { span ->
@@ -447,7 +465,15 @@ private fun PdfParagraphMarkCard(
                     color = palette.textSecondary,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onHighlight, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onCopy, modifier = Modifier.size(34.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = "Copy paragraph",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = onHighlight, modifier = Modifier.size(34.dp)) {
                     Icon(
                         imageVector = Icons.Outlined.BorderColor,
                         contentDescription = "Mark highlight",
@@ -455,7 +481,7 @@ private fun PdfParagraphMarkCard(
                         modifier = Modifier.size(18.dp)
                     )
                 }
-                IconButton(onClick = onFlashcard, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onFlashcard, modifier = Modifier.size(34.dp)) {
                     Icon(
                         imageVector = Icons.Outlined.Style,
                         contentDescription = "Turn into flashcard",
@@ -485,4 +511,11 @@ private fun buildHighlightedBlockText(
             )
         }
     }
+}
+
+private fun copyPdfBlockToClipboard(context: Context, text: String) {
+    if (text.isBlank()) return
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText("ReadAwake PDF Excerpt", text))
+    Toast.makeText(context, "Paragraph copied", Toast.LENGTH_SHORT).show()
 }

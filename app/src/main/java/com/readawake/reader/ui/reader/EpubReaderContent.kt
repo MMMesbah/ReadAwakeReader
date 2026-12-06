@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,7 +43,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -63,6 +69,7 @@ import com.readawake.reader.engine.epub.EpubBook
 import com.readawake.reader.engine.epub.EpubInlineRun
 import com.readawake.reader.ui.theme.ReadingPalette
 import com.readawake.reader.ui.theme.toBackgroundColor
+import kotlin.math.max
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
@@ -90,6 +97,12 @@ fun EpubReaderContent(
     val blockRanges = remember(blockTexts) {
         HighlightAnchorHelper.computeBlockRanges(blockTexts)
     }
+    val estimatedMinutes = remember(blockTexts) {
+        val totalWords = blockTexts.sumOf { text ->
+            text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+        }
+        max(1, (totalWords + 199) / 200)
+    }
 
     LaunchedEffect(listState, safeChapterIndex, chapter) {
         if (chapter == null) return@LaunchedEffect
@@ -115,6 +128,8 @@ fun EpubReaderContent(
     val bodyLineHeight = (settings.fontSizeSp * settings.lineSpacingMultiplier).sp
     val bodyAlign = if (settings.justifiedAlignment) TextAlign.Justify else TextAlign.Start
     val marginDp = settings.horizontalMarginDp.dp
+    val statusTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(
         modifier = modifier
@@ -143,8 +158,8 @@ fun EpubReaderContent(
                 contentPadding = PaddingValues(
                     start = marginDp,
                     end = marginDp,
-                    top = 72.dp,
-                    bottom = 96.dp
+                    top = statusTopInset + 72.dp,
+                    bottom = navBottomInset + 104.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -153,10 +168,10 @@ fun EpubReaderContent(
                 item(key = "chapter_header_${chapter.index}") {
                     Column(modifier = lineWidthModifier) {
                         Text(
-                            text = "CHAPTER ${chapter.index + 1} OF ${chapters.size}",
+                            text = "CHAPTER ${chapter.index + 1} OF ${chapters.size} · ~$estimatedMinutes MIN READ",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.sp,
+                            letterSpacing = 0.9.sp,
                             color = palette.accent
                         )
                         Spacer(modifier = Modifier.height(6.dp))
@@ -184,93 +199,25 @@ fun EpubReaderContent(
                     }
 
                     Box(modifier = lineWidthModifier) {
-                    when (block) {
-                        is EpubBlock.Heading -> {
-                            val scale = when (block.level) {
-                                1 -> 1.45f
-                                2 -> 1.28f
-                                3 -> 1.15f
-                                else -> 1.06f
-                            }
-                            val annotated = remember(block.runs, blockSpans, palette) {
-                                block.runs.toHighlightedAnnotatedString(blockSpans, palette)
-                            }
-                            HighlightableReaderText(
-                                text = annotated,
-                                style = TextStyle(
-                                    fontFamily = FontFamily.Serif,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = (settings.fontSizeSp * scale).sp,
-                                    lineHeight = (settings.fontSizeSp * scale * 1.25f).sp,
-                                    color = palette.textPrimary
-                                ),
-                                spans = blockSpans,
-                                onToggleControls = onToggleControls,
-                                onClickHighlight = onClickExistingHighlight,
-                                onLongPressBlock = {
-                                    if (blockText.isNotBlank()) {
-                                        onRequestCreateHighlight(
-                                            HighlightCreationTarget(safeChapterIndex, blockRange, blockText)
-                                        )
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp, bottom = 2.dp)
-                            )
-                        }
-                        is EpubBlock.Paragraph -> {
-                            val annotated = remember(block.runs, blockSpans, palette) {
-                                block.runs.toHighlightedAnnotatedString(blockSpans, palette)
-                            }
-                            HighlightableReaderText(
-                                text = annotated,
-                                style = TextStyle(
-                                    fontFamily = FontFamily.Serif,
-                                    fontSize = bodyFontSize,
-                                    lineHeight = bodyLineHeight,
-                                    textAlign = bodyAlign,
-                                    color = palette.textPrimary
-                                ),
-                                spans = blockSpans,
-                                onToggleControls = onToggleControls,
-                                onClickHighlight = onClickExistingHighlight,
-                                onLongPressBlock = {
-                                    if (blockText.isNotBlank()) {
-                                        onRequestCreateHighlight(
-                                            HighlightCreationTarget(safeChapterIndex, blockRange, blockText)
-                                        )
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        is EpubBlock.Quote -> {
-                            val annotated = remember(block.runs, blockSpans, palette) {
-                                block.runs.toHighlightedAnnotatedString(blockSpans, palette)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(IntrinsicSize.Min)
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(3.dp)
-                                        .fillMaxHeight()
-                                        .background(palette.accent, RoundedCornerShape(2.dp))
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
+                        when (block) {
+                            is EpubBlock.Heading -> {
+                                val scale = when (block.level) {
+                                    1 -> 1.45f
+                                    2 -> 1.28f
+                                    3 -> 1.15f
+                                    else -> 1.06f
+                                }
+                                val annotated = remember(block.runs, blockSpans, palette) {
+                                    block.runs.toHighlightedAnnotatedString(blockSpans, palette)
+                                }
                                 HighlightableReaderText(
                                     text = annotated,
                                     style = TextStyle(
                                         fontFamily = FontFamily.Serif,
-                                        fontStyle = FontStyle.Italic,
-                                        fontSize = bodyFontSize,
-                                        lineHeight = bodyLineHeight,
-                                        textAlign = bodyAlign,
-                                        color = palette.textSecondary
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = (settings.fontSizeSp * scale).sp,
+                                        lineHeight = (settings.fontSizeSp * scale * 1.25f).sp,
+                                        color = palette.textPrimary
                                     ),
                                     spans = blockSpans,
                                     onToggleControls = onToggleControls,
@@ -282,30 +229,15 @@ fun EpubReaderContent(
                                             )
                                         }
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp, bottom = 2.dp)
                                 )
                             }
-                        }
-                        is EpubBlock.ListItem -> {
-                            val annotated = remember(block.runs, blockSpans, palette) {
-                                block.runs.toHighlightedAnnotatedString(blockSpans, palette)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 8.dp)
-                            ) {
-                                Text(
-                                    text = block.bullet,
-                                    style = TextStyle(
-                                        fontFamily = FontFamily.Serif,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = bodyFontSize,
-                                        lineHeight = bodyLineHeight,
-                                        color = palette.accent
-                                    ),
-                                    modifier = Modifier.width(24.dp)
-                                )
+                            is EpubBlock.Paragraph -> {
+                                val annotated = remember(block.runs, blockSpans, palette) {
+                                    block.runs.toHighlightedAnnotatedString(blockSpans, palette)
+                                }
                                 HighlightableReaderText(
                                     text = annotated,
                                     style = TextStyle(
@@ -325,17 +257,100 @@ fun EpubReaderContent(
                                             )
                                         }
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            is EpubBlock.Quote -> {
+                                val annotated = remember(block.runs, blockSpans, palette) {
+                                    block.runs.toHighlightedAnnotatedString(blockSpans, palette)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(IntrinsicSize.Min)
+                                        .padding(vertical = 4.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(3.dp)
+                                            .fillMaxHeight()
+                                            .background(palette.accent, RoundedCornerShape(2.dp))
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    HighlightableReaderText(
+                                        text = annotated,
+                                        style = TextStyle(
+                                            fontFamily = FontFamily.Serif,
+                                            fontStyle = FontStyle.Italic,
+                                            fontSize = bodyFontSize,
+                                            lineHeight = bodyLineHeight,
+                                            textAlign = bodyAlign,
+                                            color = palette.textSecondary
+                                        ),
+                                        spans = blockSpans,
+                                        onToggleControls = onToggleControls,
+                                        onClickHighlight = onClickExistingHighlight,
+                                        onLongPressBlock = {
+                                            if (blockText.isNotBlank()) {
+                                                onRequestCreateHighlight(
+                                                    HighlightCreationTarget(safeChapterIndex, blockRange, blockText)
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            is EpubBlock.ListItem -> {
+                                val annotated = remember(block.runs, blockSpans, palette) {
+                                    block.runs.toHighlightedAnnotatedString(blockSpans, palette)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 8.dp)
+                                ) {
+                                    Text(
+                                        text = block.bullet,
+                                        style = TextStyle(
+                                            fontFamily = FontFamily.Serif,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = bodyFontSize,
+                                            lineHeight = bodyLineHeight,
+                                            color = palette.accent
+                                        ),
+                                        modifier = Modifier.width(24.dp)
+                                    )
+                                    HighlightableReaderText(
+                                        text = annotated,
+                                        style = TextStyle(
+                                            fontFamily = FontFamily.Serif,
+                                            fontSize = bodyFontSize,
+                                            lineHeight = bodyLineHeight,
+                                            textAlign = bodyAlign,
+                                            color = palette.textPrimary
+                                        ),
+                                        spans = blockSpans,
+                                        onToggleControls = onToggleControls,
+                                        onClickHighlight = onClickExistingHighlight,
+                                        onLongPressBlock = {
+                                            if (blockText.isNotBlank()) {
+                                                onRequestCreateHighlight(
+                                                    HighlightCreationTarget(safeChapterIndex, blockRange, blockText)
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            EpubBlock.Divider -> {
+                                HorizontalDivider(
+                                    color = palette.divider,
+                                    modifier = Modifier.padding(vertical = 8.dp)
                                 )
                             }
                         }
-                        EpubBlock.Divider -> {
-                            HorizontalDivider(
-                                color = palette.divider,
-                                modifier = Modifier.padding(vertical = 8.dp)
-                            )
-                        }
-                    }
                     }
                 }
 
@@ -409,6 +424,7 @@ internal fun HighlightableReaderText(
     modifier: Modifier = Modifier
 ) {
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val haptic = LocalHapticFeedback.current
 
     Text(
         text = text,
@@ -430,7 +446,10 @@ internal fun HighlightableReaderText(
                         onToggleControls()
                     }
                 },
-                onLongPress = { onLongPressBlock() }
+                onLongPress = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPressBlock()
+                }
             )
         }
     )

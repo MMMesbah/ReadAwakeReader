@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.readawake.reader.data.local.BookmarkEntity
@@ -114,6 +116,7 @@ fun StudyWorkspacePanel(
     var justSaved by remember { mutableStateOf(false) }
     var filterTab by remember { mutableStateOf(WorkspaceTabFilter.ALL) }
     var editingBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
+    var entryPendingDelete by remember { mutableStateOf<WorkspaceNoteEntry?>(null) }
 
     LaunchedEffect(justSaved) {
         if (justSaved) {
@@ -241,10 +244,11 @@ fun StudyWorkspacePanel(
                     )
                     FilledTonalButton(
                         onClick = {
-                            onSaveNoteForCurrentPage(draftNote)
+                            onSaveNoteForCurrentPage(draftNote.trim())
                             justSaved = true
                         },
                         enabled = (draftNote.isNotBlank() || currentBookmark != null) && hasChanges,
+                        shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         if (justSaved) {
@@ -260,9 +264,10 @@ fun StudyWorkspacePanel(
                 }
             }
 
-            // Filter Pills
-            Row(
+            // Filter Pills (FlowRow prevents clipping on narrow split panes)
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
@@ -276,7 +281,13 @@ fun StudyWorkspacePanel(
                     FilterChip(
                         selected = filterTab == tab,
                         onClick = { filterTab = tab },
-                        label = { Text("${tab.label} ($count)") }
+                        label = {
+                            Text(
+                                text = "${tab.label} ($count)",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     )
                 }
             }
@@ -299,7 +310,8 @@ fun StudyWorkspacePanel(
                             "No notes yet for this book. Save a note above to anchor it to Page ${currentPage + 1}."
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textSecondary
+                        color = palette.textSecondary,
+                        textAlign = TextAlign.Center
                     )
                 }
             } else {
@@ -322,7 +334,7 @@ fun StudyWorkspacePanel(
                                     onClick = { onJumpToLocation(entry.bookmark.pageIndex) },
                                     onEdit = { editingBookmark = entry.bookmark },
                                     onFlashcard = { onTurnBookmarkToFlashcard(entry.bookmark) },
-                                    onDelete = { onDeleteBookmark(entry.bookmark.id) }
+                                    onDelete = { entryPendingDelete = entry }
                                 )
                             }
                             is WorkspaceNoteEntry.HighlightEntry -> {
@@ -334,7 +346,7 @@ fun StudyWorkspacePanel(
                                     onClick = { onJumpToLocation(entry.highlight.chapterOrPageIndex) },
                                     onEdit = { onEditHighlight(entry.highlight) },
                                     onFlashcard = { onTurnHighlightToFlashcard(entry.highlight) },
-                                    onDelete = { onDeleteHighlight(entry.highlight.id) }
+                                    onDelete = { entryPendingDelete = entry }
                                 )
                             }
                         }
@@ -363,7 +375,7 @@ fun StudyWorkspacePanel(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        onUpdateBookmarkNote(pendingBmEdit.id, noteDraft)
+                        onUpdateBookmarkNote(pendingBmEdit.id, noteDraft.trim())
                         editingBookmark = null
                     }
                 ) {
@@ -372,6 +384,37 @@ fun StudyWorkspacePanel(
             },
             dismissButton = {
                 TextButton(onClick = { editingBookmark = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    val pendingDelete = entryPendingDelete
+    if (pendingDelete != null) {
+        val label = when (pendingDelete) {
+            is WorkspaceNoteEntry.BookmarkEntry -> "this bookmark & note"
+            is WorkspaceNoteEntry.HighlightEntry -> "this highlight"
+        }
+        AlertDialog(
+            onDismissRequest = { entryPendingDelete = null },
+            title = { Text("Delete Item") },
+            text = { Text("Are you sure you want to delete $label?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        when (pendingDelete) {
+                            is WorkspaceNoteEntry.BookmarkEntry -> onDeleteBookmark(pendingDelete.bookmark.id)
+                            is WorkspaceNoteEntry.HighlightEntry -> onDeleteHighlight(pendingDelete.highlight.id)
+                        }
+                        entryPendingDelete = null
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { entryPendingDelete = null }) {
                     Text("Cancel")
                 }
             }
@@ -452,7 +495,7 @@ private fun WorkspaceBookmarkCard(
                     Icon(
                         imageVector = Icons.Outlined.DeleteOutline,
                         contentDescription = "Delete note",
-                        tint = palette.textSecondary,
+                        tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -530,7 +573,7 @@ private fun WorkspaceHighlightCard(
                     Icon(
                         imageVector = Icons.Outlined.DeleteOutline,
                         contentDescription = "Delete highlight",
-                        tint = palette.textSecondary,
+                        tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(16.dp)
                     )
                 }

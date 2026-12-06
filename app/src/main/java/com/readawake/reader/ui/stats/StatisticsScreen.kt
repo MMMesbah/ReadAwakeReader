@@ -41,6 +41,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -231,7 +233,10 @@ fun StatisticsScreen(
 
             item {
                 Box(modifier = constrainedModifier) {
-                    SevenDayActivityChartCard(days = summary.last7Days)
+                    SevenDayActivityChartCard(
+                        days = summary.last7Days,
+                        dailyGoalMinutes = goals.dailyGoalMinutes
+                    )
                 }
             }
 
@@ -268,7 +273,8 @@ fun StatisticsScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "No reading sessions recorded yet",
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -309,11 +315,10 @@ private fun ReadingGoalsCard(
     isUltraCompact: Boolean,
     onEditGoals: () -> Unit
 ) {
-    val ringColor = if (goals.isDailyGoalReached) {
-        Color(0xFF2E7D32)
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val successColor = if (isDark) Color(0xFF81C784) else Color(0xFF2E7D32)
+    val successBg = if (isDark) Color(0xFF1B3A20) else Color(0xFFE8F5E9)
+    val ringColor = if (goals.isDailyGoalReached) successColor else MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val ringSize = if (isUltraCompact) 90.dp else 104.dp
 
@@ -354,7 +359,6 @@ private fun ReadingGoalsCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // Circular Today's Reading Goal Ring
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(ringSize)
@@ -416,8 +420,8 @@ private fun ReadingGoalsCard(
                         )
                         if (goals.isDailyGoalReached) {
                             Surface(
-                                color = Color(0xFFE8F5E9),
-                                contentColor = Color(0xFF2E7D32),
+                                color = successBg,
+                                contentColor = successColor,
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Row(
@@ -523,23 +527,28 @@ private fun EditReadingGoalsDialog(
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Weekly Goal ($weeklyDays ${if (weeklyDays == 1) "day" else "days"} / week)",
-                    style = MaterialTheme.typography.titleSmall
-                )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    (1..7).forEach { day ->
-                        FilterChip(
-                            selected = weeklyDays == day,
-                            onClick = { weeklyDays = day },
-                            label = { Text("$day") },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    Text(
+                        text = "Weekly Goal",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "$weeklyDays ${if (weeklyDays == 1) "day" else "days"} / week",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
+                Slider(
+                    value = weeklyDays.toFloat(),
+                    onValueChange = { weeklyDays = it.roundToInt().coerceIn(1, 7) },
+                    valueRange = 1f..7f,
+                    steps = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
@@ -605,12 +614,25 @@ private fun StatSummaryCard(
 }
 
 @Composable
-private fun SevenDayActivityChartCard(days: List<DailyReadingStat>) {
-    val maxMinutesRaw = days.maxOfOrNull { it.minutes } ?: 0f
+private fun SevenDayActivityChartCard(
+    days: List<DailyReadingStat>,
+    dailyGoalMinutes: Int
+) {
+    val maxMinutesRaw = maxOf(
+        days.maxOfOrNull { it.minutes } ?: 0f,
+        dailyGoalMinutes.toFloat()
+    )
     val chartMaxMinutes = ceil(maxMinutesRaw.coerceAtLeast(10f) / 5f) * 5f
+    val avgMinutes = if (days.isNotEmpty()) {
+        (days.sumOf { it.minutes.toDouble() } / days.size).roundToInt()
+    } else {
+        0
+    }
 
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryBarColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+    val goalLineColor = if (isDark) Color(0xFF81C784) else Color(0xFF2E7D32)
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
 
@@ -626,14 +648,14 @@ private fun SevenDayActivityChartCard(days: List<DailyReadingStat>) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Last 7 Days Activity",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Minutes read per day",
+                        text = "Avg ${avgMinutes}m/day · Goal ${dailyGoalMinutes}m",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -713,6 +735,19 @@ private fun SevenDayActivityChartCard(days: List<DailyReadingStat>) {
                                 cornerRadius = cornerRadius
                             )
                         }
+                    }
+
+                    // Draw dashed Daily Goal reference line across the chart
+                    val goalFraction = (dailyGoalMinutes.toFloat() / chartMaxMinutes).coerceIn(0f, 1f)
+                    if (goalFraction > 0f) {
+                        val goalY = (h * 0.98f) - (usableHeight * goalFraction)
+                        drawLine(
+                            color = goalLineColor.copy(alpha = 0.7f),
+                            start = Offset(0f, goalY),
+                            end = Offset(w, goalY),
+                            strokeWidth = 1.5.dp.toPx(),
+                            pathEffect = dashEffect
+                        )
                     }
                 }
             }

@@ -36,6 +36,7 @@ import com.readawake.reader.engine.tts.TtsPlaybackState
 import com.readawake.reader.engine.tts.TtsTextChunker
 import com.readawake.reader.engine.tts.TtsUiState
 import com.readawake.reader.engine.txt.TxtBook
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -153,6 +154,8 @@ class ReaderViewModel(
     private val _pdfPageTextState = MutableStateFlow<PdfPageTextUiState>(PdfPageTextUiState.Idle)
     val pdfPageTextState: StateFlow<PdfPageTextUiState> = _pdfPageTextState.asStateFlow()
     private var saveJob: Job? = null
+    private var pdfTextLoadJob: Job? = null
+    private var pdfTextLoadRequestId: Long = 0L
 
     private var latestPage: Int = 0
     private var latestTotalPages: Int = 1
@@ -656,11 +659,40 @@ class ReaderViewModel(
         val rate = settings.value.ttsSpeed
         when (val doc = _uiState.value.document) {
             is LoadedDocument.Pdf -> {
-                _notices.tryEmit(
-                    ReaderNoticeEvent.Message(
-                        "Text-to-Speech works on EPUB & TXT books. This PDF renders as images without extractable text."
+                viewModelScope.launch {
+                    val extracted = try {
+                        pdfTextExtractor?.extractPageText(_uiState.value.currentPage)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        _notices.emit(
+                            ReaderNoticeEvent.Message(
+                                error.localizedMessage ?: "Unable to extract text from this PDF page."
+                            )
+                        )
+                        return@launch
+                    } ?: return@launch
+
+                    if (!extracted.hasSelectableText) {
+                        _notices.emit(
+                            ReaderNoticeEvent.Message(
+                                "This PDF page is a scanned image with no selectable text to read aloud."
+                            )
+                        )
+                        return@launch
+                    }
+
+                    val chunks = TtsTextChunker.chunkParagraphs(
+                        paragraphs = extracted.blocks.map { it.text }.filter { it.isNotBlank() },
+                        maxChunkChars = 350
                     )
-                )
+                    if (chunks.isEmpty()) return@launch
+
+                    ttsController.playChunks(chunks, startIndex = 0, rate = rate)
+                    if (fromShake) {
+                        _notices.emit(ReaderNoticeEvent.Message("Shake detected: Reading aloud"))
+                    }
+                }
             }
             is LoadedDocument.Epub -> {
                 val chapter = doc.book.chapters.getOrNull(_uiState.value.currentPage)
@@ -849,18 +881,24 @@ class ReaderViewModel(
 
     fun loadPdfPageText(pageIndex: Int = _uiState.value.currentPage) {
         val extractor = pdfTextExtractor ?: return
-        viewModelScope.launch {
+        pdfTextLoadJob?.cancel()
+        val requestId = ++pdfTextLoadRequestId
+        pdfTextLoadJob = viewModelScope.launch {
             _pdfPageTextState.value = PdfPageTextUiState.Loading(pageIndex)
-            runCatching {
+            val extracted = try {
                 extractor.extractPageText(pageIndex)
-            }.onSuccess { extracted ->
-                _pdfPageTextState.value = PdfPageTextUiState.Ready(extracted)
-            }.onFailure { err ->
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (err: Exception) {
+                if (requestId != pdfTextLoadRequestId) return@launch
                 _pdfPageTextState.value = PdfPageTextUiState.Error(
                     pageIndex = pageIndex,
                     message = err.localizedMessage ?: "Unable to extract text from this PDF page."
                 )
+                return@launch
             }
+            if (requestId != pdfTextLoadRequestId) return@launch
+            _pdfPageTextState.value = PdfPageTextUiState.Ready(extracted)
         }
     }
 

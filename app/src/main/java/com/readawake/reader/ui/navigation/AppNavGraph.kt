@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,6 +59,8 @@ import com.readawake.reader.domain.AdaptiveLayoutSpec
 import com.readawake.reader.domain.LocalAdaptiveLayoutSpec
 import com.readawake.reader.ui.bookshelf.BookshelfScreen
 import com.readawake.reader.ui.bookshelf.BookshelfViewModel
+import com.readawake.reader.ui.cover.CoverPageStudioScreen
+import com.readawake.reader.ui.cover.CoverPageStudioViewModel
 import com.readawake.reader.ui.flashcards.FlashcardRevisionScreen
 import com.readawake.reader.ui.flashcards.FlashcardsScreen
 import com.readawake.reader.ui.flashcards.FlashcardsViewModel
@@ -78,8 +81,14 @@ object Routes {
     const val FLASHCARDS = "flashcards"
     const val FLASHCARD_REVIEW = "flashcards/review?deck={deck}&dueOnly={dueOnly}"
     const val READER = "reader/{bookId}?page={page}"
+    const val COVER_PAGE_STUDIO = "cover_page_studio?coverId={coverId}&duplicate={duplicate}"
 
     fun readerRoute(bookId: Long, page: Int = -1): String = "reader/$bookId?page=$page"
+
+    fun coverPageStudioRoute(coverId: Long? = null, duplicate: Boolean = false): String {
+        val safeId = coverId ?: -1L
+        return "cover_page_studio?coverId=$safeId&duplicate=$duplicate"
+    }
 
     fun flashcardReviewRoute(deckName: String?, dueOnly: Boolean): String {
         return if (deckName.isNullOrBlank()) {
@@ -156,6 +165,18 @@ fun AppNavGraph(
         }
     }
 
+    // Preserve NavHost state across portrait/landscape layout transitions
+    val navHostContent = remember(navController, application, container, onRegisterVolumeKeyHandler) {
+        movableContentOf {
+            AppNavHost(
+                navController = navController,
+                application = application,
+                container = container,
+                onRegisterVolumeKeyHandler = onRegisterVolumeKeyHandler
+            )
+        }
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val adaptiveSpec = remember(maxWidth) {
             AdaptiveLayoutSpec.fromWidthDp(maxWidth.value)
@@ -211,12 +232,7 @@ fun AppNavGraph(
                         Modifier.fillMaxSize()
                     }
                     Box(modifier = contentModifier) {
-                        AppNavHost(
-                            navController = navController,
-                            application = application,
-                            container = container,
-                            onRegisterVolumeKeyHandler = onRegisterVolumeKeyHandler
-                        )
+                        navHostContent()
                     }
                 }
             } else {
@@ -272,12 +288,7 @@ fun AppNavGraph(
                                 }
                             }
                     ) {
-                        AppNavHost(
-                            navController = navController,
-                            application = application,
-                            container = container,
-                            onRegisterVolumeKeyHandler = onRegisterVolumeKeyHandler
-                        )
+                        navHostContent()
                     }
                 }
             }
@@ -318,7 +329,8 @@ private fun AppNavHost(
             val vm: StudyHubViewModel = viewModel(
                 factory = StudyHubViewModel.Factory(
                     bookRepository = container.bookRepository,
-                    studyRepository = container.studyRepository
+                    studyRepository = container.studyRepository,
+                    coverPageRepository = container.coverPageRepository
                 )
             )
             StudyHubScreen(
@@ -326,8 +338,47 @@ private fun AppNavHost(
                 onOpenBookAtLocation = { bookId, page ->
                     navController.navigate(Routes.readerRoute(bookId, page))
                 },
+                onOpenCoverStudio = { coverId, duplicate ->
+                    navController.navigate(Routes.coverPageStudioRoute(coverId, duplicate))
+                },
                 onOpenSettings = {
                     navController.navigate(Routes.SETTINGS)
+                }
+            )
+        }
+
+        composable(
+            route = Routes.COVER_PAGE_STUDIO,
+            arguments = listOf(
+                navArgument("coverId") {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                },
+                navArgument("duplicate") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                }
+            )
+        ) { backStackEntry ->
+            val rawCoverId = backStackEntry.arguments?.getLong("coverId") ?: -1L
+            val initialCoverId = rawCoverId.takeIf { it > 0L }
+            val duplicate = backStackEntry.arguments?.getBoolean("duplicate") ?: false
+            val vm: CoverPageStudioViewModel = viewModel(
+                key = "cover_studio_${rawCoverId}_$duplicate",
+                factory = CoverPageStudioViewModel.Factory(
+                    application = application,
+                    coverPageRepository = container.coverPageRepository,
+                    preferencesRepository = container.preferencesRepository,
+                    bookRepository = container.bookRepository,
+                    initialCoverId = initialCoverId,
+                    duplicateMode = duplicate
+                )
+            )
+            CoverPageStudioScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenPdfBook = { bookId ->
+                    navController.navigate(Routes.readerRoute(bookId))
                 }
             )
         }
